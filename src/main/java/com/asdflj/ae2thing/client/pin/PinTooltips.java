@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.EnumChatFormatting;
 
+import com.asdflj.ae2thing.client.ModernContainerInteraction;
 import com.asdflj.ae2thing.client.localization.ButtonTooltips;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
 import com.asdflj.ae2thing.pin.CraftingPinMode;
@@ -40,8 +41,11 @@ public final class PinTooltips {
         if (!AE2ThingConfig.modernInteraction) return false;
         if (pin != null && !pin.isCraftingSlot() && slot.getAEStack() == null && hand.effective() != null) {
             lines.clear();
-            lines.add(ButtonTooltips.set_body.getLocal(EnumChatFormatting.DARK_GRAY));
-            lines.add(ButtonTooltips.set_content.getLocal(EnumChatFormatting.DARK_GRAY));
+            ModernContainerInteraction.addInteractionTooltip(
+                lines,
+                hand.effective(),
+                ButtonTooltips.pin_action,
+                false);
             return true;
         }
         if (hand.ghost() != null) {

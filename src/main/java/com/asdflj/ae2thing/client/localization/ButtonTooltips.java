@@ -16,8 +16,7 @@ public enum ButtonTooltips implements Localization {
     inventory("pin"),
     remove("pin"),
     rows("pin"),
-    set_body("pin"),
-    set_content("pin"),
+    pin_action("pin"),
     scrolling("pin"),
     toggle("pin"),
 

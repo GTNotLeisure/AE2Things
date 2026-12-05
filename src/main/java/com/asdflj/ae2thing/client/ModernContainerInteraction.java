@@ -1,18 +1,23 @@
 package com.asdflj.ae2thing.client;
 
+import java.util.List;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
 
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.input.Keyboard;
 
+import com.asdflj.ae2thing.client.localization.ButtonTooltips;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
 import com.asdflj.ae2thing.common.ModernContainerPickup;
+import com.asdflj.ae2thing.pin.PinIdentity;
+import com.asdflj.ae2thing.util.Util;
 
-import appeng.api.storage.data.AEStackTypeRegistry;
 import appeng.api.storage.data.IAEStack;
 import appeng.api.storage.data.IAEStackType;
 import appeng.helpers.MonitorableAction;
@@ -40,13 +45,8 @@ public final class ModernContainerInteraction {
                 return all ? MonitorableAction.FILL_CONTAINERS : MonitorableAction.FILL_SINGLE_CONTAINER;
             }
             case 1 -> {
-                for (IAEStackType<?> type : AEStackTypeRegistry.getAllTypes()) {
-                    if (!type.isContainerItemForType(hand)) continue;
-                    final IAEStack<?> contained = type.getStackFromContainerItem(hand);
-                    if (contained == null || contained.getStackSize() <= 0) return null;
-                    return all ? MonitorableAction.DRAIN_CONTAINERS : MonitorableAction.DRAIN_SINGLE_CONTAINER;
-                }
-                return null;
+                if (PinIdentity.fromContainerItem(hand) == null) return null;
+                return all ? MonitorableAction.DRAIN_CONTAINERS : MonitorableAction.DRAIN_SINGLE_CONTAINER;
             }
             default -> {
                 return null;
@@ -63,15 +63,27 @@ public final class ModernContainerInteraction {
         return ModernContainerPickup.isSupported(hovered);
     }
 
-    @Nullable
-    public static String getContainedDisplayName(@Nullable ItemStack hand) {
-        if (hand == null) return null;
-        for (IAEStackType<?> type : AEStackTypeRegistry.getAllTypes()) {
-            if (!type.isContainerItemForType(hand)) continue;
-            final IAEStack<?> contained = type.getStackFromContainerItem(hand);
-            return contained == null ? null : contained.getDisplayName();
+    public static void addInteractionTooltip(List<String> lines, @Nullable ItemStack hand, ButtonTooltips action,
+        boolean requireContainer) {
+        if (hand == null || action == null) return;
+
+        final IAEStack<?> contained = PinIdentity.fromContainerItem(hand);
+        final IAEStack<?> item = Util.toPatternStack(hand);
+        if (item != null && (!requireContainer || contained != null)) {
+            lines.add(
+                action.getLocal(
+                    EnumChatFormatting.DARK_GRAY,
+                    ButtonTooltips.left_click.getLocal(),
+                    EnumChatFormatting.GRAY + item.getDisplayName() + EnumChatFormatting.DARK_GRAY));
         }
-        return null;
+
+        if (contained != null) {
+            lines.add(
+                action.getLocal(
+                    EnumChatFormatting.DARK_GRAY,
+                    ButtonTooltips.right_click.getLocal(),
+                    EnumChatFormatting.GRAY + contained.getDisplayName() + EnumChatFormatting.DARK_GRAY));
+        }
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")

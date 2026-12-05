@@ -100,8 +100,7 @@ ae2thing.gui.pin.inventory=§6CTRL + LMB§8 - §7Toggle item pin§r\n§6CTRL + S
 ae2thing.gui.pin.remove=§6SHIFT + RMB§8 - §7Unpin§r
 ae2thing.gui.pin.rows=§6LMB/RMB§8 - §7Add/remove player pin row§r
 ae2thing.gui.pin.scrolling=Player pins: Scrolling
-ae2thing.gui.pin.set_body=Left click: pin item body in this empty slot
-ae2thing.gui.pin.set_content=Right click: pin container content in this empty slot
+ae2thing.gui.pin.pin_action=%s: Pin %s
 ae2thing.gui.pin.toggle=§6CTRL + LMB§8 - §7Toggle item pin§r
 
 ae2thing.gui.terminal.left_click=Left-Click

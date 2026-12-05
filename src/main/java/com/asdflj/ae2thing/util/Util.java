@@ -40,6 +40,7 @@ import appeng.api.storage.data.IAEStack;
 import appeng.api.storage.data.IAEStackType;
 import appeng.api.storage.data.IDisplayRepo;
 import appeng.api.util.DimensionalCoord;
+import appeng.items.misc.ItemMEStackPacket;
 import appeng.client.gui.AEBaseGui;
 import appeng.client.gui.widgets.MEGuiTextField;
 import appeng.client.me.ItemRepo;
@@ -233,6 +234,7 @@ public class Util {
 
     public static IAEStack<?> toPatternStack(ItemStack is) {
         if (is == null || is.getItem() == null) return null;
+        if (is.getItem() instanceof ItemMEStackPacket) return ItemMEStackPacket.toAEStack(is);
 
         final IAEStack<?> converted = tryConvertDisplayStack(is);
         return converted != null ? converted : AEItemStack.create(is);

@@ -100,8 +100,7 @@ ae2thing.gui.pin.inventory=§6CTRL + LMB§8 - §7切换物品置顶§r\n§6CTRL 
 ae2thing.gui.pin.remove=§6SHIFT + RMB§8 - §7取消置顶§r
 ae2thing.gui.pin.rows=§6左键 / 右键§8 - §7增加 / 减少玩家 Pin 行§r
 ae2thing.gui.pin.scrolling=玩家置顶：滚动
-ae2thing.gui.pin.set_body=左键：在此空槽位置顶物品本体
-ae2thing.gui.pin.set_content=右键：在此空槽位置顶容器内容
+ae2thing.gui.pin.pin_action=%s：置顶 %s
 ae2thing.gui.pin.toggle=§6CTRL + LMB§8 - §7切换物品置顶§r
 
 ae2thing.gui.terminal.left_click=左键点击
