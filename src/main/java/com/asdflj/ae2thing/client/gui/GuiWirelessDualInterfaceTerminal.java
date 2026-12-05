@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
-import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.renderer.RenderHelper;
@@ -53,7 +51,9 @@ import com.asdflj.ae2thing.network.CPacketInterfaceRecipeMapRequest;
 import com.asdflj.ae2thing.network.CPacketSwitchGuis;
 import com.asdflj.ae2thing.network.CPacketTerminalBtns;
 import com.asdflj.ae2thing.proxy.ClientProxy;
+import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfacePoolResolver;
 import com.asdflj.ae2thing.util.enhancedsearch.UploadTarget;
 import com.glodblock.github.common.item.ItemFluidDrop;
@@ -1457,8 +1457,8 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
                     entry.searchSuffix,
                     poolIds,
                     nameHint) == UploadTarget.Outcome.SKIP) {
-                    continue;
-                }
+                        continue;
+                    }
                 matched.add(new InterfaceWirelessEntryWrapper(entry, slot));
             }
         }
@@ -1693,8 +1693,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             final String raw = entry.getValue() == null ? "" : entry.getValue();
             final int suffixMask = raw.isEmpty() ? CircuitMask.ZERO : InterfaceCircuitSuffix.parse(raw);
             interfaceEntry.searchSuffix = raw.isEmpty() ? "" : resolveSuffix(raw).toLowerCase();
-            interfaceEntry.circuitMask = suffixMask
-                | InterfaceCircuitSuffix.parseNameCircuits(interfaceEntry.rawName);
+            interfaceEntry.circuitMask = suffixMask | InterfaceCircuitSuffix.parseNameCircuits(interfaceEntry.rawName);
             updated = true;
         }
         if (updated) this.masterList.markDirty();

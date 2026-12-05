@@ -154,7 +154,9 @@ public final class EnhancedSearch {
             }
         }
 
-        final List<String> tokens = SearchTokens.split(query.substring(headEnd).toLowerCase());
+        final List<String> tokens = SearchTokens.split(
+            query.substring(headEnd)
+                .toLowerCase());
         int circuitFilter = 0;
         boolean circuitSpecified = false;
         for (int i = tokens.size() - 1; i >= 0; i--) {
@@ -174,14 +176,7 @@ public final class EnhancedSearch {
             circuitFilter = CircuitMask.ZERO;
         }
 
-        return new Query(
-            true,
-            false,
-            null,
-            poolIds,
-            hints,
-            tokens,
-            circuitFilter);
+        return new Query(true, false, null, poolIds, hints, tokens, circuitFilter);
     }
 
     private static void addHint(List<String> hints, String hint) {
@@ -197,7 +192,7 @@ public final class EnhancedSearch {
     }
 
     public record Query(boolean active, boolean invalid, String invalidReason, List<String> poolIds,
-                        List<String> nameHints, List<String> tokens, int circuitFilter) {
+        List<String> nameHints, List<String> tokens, int circuitFilter) {
 
         public Query {
             poolIds = poolIds == null ? ObjectLists.emptyList() : poolIds;

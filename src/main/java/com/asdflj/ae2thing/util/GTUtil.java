@@ -6,7 +6,6 @@ import static com.asdflj.ae2thing.nei.NEI_TH_Config.getConfigValue;
 import java.util.Collection;
 import java.util.Set;
 
-import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -24,6 +23,7 @@ import com.asdflj.ae2thing.integration.Mods;
 import com.asdflj.ae2thing.nei.ButtonConstants;
 import com.asdflj.ae2thing.nei.object.OrderStack;
 import com.asdflj.ae2thing.network.SPacketMEItemInvUpdate;
+import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
 
 import appeng.api.util.IInterfaceViewable;
 import appeng.util.item.AEItemStack;
@@ -116,13 +116,15 @@ public class GTUtil {
             && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_FILL_CIRCUIT)
             && PHUtil.isProgrammingToolkitEnabled()) {
             if (enhancedQuery) {
-                suggestion.append(' ').append(CircuitMask.PREFIX).append(CircuitMask.ANY_SUFFIX);
+                suggestion.append(' ')
+                    .append(CircuitMask.ANY_TOKEN);
             }
             return suggestion.toString();
         }
 
         if (enhancedQuery && recipe instanceof GTNEIDefaultHandler) {
-            suggestion.append(' ').append(CircuitMask.PREFIX);
+            suggestion.append(' ')
+                .append(CircuitMask.PREFIX);
             if (getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_CIRCUIT_DAMAGE)) {
                 suggestion.append(getRecipeCircuit(in));
             } else {
@@ -217,7 +219,8 @@ public class GTUtil {
         return circuit;
     }
 
-    private static Collection<String> collectNCTokens(IRecipeHandler recipe, ObjectList<OrderStack<?>> in, boolean appendNonConsumedItems) {
+    private static Collection<String> collectNCTokens(IRecipeHandler recipe, ObjectList<OrderStack<?>> in,
+        boolean appendNonConsumedItems) {
         Set<String> tokens = new ObjectLinkedOpenHashSet<>();
         if (!(recipe instanceof GTNEIDefaultHandler)) return tokens;
 

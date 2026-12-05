@@ -14,8 +14,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
-import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
-import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
@@ -53,6 +51,8 @@ import com.asdflj.ae2thing.util.DimensionalCoordSide;
 import com.asdflj.ae2thing.util.GTUtil;
 import com.asdflj.ae2thing.util.ModAndClassUtil;
 import com.asdflj.ae2thing.util.NeCharUtil;
+import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
 import com.asdflj.ae2thing.util.enhancedsearch.SearchTokens;
 
 import appeng.api.AEApi;
@@ -1921,8 +1921,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             this.rawName = name;
             this.rawSuffix = suffix;
             this.dispName = translateRawName(name, suffix, null);
-            this.circuitMask = InterfaceCircuitSuffix.parse(suffix)
-                | InterfaceCircuitSuffix.parseNameCircuits(name);
+            this.circuitMask = InterfaceCircuitSuffix.parse(suffix) | InterfaceCircuitSuffix.parseNameCircuits(name);
             this.sortKey = String.valueOf(id);
             this.rows = Math.max(0, rows);
             this.rowSize = Math.max(1, rowSize);

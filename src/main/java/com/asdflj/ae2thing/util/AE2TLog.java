@@ -1,9 +1,9 @@
 package com.asdflj.ae2thing.util;
 
-
-import appeng.core.AELog;
 import org.apache.logging.log4j.Level;
 import org.jetbrains.annotations.NotNull;
+
+import appeng.core.AELog;
 
 /**
  * Utility class for easier logging.
@@ -19,7 +19,7 @@ public final class AE2TLog {
     }
 
     public static void log(@NotNull final Level level, @NotNull final Throwable exception, @NotNull String message,
-                           final Object... params) {
+        final Object... params) {
         AELog.log(level, exception, PREFIX + message, params);
     }
 
