@@ -128,6 +128,7 @@ ae2thing.tooltips.search.wireless_connector=§b§n标签分类§r \n§d#§r - �
 
 ae2thing.tooltips.search.invalid.category_hint=§c未知配方池：%1$s（是否想输入：%2$s？）
 ae2thing.tooltips.search.invalid.category_only=§c未知配方池：%1$s
+ae2thing.tooltips.search.invalid.circuit_invalid=§c电路过滤无效：%1$s（应为 c:0 到 c:24，或 c:*）
 
 ae2thing.message.auto_upload.duplicate=自动上传：目标接口已有该样板
 ae2thing.message.auto_upload.failed=自动上传失败
@@ -215,7 +216,7 @@ nei.options.ae2thing.dual_interface_terminal.encode_auto_upload.desc_scroll=§7�
 nei.options.ae2thing.dual_interface_terminal.encode_auto_upload.desc_sum=§7若只有唯一接口能处理该配方，样板会自动放入该接口。
 
 nei.options.ae2thing.dual_interface_terminal.enhanced_search=增强配方搜索（@配方池 后接过滤词）
-nei.options.ae2thing.dual_interface_terminal.enhanced_search.desc=若默认的配方填充找不到指定接口可以尝试开启增强配方搜索（@配方池 后接过滤词，可填页标题、配方分类名或 id；纯数字按完整数值匹配，词前加 - 表示排除）
+nei.options.ae2thing.dual_interface_terminal.enhanced_search.desc=若默认的配方填充找不到指定接口可以尝试开启增强配方搜索（@配方池 后接过滤词，可填页标题、配方分类名或 id；纯数字按完整数值匹配，词前加 - 表示排除；c:0 到 c:24 指定电路，c:* 表示不限电路，不写 c: 时按电路 0 处理；自定义接口名末尾可写 0,4,7 声明支持多个电路）
 nei.options.ae2thing.dual_interface_terminal.enhanced_search.false=否
 nei.options.ae2thing.dual_interface_terminal.enhanced_search.true=是
 

@@ -14,6 +14,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
+import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
@@ -1911,6 +1913,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         /** Should recipe be filtered out/grayed out? */
         boolean[] filteredRecipes;
         private int hoveredSlotIdx = -1;
+        int circuitMask = CircuitMask.ZERO;
 
         InterfaceWirelessEntry(long id, String name, String suffix, int rows, int rowSize, int numSlots, boolean online,
             boolean p2pOutput, IAEStackType<?>[] supportedStackTypes, int priority) {
@@ -1918,6 +1921,8 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             this.rawName = name;
             this.rawSuffix = suffix;
             this.dispName = translateRawName(name, suffix, null);
+            this.circuitMask = InterfaceCircuitSuffix.parse(suffix)
+                | InterfaceCircuitSuffix.parseNameCircuits(name);
             this.sortKey = String.valueOf(id);
             this.rows = Math.max(0, rows);
             this.rowSize = Math.max(1, rowSize);
@@ -1955,6 +1960,14 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             this.rawSuffix = suffix;
             this.dispRep = displayRep;
             this.dispName = translateRawName(name, suffix, this.dispRep);
+
+            final int nameMask = InterfaceCircuitSuffix.parseNameCircuits(name);
+            if (suffix != null && !suffix.isEmpty()) {
+                this.circuitMask = InterfaceCircuitSuffix.parse(suffix) | nameMask;
+            } else if (nameMask != 0) {
+                this.circuitMask |= nameMask;
+            }
+
             this.updateSortKey();
         }
 

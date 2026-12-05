@@ -16,69 +16,6 @@ import it.unimi.dsi.fastutil.objects.ObjectLists;
 @SideOnly(Side.CLIENT)
 public final class EnhancedSearch {
 
-    public record Query(boolean active, boolean invalid, String invalidReason, List<String> poolIds,
-        List<String> nameHints, List<String> tokens) {
-
-        public Query {
-            poolIds = poolIds == null ? ObjectLists.emptyList() : poolIds;
-            nameHints = nameHints == null ? ObjectLists.emptyList() : nameHints;
-            tokens = tokens == null ? ObjectLists.emptyList() : tokens;
-        }
-
-        public static Query inactive() {
-            return new Query(false, false, null, null, null, null);
-        }
-
-        public static Query invalid(String reason) {
-            return new Query(false, true, reason, null, null, null);
-        }
-
-        public boolean isActive() {
-            return this.active;
-        }
-
-        public boolean isInvalid() {
-            return this.invalid;
-        }
-
-        public boolean matches(ItemStack rep, String activeMapId, String name, String suffix) {
-            if (!this.active) return true;
-            final String lowerName = lower(name);
-            final String lowerSuffix = lower(suffix);
-            if (!this.tokens.isEmpty() && !SearchTokens.matchesAll(this.tokens, lowerName, lowerSuffix)) {
-                return false;
-            }
-            return switch (InterfacePoolResolver.classify(rep, activeMapId, this.poolIds)) {
-                case MATCH -> true;
-                case NO_MATCH -> false;
-                case UNKNOWN -> matchesAnyNameHint(this.nameHints, lowerName, lowerSuffix);
-            };
-        }
-
-        public boolean matchesIgnoringMode(ItemStack rep, String name, String suffix) {
-            if (!this.active) return true;
-            final String lowerName = lower(name);
-            final String lowerSuffix = lower(suffix);
-            if (!this.tokens.isEmpty() && !SearchTokens.matchesAll(this.tokens, lowerName, lowerSuffix)) {
-                return false;
-            }
-            return switch (InterfacePoolResolver.classifyByMachine(rep, this.poolIds)) {
-                case MATCH -> true;
-                case NO_MATCH -> false;
-                case UNKNOWN -> matchesAnyNameHint(this.nameHints, lowerName, lowerSuffix);
-            };
-        }
-
-        private static boolean matchesAnyNameHint(List<String> hints, String lowerName, String lowerSuffix) {
-            for (String hint : hints) {
-                if (SearchTokens.matchesLoose(hint, lowerName) || SearchTokens.matchesLoose(hint, lowerSuffix)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-    }
-
     private static Query cached;
     private static String cachedText;
     private static boolean cachedEnabled;
@@ -217,15 +154,34 @@ public final class EnhancedSearch {
             }
         }
 
+        final List<String> tokens = SearchTokens.split(query.substring(headEnd).toLowerCase());
+        int circuitFilter = 0;
+        boolean circuitSpecified = false;
+        for (int i = tokens.size() - 1; i >= 0; i--) {
+            final String token = tokens.get(i);
+            if (!token.startsWith(CircuitMask.PREFIX)) continue;
+
+            tokens.remove(i);
+            final Integer parsed = CircuitMask.parse(token);
+            if (parsed == null) {
+                return Query.invalid(SearchTooltips.circuit_invalid.getLocal(token));
+            }
+            circuitFilter |= parsed;
+            circuitSpecified = true;
+        }
+
+        if (!circuitSpecified) {
+            circuitFilter = CircuitMask.ZERO;
+        }
+
         return new Query(
             true,
             false,
             null,
             poolIds,
             hints,
-            SearchTokens.split(
-                query.substring(headEnd)
-                    .toLowerCase()));
+            tokens,
+            circuitFilter);
     }
 
     private static void addHint(List<String> hints, String hint) {
@@ -238,5 +194,82 @@ public final class EnhancedSearch {
 
     private static String lower(String value) {
         return value == null ? "" : value.toLowerCase();
+    }
+
+    public record Query(boolean active, boolean invalid, String invalidReason, List<String> poolIds,
+                        List<String> nameHints, List<String> tokens, int circuitFilter) {
+
+        public Query {
+            poolIds = poolIds == null ? ObjectLists.emptyList() : poolIds;
+            nameHints = nameHints == null ? ObjectLists.emptyList() : nameHints;
+            tokens = tokens == null ? ObjectLists.emptyList() : tokens;
+        }
+
+        public static Query inactive() {
+            return new Query(false, false, null, null, null, null, CircuitMask.ZERO);
+        }
+
+        public static Query invalid(String reason) {
+            return new Query(false, true, reason, null, null, null, CircuitMask.ZERO);
+        }
+
+        public boolean isActive() {
+            return this.active;
+        }
+
+        public boolean isInvalid() {
+            return this.invalid;
+        }
+
+        @Deprecated
+        public boolean matches(ItemStack rep, String activeMapId, String name, String suffix) {
+            return matches(rep, activeMapId, name, suffix, CircuitMask.ANY);
+        }
+
+        @Deprecated
+        public boolean matchesIgnoringMode(ItemStack rep, String name, String suffix) {
+            return matchesIgnoringMode(rep, name, suffix, CircuitMask.ANY);
+        }
+
+        public boolean matches(ItemStack rep, String activeMapId, String name, String suffix, int machineCircuitMask) {
+            if (!this.active) return true;
+            if (!CircuitMask.matches(machineCircuitMask, this.circuitFilter)) return false;
+
+            final String lowerName = lower(name);
+            final String lowerSuffix = lower(suffix);
+            if (!this.tokens.isEmpty() && !SearchTokens.matchesAll(this.tokens, lowerName, lowerSuffix)) {
+                return false;
+            }
+            return switch (InterfacePoolResolver.classify(rep, activeMapId, this.poolIds)) {
+                case MATCH -> true;
+                case NO_MATCH -> false;
+                case UNKNOWN -> matchesAnyNameHint(this.nameHints, lowerName, lowerSuffix);
+            };
+        }
+
+        public boolean matchesIgnoringMode(ItemStack rep, String name, String suffix, int machineCircuitMask) {
+            if (!this.active) return true;
+            if (!CircuitMask.matches(machineCircuitMask, this.circuitFilter)) return false;
+
+            final String lowerName = lower(name);
+            final String lowerSuffix = lower(suffix);
+            if (!this.tokens.isEmpty() && !SearchTokens.matchesAll(this.tokens, lowerName, lowerSuffix)) {
+                return false;
+            }
+            return switch (InterfacePoolResolver.classifyByMachine(rep, this.poolIds)) {
+                case MATCH -> true;
+                case NO_MATCH -> false;
+                case UNKNOWN -> matchesAnyNameHint(this.nameHints, lowerName, lowerSuffix);
+            };
+        }
+
+        private static boolean matchesAnyNameHint(List<String> hints, String lowerName, String lowerSuffix) {
+            for (String hint : hints) {
+                if (SearchTokens.matchesLoose(hint, lowerName) || SearchTokens.matchesLoose(hint, lowerSuffix)) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 }

@@ -89,10 +89,18 @@ Auto upload is exclusive to this terminal. Enable it under **NEI Options → AE2
 
 If the default target selection picks the wrong interface, enable **Enhanced recipe search**. Start the query with `@`, then the recipe pool name, page title, category or id, followed by filters. Plain numbers match whole values; prefix a term with `-` to exclude it.
 
+Circuits use the `c:` prefix and are only recognized by an enhanced query starting with `@`:
+
 ```text
 @gt.recipe.centrifuge
-@gt.recipe.centrifuge -mv
+@gt.recipe.centrifuge c:0
+@gt.recipe.centrifuge c:5
+@gt.recipe.centrifuge c:*
 ```
+
+With no `c:` filter the circuit is treated as 0; `c:*` ignores the circuit; valid circuits are 0..24.
+
+A custom-named interface may declare supported circuits at the end of its name, for example `Large Chemical Reactor 0,4,7`. Recipes with circuit 0, 4 or 7 then match that interface; circuits reported by the adjacent machine are merged with the declared list.
 
 The search only works while the NEI option is enabled. The debug option prints the resolved pool and per-interface results to the client log.
 

@@ -6,6 +6,7 @@ public enum Compat {
 
     ae2TypeFilter("appeng.core.features.registries.ItemDisplayRegistry"),
     gtAvailableRecipeMaps("gregtech.api.interfaces.tileentity.RecipeMapWorkable", "getAvailableRecipeMaps"),
+    gtGhostCircuitSuffix("gregtech.crossmod.ae2.ChatComponentGhostCircuitSuffix"),
     gtIntegratedCircuit("gregtech.api.util.GTUtility", "isAnyIntegratedCircuit", ItemStack.class),
     gtNonConsumedDisplay("gregtech.api.interfaces.INonConsumedItemDisplay"),
     gtRecipeMap("gregtech.api.recipe.RecipeMap");

@@ -6,6 +6,7 @@ import static com.asdflj.ae2thing.nei.NEI_TH_Config.getConfigValue;
 import java.util.Collection;
 import java.util.Set;
 
+import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -109,10 +110,24 @@ public class GTUtil {
             suggestion.append(head.trim());
         }
 
+        final boolean enhancedQuery = enhancedSearch && !suggestion.isEmpty() && suggestion.charAt(0) == '@';
+
         if (Mods.PROGRAMMABLE_HATCHES.isModLoaded()
             && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_FILL_CIRCUIT)
             && PHUtil.isProgrammingToolkitEnabled()) {
+            if (enhancedQuery) {
+                suggestion.append(' ').append(CircuitMask.PREFIX).append(CircuitMask.ANY_SUFFIX);
+            }
             return suggestion.toString();
+        }
+
+        if (enhancedQuery && recipe instanceof GTNEIDefaultHandler) {
+            suggestion.append(' ').append(CircuitMask.PREFIX);
+            if (getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_CIRCUIT_DAMAGE)) {
+                suggestion.append(getRecipeCircuit(in));
+            } else {
+                suggestion.append(CircuitMask.ANY_SUFFIX);
+            }
         }
 
         boolean hasZeroSizeInput = false;
@@ -124,11 +139,10 @@ public class GTUtil {
         }
 
         if (hasZeroSizeInput && Compat.hasGTNonConsumedDisplay()) {
-            boolean appendCircuit = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_CIRCUIT_DAMAGE);
             boolean appendNonConsumedItems = getConfigValue(
                 ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_NON_CONSUMED_ITEMS);
-            for (String token : collectNCTokens(recipe, in, appendCircuit, appendNonConsumedItems)) {
-                suggestion.append(" ")
+            for (String token : collectNCTokens(recipe, in, appendNonConsumedItems)) {
+                suggestion.append(' ')
                     .append(token);
             }
         }
@@ -189,8 +203,21 @@ public class GTUtil {
         return isCircuitBoard(stack) && !isUniversalCircuitBoard(stack);
     }
 
-    private static Collection<String> collectNCTokens(IRecipeHandler recipe, ObjectList<OrderStack<?>> in,
-        boolean appendCircuit, boolean appendNonConsumedItems) {
+    private static int getRecipeCircuit(ObjectList<OrderStack<?>> in) {
+        int circuit = 0;
+        for (OrderStack<?> order : in) {
+            if (!(order.getStack() instanceof ItemStack stack) || !isIntegratedCircuit(stack)) {
+                continue;
+            }
+            final int damage = stack.getItemDamage();
+            if (damage > 0 && damage <= CircuitMask.MAX_CIRCUIT) {
+                circuit = Math.max(circuit, damage);
+            }
+        }
+        return circuit;
+    }
+
+    private static Collection<String> collectNCTokens(IRecipeHandler recipe, ObjectList<OrderStack<?>> in, boolean appendNonConsumedItems) {
         Set<String> tokens = new ObjectLinkedOpenHashSet<>();
         if (!(recipe instanceof GTNEIDefaultHandler)) return tokens;
 
@@ -199,10 +226,9 @@ public class GTUtil {
 
         for (OrderStack<?> order : in) {
             if (!(order.getStack() instanceof ItemStack stack) || stack.stackSize != 0) continue;
+            if (isIntegratedCircuit(stack)) continue;
 
-            if (appendCircuit && isIntegratedCircuit(stack) && stack.getItemDamage() > 0) {
-                tokens.add(String.valueOf(stack.getItemDamage()));
-            } else if (appendNonConsumedItems && INonConsumedItemDisplay.isDisplayableItem(map, stack)) {
+            if (appendNonConsumedItems && INonConsumedItemDisplay.isDisplayableItem(map, stack)) {
                 tokens.add(CommonBaseMetaTileEntity.getShortItemDisplayName(stack));
             }
         }

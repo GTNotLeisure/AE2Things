@@ -15,6 +15,7 @@ public enum SearchTooltips implements Localization {
 
     category_only("invalid"),
     category_hint("invalid"),
+    circuit_invalid("invalid"),
 
     wireless_connector;
 

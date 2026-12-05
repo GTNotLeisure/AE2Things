@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.renderer.RenderHelper;
@@ -1428,12 +1430,27 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         final List<String> poolIds = hasPool ? ObjectLists.singleton(poolId) : ObjectLists.emptyList();
         final boolean gated = !craft && hasPool && InterfacePoolResolver.hasCatalysts(poolId);
         final String nameHint = EnhancedSearch.recipeTabName(recipe);
+        final EnhancedSearch.Query enhanced = this.enhancedQuery();
+        if (enhanced.isInvalid()) {
+            return matched;
+        }
+
+        final boolean enhancedActive = enhanced.isActive();
         for (InterfaceWirelessSection section : this.masterList.getVisibleSections()) {
             for (InterfaceWirelessEntry entry : section.visibleEntries) {
                 if (craft && !entry.isCraftingPatternProvider) continue;
                 final int slot = entry.firstEmptySlot();
                 if (slot < 0) continue;
-                if (gated && UploadTarget.outcome(
+                if (enhancedActive) {
+                    if (!enhanced.matches(
+                        entry.dispRep,
+                        entry.activeRecipeMapId,
+                        entry.dispName,
+                        entry.searchSuffix,
+                        entry.circuitMask)) {
+                        continue;
+                    }
+                } else if (gated && UploadTarget.outcome(
                     entry.dispRep,
                     entry.activeRecipeMapId,
                     entry.dispName,
@@ -1564,12 +1581,12 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     @Override
     protected boolean entryMatchesEnhancedSearch(InterfaceWirelessEntry entry) {
         return this.enhancedQuery()
-            .matches(entry.dispRep, entry.activeRecipeMapId, entry.dispName, entry.searchSuffix);
+            .matches(entry.dispRep, entry.activeRecipeMapId, entry.dispName, entry.searchSuffix, entry.circuitMask);
     }
 
     private boolean entryMatchesEnhancedSearchIgnoringMode(InterfaceWirelessEntry entry) {
         return this.enhancedQuery()
-            .matchesIgnoringMode(entry.dispRep, entry.dispName, entry.searchSuffix);
+            .matchesIgnoringMode(entry.dispRep, entry.dispName, entry.searchSuffix, entry.circuitMask);
     }
 
     public void cycleHighlight(int direction) {
@@ -1672,8 +1689,12 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         for (Map.Entry<Long, String> entry : suffixes.entrySet()) {
             InterfaceWirelessEntry interfaceEntry = this.getInterfaceEntry(entry.getKey());
             if (interfaceEntry == null) continue;
-            String raw = entry.getValue();
+
+            final String raw = entry.getValue() == null ? "" : entry.getValue();
+            final int suffixMask = raw.isEmpty() ? CircuitMask.ZERO : InterfaceCircuitSuffix.parse(raw);
             interfaceEntry.searchSuffix = raw.isEmpty() ? "" : resolveSuffix(raw).toLowerCase();
+            interfaceEntry.circuitMask = suffixMask
+                | InterfaceCircuitSuffix.parseNameCircuits(interfaceEntry.rawName);
             updated = true;
         }
         if (updated) this.masterList.markDirty();

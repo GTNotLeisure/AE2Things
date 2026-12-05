@@ -138,6 +138,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
     private static Class<?> trackerClass;
     private static Field trackerIdField;
     private final Long2ObjectMap<String> sentSuffixes = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectMap<String> sentNames = new Long2ObjectOpenHashMap<>();
     private int suffixScanTicks;
     private final Long2ObjectMap<String> sentRecipeMaps = new Long2ObjectOpenHashMap<>();
     private int recipeMapScanTicks = 99;
@@ -856,9 +857,11 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
             if (!(iHost instanceof ICustomNameObject custom) || !custom.hasCustomName()) continue;
             long id = trackerId(entry.getValue());
             if (id < 0) continue;
+            final String rawName = iHost.getRawName();
+            final boolean nameChanged = !java.util.Objects.equals(this.sentNames.put(id, rawName), rawName);
             IChatComponent suffix = computeAdjacentSuffix(iHost);
             String serialized = suffix == null ? "" : IChatComponent.Serializer.func_150696_a(suffix);
-            if (!serialized.equals(this.sentSuffixes.get(id))) {
+            if (nameChanged || !serialized.equals(this.sentSuffixes.get(id))) {
                 this.sentSuffixes.put(id, serialized);
                 changed.put(id, serialized);
             }
