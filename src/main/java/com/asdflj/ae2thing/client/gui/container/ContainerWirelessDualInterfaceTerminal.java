@@ -35,6 +35,7 @@ import com.asdflj.ae2thing.client.localization.Messages;
 import com.asdflj.ae2thing.common.item.ItemPatternModifier;
 import com.asdflj.ae2thing.integration.Mods;
 import com.asdflj.ae2thing.inventory.IPatternTerminal;
+import com.asdflj.ae2thing.inventory.InventoryHandler;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 import com.asdflj.ae2thing.inventory.item.INetworkTerminal;
@@ -669,12 +670,21 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
                 ContainerOpenContext context = this.getOpenContext();
                 if (context != null) {
                     final int itemSlot = this.originItemSlot();
-                    Platform.openGUI(
-                        serverPlayer,
-                        context.getTile(),
-                        context.getSide(),
-                        GuiBridge.GUI_CRAFTING_AMOUNT,
-                        itemSlot);
+                    if (context.getTile() != null) {
+                        Platform.openGUI(
+                            serverPlayer,
+                            context.getTile(),
+                            context.getSide(),
+                            GuiBridge.GUI_CRAFTING_AMOUNT,
+                            this.getTargetSlotIndex());
+                    } else {
+                        InventoryHandler.openItemGui(
+                            serverPlayer,
+                            serverPlayer.getEntityWorld(),
+                            itemSlot,
+                            context.getSide(),
+                            GuiType.CRAFTING_AMOUNT_ITEM);
+                    }
                     if (serverPlayer.openContainer instanceof ContainerCraftAmount cca) {
                         final ItemStack icon = ItemAndBlockHolder.wirelessDualInterfaceTerminalStack();
                         if (icon != null && itemSlot != Integer.MIN_VALUE) {
