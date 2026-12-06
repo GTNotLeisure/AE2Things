@@ -34,7 +34,9 @@ import com.asdflj.ae2thing.client.gui.container.widget.PatternContainer;
 import com.asdflj.ae2thing.client.localization.Messages;
 import com.asdflj.ae2thing.common.item.ItemPatternModifier;
 import com.asdflj.ae2thing.integration.Mods;
+import com.asdflj.ae2thing.loader.ItemAndBlockHolder;
 import com.asdflj.ae2thing.inventory.IPatternTerminal;
+import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 import com.asdflj.ae2thing.inventory.item.INetworkTerminal;
 import com.asdflj.ae2thing.inventory.item.PatternModifierInventory;
@@ -43,6 +45,7 @@ import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
 import com.asdflj.ae2thing.network.SPacketInterfaceRecipeMapUpdate;
 import com.asdflj.ae2thing.network.SPacketInterfaceSuffixUpdate;
 import com.asdflj.ae2thing.util.Ae2Reflect;
+import com.asdflj.ae2thing.util.BlockPos;
 import com.asdflj.ae2thing.util.GTUtil;
 import com.asdflj.ae2thing.util.enhancedsearch.GTRecipeServerUtil;
 import com.glodblock.github.common.item.ItemFluidPacket;
@@ -61,6 +64,7 @@ import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.networking.energy.IEnergyGrid;
 import appeng.api.networking.storage.IStorageGrid;
 import appeng.api.parts.IInterfaceTerminal;
+import appeng.api.storage.IMEMonitor;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.StorageName;
 import appeng.api.storage.data.AEStackTypeRegistry;
@@ -68,7 +72,10 @@ import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
 import appeng.api.util.IConfigurableObject;
 import appeng.api.util.IInterfaceViewable;
+import appeng.container.ContainerOpenContext;
+import appeng.container.implementations.ContainerCraftAmount;
 import appeng.container.implementations.ContainerInterfaceTerminal;
+import appeng.container.interfaces.IInventorySlotAware;
 import appeng.container.interfaces.IVirtualSlotSource;
 import appeng.container.slot.AppEngSlot;
 import appeng.container.slot.SlotFakeCraftingMatrix;
@@ -79,6 +86,7 @@ import appeng.container.sync.handlers.AEStackInventorySyncHandler;
 import appeng.container.sync.handlers.BooleanSyncHandler;
 import appeng.container.sync.handlers.IntSyncHandler;
 import appeng.core.AELog;
+import appeng.core.sync.GuiBridge;
 import appeng.core.sync.network.NetworkHandler;
 import appeng.core.sync.packets.PacketInterfaceTerminalUpdate;
 import appeng.helpers.IContainerCraftingPacket;
@@ -634,9 +642,9 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
             && player instanceof EntityPlayerMP serverPlayer
             && !this.patternPanel.getPatternInputSlot()
                 .getHasStack()
-            && player.inventory.getItemStack() == null
-            && (mode == 0 && (clickedButton == 0 || clickedButton == 1))) {
-            if (this.getMonitor() == null) return super.slotClick(slotId, clickedButton, mode, player);
+            && player.inventory.getItemStack() == null) {
+            final IMEMonitor<IAEItemStack> monitor = this.getMonitor();
+            if (monitor == null) return super.slotClick(slotId, clickedButton, mode, player);
             Optional<ItemStack> blankPattern = AEApi.instance()
                 .definitions()
                 .materials()
@@ -645,16 +653,45 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
             if (!blankPattern.isPresent()) {
                 return null;
             }
-            IAEItemStack blank = this.getMonitor()
-                .getAvailableItem(AEItemStack.create(blankPattern.get()), fetchNewId());
-            if (blank != null && blank.getStackSize() > 0 && this.getPowerSource() != null) {
-                long amount = clickedButton == 0 ? blank.getItemStack()
-                    .getMaxStackSize() : 1;
-                blank.setStackSize(Math.min(amount, blank.getStackSize()));
-                IAEItemStack extracted = Platform
-                    .poweredExtraction(this.getPowerSource(), this.getMonitor(), blank, this.getActionSource());
-                serverPlayer.inventory.setItemStack(extracted == null ? null : extracted.getItemStack());
-                this.updateHeld(serverPlayer);
+            IAEItemStack blank = monitor.getAvailableItem(AEItemStack.create(blankPattern.get()), fetchNewId());
+            if (mode == 0 && (clickedButton == 0 || clickedButton == 1)) {
+                if (blank != null && blank.getStackSize() > 0 && this.getPowerSource() != null) {
+                    long amount = clickedButton == 0 ? blank.getItemStack()
+                        .getMaxStackSize() : 1;
+                    blank.setStackSize(Math.min(amount, blank.getStackSize()));
+                    IAEItemStack extracted = Platform
+                        .poweredExtraction(this.getPowerSource(), monitor, blank, this.getActionSource());
+                    serverPlayer.inventory.setItemStack(extracted == null ? null : extracted.getItemStack());
+                    this.updateHeld(serverPlayer);
+                    return null;
+                }
+            } else if (mode == 3 && blank != null && blank.isCraftable()) {
+                ContainerOpenContext context = this.getOpenContext();
+                if (context != null) {
+                    Platform.openGUI(
+                        serverPlayer,
+                        context.getTile(),
+                        context.getSide(),
+                        GuiBridge.GUI_CRAFTING_AMOUNT,
+                        this.getTargetSlotIndex());
+                    if (serverPlayer.openContainer instanceof ContainerCraftAmount cca) {
+                        final Object target = this.getTarget();
+                        final ItemStack icon = ItemAndBlockHolder.wirelessDualInterfaceTerminalStack();
+                        if (target instanceof IInventorySlotAware slotAware && icon != null) {
+                            cca.setPrimaryGui(
+                                AE2ThingPrimaryGui.create(
+                                    GuiType.WIRELESS_DUAL_INTERFACE_TERMINAL,
+                                    icon,
+                                    new BlockPos(slotAware.getInventorySlot(), 0, 0),
+                                    context.getSide()));
+                        } else {
+                            cca.setPrimaryGui(this.createPrimaryGui());
+                        }
+                        cca.setItemToCraft(blank);
+                        cca.setInitialCraftAmount(1);
+                        cca.detectAndSendChanges();
+                    }
+                }
                 return null;
             }
         }

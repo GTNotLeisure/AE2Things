@@ -30,12 +30,21 @@ public abstract class MixinVirtualMEMonitorableSlot {
         }
         if (!AE2ThingConfig.modernInteraction) return;
 
-        lines.clear();
         final EntityPlayer player = Minecraft.getMinecraft().thePlayer;
-        if (player != null) {
-            final ItemStack hand = player.inventory.getItemStack();
-            ModernContainerInteraction.addInteractionTooltip(lines, hand, ButtonTooltips.store_action, true);
+        if (player == null) return;
+
+        final List<String> interaction = new java.util.ArrayList<>();
+        final ItemStack hand = player.inventory.getItemStack();
+        if (!ModernContainerInteraction.addInteractionTooltip(
+            interaction,
+            hand,
+            ButtonTooltips.store_action,
+            true)) {
+            return;
         }
+
+        lines.clear();
+        lines.addAll(interaction);
         ci.cancel();
     }
 }

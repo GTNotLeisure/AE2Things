@@ -63,10 +63,11 @@ public final class ModernContainerInteraction {
         return ModernContainerPickup.isSupported(hovered);
     }
 
-    public static void addInteractionTooltip(List<String> lines, @Nullable ItemStack hand, ButtonTooltips action,
+    public static boolean addInteractionTooltip(List<String> lines, @Nullable ItemStack hand, ButtonTooltips action,
         boolean requireContainer) {
-        if (hand == null || action == null) return;
+        if (hand == null || action == null) return false;
 
+        boolean added = false;
         final IAEStack<?> contained = PinIdentity.fromContainerItem(hand);
         final IAEStack<?> item = Util.toPatternStack(hand);
         if (item != null && (!requireContainer || contained != null)) {
@@ -75,6 +76,7 @@ public final class ModernContainerInteraction {
                     EnumChatFormatting.DARK_GRAY,
                     ButtonTooltips.left_click.getLocal(),
                     EnumChatFormatting.GRAY + item.getDisplayName() + EnumChatFormatting.DARK_GRAY));
+            added = true;
         }
 
         if (contained != null) {
@@ -83,7 +85,9 @@ public final class ModernContainerInteraction {
                     EnumChatFormatting.DARK_GRAY,
                     ButtonTooltips.right_click.getLocal(),
                     EnumChatFormatting.GRAY + contained.getDisplayName() + EnumChatFormatting.DARK_GRAY));
+            added = true;
         }
+        return added;
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")

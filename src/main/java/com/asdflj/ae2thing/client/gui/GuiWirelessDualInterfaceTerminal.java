@@ -612,17 +612,22 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     public List<String> handleItemTooltip(ItemStack stack, int mouseX, int mouseY, List<String> lines) {
+        final Slot blankSlot = this.getBlankPatternSlot(mouseX, mouseY);
         IAEBasePanel panel = this.componentTree.findTopPanel(mouseX, mouseY);
         Slot hoveredSlot = super.getSlot(mouseX, mouseY);
-        if (panel == this.patternPanel) {
-            if (this.findPatternPanelSlotAt(mouseX, mouseY) == null && !this.isPatternSlot(hoveredSlot)) {
+        if (blankSlot == null) {
+            if (panel == this.patternPanel) {
+                if (this.findPatternPanelSlotAt(mouseX, mouseY) == null && !this.isPatternSlot(hoveredSlot)) {
+                    return new ObjectArrayList<>();
+                }
+            } else if (panel == this.itemPanel) {
+                VirtualMEMonitorableSlot virtualSlot = this.findItemPanelSlotAt(mouseX, mouseY);
+                if (virtualSlot == null || virtualSlot.getAEStack() == null) {
+                    return super.handleItemTooltip(stack, mouseX, mouseY, lines);
+                }
+            } else if (panel != null || this.findPanelButtonAt(mouseX, mouseY) != null) {
                 return new ObjectArrayList<>();
             }
-        } else if (panel == this.itemPanel) {
-            VirtualMEMonitorableSlot virtualSlot = this.findItemPanelSlotAt(mouseX, mouseY);
-            if (virtualSlot == null || virtualSlot.getAEStack() == null) return new ObjectArrayList<>();
-        } else if (panel != null || this.findPanelButtonAt(mouseX, mouseY) != null) {
-            return new ObjectArrayList<>();
         }
         super.handleItemTooltip(stack, mouseX, mouseY, lines);
         if (this.renderedVirtualSlotUnderMouse instanceof VirtualMEPatternSlot patternSlot) {
@@ -634,27 +639,60 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
                 lines.add(ButtonToolTips.RenameItem.getLocal());
             }
         }
-        Slot input = this.container.getContainer()
-            .getPatternInputSlot();
-        if (this.getSlot(mouseX, mouseY) == input && !input.getHasStack()) {
+        if (blankSlot != null) {
             lines.add(GuiText.BlankPatternInNetwork.getLocal());
-            lines.add(String.format(ButtonToolTips.ItemsStored.getLocal(), this.blankPatternView.getStackSize()));
+            lines.add(
+                EnumChatFormatting.GRAY + String.format(
+                    ButtonToolTips.ItemsStored.getLocal(),
+                    this.blankPatternView.getStackSize()));
         }
         return lines;
     }
 
+    private Slot getBlankPatternSlot(int mouseX, int mouseY) {
+        for (Object object : this.inventorySlots.inventorySlots) {
+            if (!(object instanceof SlotRestrictedInput restricted)) continue;
+            if (restricted.getItemType() != SlotRestrictedInput.PlacableItemType.BLANK_PATTERN
+                || restricted.getHasStack()
+                || restricted.xDisplayPosition <= -8000
+                || restricted.yDisplayPosition <= -8000) {
+                continue;
+            }
+            int left = this.guiLeft + restricted.xDisplayPosition;
+            int top = this.guiTop + restricted.yDisplayPosition;
+            if (mouseX >= left && mouseX < left + 16 && mouseY >= top && mouseY < top + 16) {
+                return restricted;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public ItemStack getHoveredStack() {
+        if (this.getBlankPatternSlot(this.lastMouseX, this.lastMouseY) != null) {
+            return this.blankPatternView.getStackSize() > 0 ? this.blankPatternView.getItemStackForNEI()
+                : this.blankPatternView.getItemStackForNEI(1);
+        }
+        return super.getHoveredStack();
+    }
+
     @Override
     public void renderToolTip(ItemStack stack, int mouseX, int mouseY) {
+        if (this.getBlankPatternSlot(mouseX, mouseY) != null) {
+            super.renderToolTip(stack, mouseX, mouseY);
+            return;
+        }
         IAEBasePanel panel = this.componentTree.findTopPanel(mouseX, mouseY);
         Slot hoveredSlot = super.getSlot(mouseX, mouseY);
-        if (panel != null && (panel != this.patternPanel
-            || this.findPatternPanelSlotAt(mouseX, mouseY) == null && !this.isPatternSlot(hoveredSlot))) return;
+        if (panel != null && panel != this.itemPanel
+            && (panel != this.patternPanel || this.findPatternPanelSlotAt(mouseX, mouseY) == null
+                && !this.isPatternSlot(hoveredSlot))) return;
         super.renderToolTip(stack, mouseX, mouseY);
     }
 
     @Override
     public void drawHoveringText(List<String> textLines, int x, int y, FontRenderer font) {
-        if (this.renderingDeferredButtonTooltip) {
+        if (this.renderingDeferredButtonTooltip || this.getBlankPatternSlot(this.lastMouseX, this.lastMouseY) != null) {
             super.drawHoveringText(textLines, x, y, font);
             return;
         }
