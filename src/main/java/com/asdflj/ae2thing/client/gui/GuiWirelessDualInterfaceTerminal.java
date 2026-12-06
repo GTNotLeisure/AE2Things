@@ -430,8 +430,23 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         }
         this.orderPanelButtons();
         this.updatePanelSlots();
-        super.drawScreen(mouseX, mouseY, btn);
-        this.clearOccludedHoveredSlot(mouseX, mouseY);
+        if (this.itemPanel.getRepo()
+            .hasCache()) {
+            try {
+                this.itemPanel.getRepo()
+                    .getLock()
+                    .lock();
+                super.drawScreen(mouseX, mouseY, btn);
+                this.clearOccludedHoveredSlot(mouseX, mouseY);
+            } finally {
+                this.itemPanel.getRepo()
+                    .getLock()
+                    .unlock();
+            }
+        } else {
+            super.drawScreen(mouseX, mouseY, btn);
+            this.clearOccludedHoveredSlot(mouseX, mouseY);
+        }
         this.drawDeferredTooltips();
     }
 

@@ -2,7 +2,6 @@ package com.asdflj.ae2thing.coremod.mixin.ae;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -42,12 +41,6 @@ public abstract class MixinItemRepo implements IDisplayRepo, IDisplayRepoExtend,
     @Shadow(remap = false)
     @Final
     private IScrollSource src;
-
-    @Shadow(remap = false)
-    private String searchString;
-
-    @Shadow(remap = false)
-    private Map<IAEStack<?>, Boolean> searchCache;
 
     @Unique
     private PlayerPinLayout ae2t$pinLayout;
@@ -201,7 +194,17 @@ public abstract class MixinItemRepo implements IDisplayRepo, IDisplayRepoExtend,
 
     @Inject(method = "updateView", at = @At(value = "HEAD"), remap = false)
     public void updateViewHead(CallbackInfo ci) {
-        ae2t$viewFilter();
+        if (((Object) this) instanceof AdvItemRepo repo) {
+            if (!repo.hasCache()) {
+                repo.getLock()
+                    .lock();
+                ae2t$viewFilter();
+                repo.getLock()
+                    .unlock();
+            }
+        } else {
+            ae2t$viewFilter();
+        }
     }
 
     @Unique
@@ -248,13 +251,5 @@ public abstract class MixinItemRepo implements IDisplayRepo, IDisplayRepoExtend,
     @Override
     public void ae2t$setAdvRepoPause(boolean pause) {
         this.paused = pause;
-    }
-
-    @Override
-    public void ae2t$setAdvRepoSearch(String search) {
-        if (!search.equals(this.searchString)) {
-            this.searchString = search;
-            this.searchCache.clear();
-        }
     }
 }
