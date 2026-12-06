@@ -25,10 +25,14 @@ public final class InterfaceCircuitSuffix {
         }
         try {
             final int result = collect(IChatComponent.Serializer.func_150699_a(serializedSuffix));
-            return result == 0 ? CircuitMask.ZERO : result;
+            return result == 0 ? CircuitMask.UNKNOWN : result;
         } catch (Throwable ignored) {
-            return CircuitMask.ZERO;
+            return CircuitMask.UNKNOWN;
         }
+    }
+
+    public static int mask(String serializedSuffix, String name) {
+        return CircuitMask.merge(parse(serializedSuffix), parseNameCircuits(name));
     }
 
     public static int parseNameCircuits(String name) {

@@ -51,7 +51,6 @@ import com.asdflj.ae2thing.network.CPacketInterfaceRecipeMapRequest;
 import com.asdflj.ae2thing.network.CPacketSwitchGuis;
 import com.asdflj.ae2thing.network.CPacketTerminalBtns;
 import com.asdflj.ae2thing.proxy.ClientProxy;
-import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfacePoolResolver;
@@ -642,9 +641,8 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         if (blankSlot != null) {
             lines.add(GuiText.BlankPatternInNetwork.getLocal());
             lines.add(
-                EnumChatFormatting.GRAY + String.format(
-                    ButtonToolTips.ItemsStored.getLocal(),
-                    this.blankPatternView.getStackSize()));
+                EnumChatFormatting.GRAY
+                    + String.format(ButtonToolTips.ItemsStored.getLocal(), this.blankPatternView.getStackSize()));
         }
         return lines;
     }
@@ -685,8 +683,9 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         IAEBasePanel panel = this.componentTree.findTopPanel(mouseX, mouseY);
         Slot hoveredSlot = super.getSlot(mouseX, mouseY);
         if (panel != null && panel != this.itemPanel
-            && (panel != this.patternPanel || this.findPatternPanelSlotAt(mouseX, mouseY) == null
-                && !this.isPatternSlot(hoveredSlot))) return;
+            && (panel != this.patternPanel
+                || this.findPatternPanelSlotAt(mouseX, mouseY) == null && !this.isPatternSlot(hoveredSlot)))
+            return;
         super.renderToolTip(stack, mouseX, mouseY);
     }
 
@@ -1729,9 +1728,8 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             if (interfaceEntry == null) continue;
 
             final String raw = entry.getValue() == null ? "" : entry.getValue();
-            final int suffixMask = raw.isEmpty() ? CircuitMask.ZERO : InterfaceCircuitSuffix.parse(raw);
             interfaceEntry.searchSuffix = raw.isEmpty() ? "" : resolveSuffix(raw).toLowerCase();
-            interfaceEntry.circuitMask = suffixMask | InterfaceCircuitSuffix.parseNameCircuits(interfaceEntry.rawName);
+            interfaceEntry.circuitMask = InterfaceCircuitSuffix.mask(raw, interfaceEntry.rawName);
             updated = true;
         }
         if (updated) this.masterList.markDirty();

@@ -35,11 +35,7 @@ public abstract class MixinVirtualMEMonitorableSlot {
 
         final List<String> interaction = new java.util.ArrayList<>();
         final ItemStack hand = player.inventory.getItemStack();
-        if (!ModernContainerInteraction.addInteractionTooltip(
-            interaction,
-            hand,
-            ButtonTooltips.store_action,
-            true)) {
+        if (!ModernContainerInteraction.addInteractionTooltip(interaction, hand, ButtonTooltips.store_action, true)) {
             return;
         }
 

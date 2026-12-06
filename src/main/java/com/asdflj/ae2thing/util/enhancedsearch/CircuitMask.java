@@ -5,6 +5,8 @@ public final class CircuitMask {
     public static final int MAX_CIRCUIT = 24;
     public static final int ZERO = 1;
     public static final int ANY = (1 << (MAX_CIRCUIT + 1)) - 1;
+    public static final int UNKNOWN = 1 << (MAX_CIRCUIT + 1);
+    public static final int NONE_SPECIFIED = ZERO | UNKNOWN;
     public static final String PREFIX = "c:";
     public static final String ANY_SUFFIX = "*";
     public static final String ANY_TOKEN = PREFIX + ANY_SUFFIX;
@@ -35,6 +37,13 @@ public final class CircuitMask {
     }
 
     public static boolean matches(int machineMask, int filter) {
+        if (filter == ANY) return true;
         return (machineMask & filter) != 0;
+    }
+
+    public static int merge(int suffixMask, int nameMask) {
+        final int named = nameMask & ANY;
+        if (named != 0) return (suffixMask & ANY) | named;
+        return suffixMask;
     }
 }

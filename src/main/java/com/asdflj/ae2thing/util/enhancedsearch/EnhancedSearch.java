@@ -173,7 +173,7 @@ public final class EnhancedSearch {
         }
 
         if (!circuitSpecified) {
-            circuitFilter = CircuitMask.ZERO;
+            circuitFilter = CircuitMask.NONE_SPECIFIED;
         }
 
         return new Query(true, false, null, poolIds, hints, tokens, circuitFilter);

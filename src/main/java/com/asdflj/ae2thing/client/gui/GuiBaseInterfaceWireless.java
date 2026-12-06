@@ -1921,7 +1921,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             this.rawName = name;
             this.rawSuffix = suffix;
             this.dispName = translateRawName(name, suffix, null);
-            this.circuitMask = InterfaceCircuitSuffix.parse(suffix) | InterfaceCircuitSuffix.parseNameCircuits(name);
+            this.circuitMask = InterfaceCircuitSuffix.mask(suffix, name);
             this.sortKey = String.valueOf(id);
             this.rows = Math.max(0, rows);
             this.rowSize = Math.max(1, rowSize);
@@ -1960,12 +1960,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             this.dispRep = displayRep;
             this.dispName = translateRawName(name, suffix, this.dispRep);
 
-            final int nameMask = InterfaceCircuitSuffix.parseNameCircuits(name);
-            if (suffix != null && !suffix.isEmpty()) {
-                this.circuitMask = InterfaceCircuitSuffix.parse(suffix) | nameMask;
-            } else if (nameMask != 0) {
-                this.circuitMask |= nameMask;
-            }
+            this.circuitMask = InterfaceCircuitSuffix.mask(suffix, name);
 
             this.updateSortKey();
         }
