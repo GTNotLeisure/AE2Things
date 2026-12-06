@@ -122,16 +122,6 @@ public class GTUtil {
             return suggestion.toString();
         }
 
-        if (enhancedQuery && recipe instanceof GTNEIDefaultHandler) {
-            suggestion.append(' ')
-                .append(CircuitMask.PREFIX);
-            if (getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_CIRCUIT_DAMAGE)) {
-                suggestion.append(getRecipeCircuit(in));
-            } else {
-                suggestion.append(CircuitMask.ANY_SUFFIX);
-            }
-        }
-
         boolean hasZeroSizeInput = false;
         for (OrderStack<?> stack : in) {
             if (stack.getStack() instanceof ItemStack is && is.stackSize == 0) {
@@ -140,10 +130,32 @@ public class GTUtil {
             }
         }
 
+        Collection<String> nonConsumedTokens = null;
+        boolean hasNonConsumed = false;
         if (hasZeroSizeInput && Compat.hasGTNonConsumedDisplay()) {
-            boolean appendNonConsumedItems = getConfigValue(
-                ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_NON_CONSUMED_ITEMS);
-            for (String token : collectNCTokens(recipe, in, appendNonConsumedItems)) {
+            try {
+                nonConsumedTokens = collectNCTokens(recipe, in);
+                hasNonConsumed = !nonConsumedTokens.isEmpty();
+            } catch (Throwable ignored) {}
+        }
+
+        if (enhancedQuery && recipe instanceof GTNEIDefaultHandler) {
+            suggestion.append(' ')
+                .append(CircuitMask.PREFIX);
+            if (getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_CIRCUIT_DAMAGE)) {
+                final int circuit = getRecipeCircuit(in);
+                if (circuit == 0 && hasNonConsumed) {
+                    suggestion.append(CircuitMask.ANY_SUFFIX);
+                } else {
+                    suggestion.append(circuit);
+                }
+            } else {
+                suggestion.append(CircuitMask.ANY_SUFFIX);
+            }
+        }
+
+        if (hasNonConsumed && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_NON_CONSUMED_ITEMS)) {
+            for (String token : nonConsumedTokens) {
                 suggestion.append(' ')
                     .append(token);
             }
@@ -219,8 +231,7 @@ public class GTUtil {
         return circuit;
     }
 
-    private static Collection<String> collectNCTokens(IRecipeHandler recipe, ObjectList<OrderStack<?>> in,
-        boolean appendNonConsumedItems) {
+    private static Collection<String> collectNCTokens(IRecipeHandler recipe, ObjectList<OrderStack<?>> in) {
         Set<String> tokens = new ObjectLinkedOpenHashSet<>();
         if (!(recipe instanceof GTNEIDefaultHandler)) return tokens;
 
@@ -231,7 +242,7 @@ public class GTUtil {
             if (!(order.getStack() instanceof ItemStack stack) || stack.stackSize != 0) continue;
             if (isIntegratedCircuit(stack)) continue;
 
-            if (appendNonConsumedItems && INonConsumedItemDisplay.isDisplayableItem(map, stack)) {
+            if (INonConsumedItemDisplay.isDisplayableItem(map, stack)) {
                 tokens.add(CommonBaseMetaTileEntity.getShortItemDisplayName(stack));
             }
         }
