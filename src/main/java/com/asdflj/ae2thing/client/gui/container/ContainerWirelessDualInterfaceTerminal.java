@@ -668,21 +668,21 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
             } else if (mode == 3 && blank != null && blank.isCraftable()) {
                 ContainerOpenContext context = this.getOpenContext();
                 if (context != null) {
+                    final int itemSlot = this.originItemSlot();
                     Platform.openGUI(
                         serverPlayer,
                         context.getTile(),
                         context.getSide(),
                         GuiBridge.GUI_CRAFTING_AMOUNT,
-                        this.getTargetSlotIndex());
+                        itemSlot);
                     if (serverPlayer.openContainer instanceof ContainerCraftAmount cca) {
-                        final Object target = this.getTarget();
                         final ItemStack icon = ItemAndBlockHolder.wirelessDualInterfaceTerminalStack();
-                        if (target instanceof IInventorySlotAware slotAware && icon != null) {
+                        if (icon != null && itemSlot != Integer.MIN_VALUE) {
                             cca.setPrimaryGui(
                                 AE2ThingPrimaryGui.create(
                                     GuiType.WIRELESS_DUAL_INTERFACE_TERMINAL,
                                     icon,
-                                    new BlockPos(slotAware.getInventorySlot(), 0, 0),
+                                    new BlockPos(itemSlot, 0, 0),
                                     context.getSide()));
                         } else {
                             cca.setPrimaryGui(this.createPrimaryGui());
@@ -696,6 +696,17 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
             }
         }
         return super.slotClick(slotId, clickedButton, mode, player);
+    }
+
+    private int originItemSlot() {
+        final Object target = this.getTarget();
+        if (target instanceof WirelessTerminal wirelessTerminal) {
+            return wirelessTerminal.getX();
+        }
+        if (target instanceof IInventorySlotAware slotAware) {
+            return slotAware.getInventorySlot();
+        }
+        return this.getTargetSlotIndex();
     }
 
     public void setCraftingMode(final boolean craftingMode) {

@@ -324,6 +324,10 @@ public class CPacketInventoryActionExtend implements IMessage {
                             pos = new BlockPos(te);
                             InventoryHandler
                                 .openGui(sender, te.getWorldObj(), pos, side, GuiType.PATTERN_VALUE_SET);
+                        } else if (target instanceof WirelessTerminal wirelessTerminal) {
+                            pos = new BlockPos(wirelessTerminal.getX(), 0, 0);
+                            InventoryHandler
+                                .openGui(sender, sender.getEntityWorld(), pos, side, GuiType.PATTERN_VALUE_SET_ITEM);
                         } else if (target instanceof IInventorySlotAware slotAware) {
                             pos = new BlockPos(slotAware.getInventorySlot(), 0, 0);
                             InventoryHandler
