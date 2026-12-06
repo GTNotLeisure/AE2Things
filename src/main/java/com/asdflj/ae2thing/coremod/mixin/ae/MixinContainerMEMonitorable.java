@@ -8,6 +8,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -95,9 +96,19 @@ public abstract class MixinContainerMEMonitorable extends AEBaseContainer
         if (grid == null) return;
         ICraftingGrid crafting = grid.getCache(ICraftingGrid.class);
         if (crafting == null) return;
-        List<IAEStack<?>> outputs = CraftingPinState.pendingOutputs(crafting.getCpus());
         ICraftingPinActions pins = (ICraftingPinActions) getPinsHandler();
-        if (CraftingPinSessions.enter(player, terminal) || modeChanged) pins.ae2t$pruneCraftingPins(outputs);
+        boolean prune = CraftingPinSessions.enter(player, terminal) || modeChanged;
+        if (!pins.ae2t$hasCraftingPins()) {
+            if (prune) pins.ae2t$pruneCraftingPins(List.of());
+            if (CraftingPinState.hasPendingBits(ae2t$craftingPins.get())) {
+                ae2t$craftingPins.set(new long[CraftingPinState.WORDS]);
+            }
+            return;
+        }
+        final MinecraftServer server = MinecraftServer.getServer();
+        final List<IAEStack<?>> outputs = prune || server == null ? CraftingPinState.pendingOutputs(crafting.getCpus())
+            : CraftingPinState.pendingOutputsForTick(crafting, server.getTickCounter());
+        if (prune) pins.ae2t$pruneCraftingPins(outputs);
         long[] bits = pins.ae2t$pendingCraftingPins(outputs);
         if (!Arrays.equals(bits, ae2t$craftingPins.get())) ae2t$craftingPins.set(bits);
     }

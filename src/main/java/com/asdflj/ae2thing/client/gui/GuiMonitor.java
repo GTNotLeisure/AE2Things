@@ -661,18 +661,7 @@ public abstract class GuiMonitor extends BaseMEGui implements IConfigManagerHost
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float btn) {
-        if (this.repo.hasCache()) {
-            try {
-                this.repo.getLock()
-                    .lock();
-                super.drawScreen(mouseX, mouseY, btn);
-            } finally {
-                this.repo.getLock()
-                    .unlock();
-            }
-        } else {
-            super.drawScreen(mouseX, mouseY, btn);
-        }
+        super.drawScreen(mouseX, mouseY, btn);
         if (searchField == null) return;
         if (AEConfig.instance.preserveSearchBar) handleTooltip(mouseX, mouseY, searchField.getTooltipProvider());
         if (Mods.NOT_ENOUGH_ITEMS.isModLoaded() && this.searchField.isMouseIn(mouseX, mouseY) && this.isNEISearch()) {

@@ -10,5 +10,7 @@ public interface ICraftingPinActions {
 
     void ae2t$pruneCraftingPins(List<IAEStack<?>> outputs);
 
+    boolean ae2t$hasCraftingPins();
+
     long[] ae2t$pendingCraftingPins(List<IAEStack<?>> outputs);
 }

@@ -924,7 +924,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
             if (!(entry.getKey() instanceof IInterfaceViewable iHost)) continue;
             final long id = trackerId(entry.getValue());
             if (id < 0) continue;
-            final String mapId = GTRecipeServerUtil.activeMapId(iHost);
+            final String mapId = GTRecipeServerUtil.activeMapId(iHost, forceFull);
             if (mapId == null) {
                 if (this.sentRecipeMaps.remove(id) != null) payload.put(id, "");
                 continue;

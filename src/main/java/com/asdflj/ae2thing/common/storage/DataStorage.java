@@ -1,6 +1,8 @@
 package com.asdflj.ae2thing.common.storage;
 
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.PriorityQueue;
 import java.util.UUID;
 
 import net.minecraft.nbt.NBTBase;
@@ -25,6 +27,12 @@ public class DataStorage implements IDataStorage {
     private static final Comparator<IAEStack<?>> BY_SIZE_DESC = Comparator
         .<IAEStack<?>>comparingLong(IAEStack::getStackSize)
         .reversed();
+    private static final Comparator<RankedStack> BY_PAGE_ORDER = Comparator
+        .<RankedStack>comparingLong(
+            entry -> entry.stack()
+                .getStackSize())
+        .reversed()
+        .thenComparingLong(RankedStack::ordinal);
 
     private IItemList<IAEItemStack> items;
     private IItemList<IAEFluidStack> fluids;
@@ -65,12 +73,18 @@ public class DataStorage implements IDataStorage {
     }
 
     public ObjectList<IAEStack<?>> getSortedContents(int limit) {
-        if (this.pageCache != null && this.pageCacheRevision == this.revision && this.pageCacheLimit >= limit) {
-            return this.pageCache;
-        }
+        return this.getSortedContents(limit, limit);
+    }
+
+    public ObjectList<IAEStack<?>> getSortedContents(int limit, int maxCacheLimit) {
+        final boolean sameRevision = this.pageCache != null && this.pageCacheRevision == this.revision;
+        if (sameRevision && this.pageCacheLimit >= limit) return this.pageCache;
+        final int capacity = sameRevision
+            ? (int) Math.max(limit, Math.min((long) maxCacheLimit, 2L * this.pageCacheLimit))
+            : limit;
         final ObjectList<IAEStack<?>> sorted;
-        if (this.getStoredTypes() > limit) {
-            sorted = topK(this.list(), limit);
+        if (this.getStoredTypes() > capacity) {
+            sorted = topK(this.list(), capacity);
         } else {
             final ObjectArrayList<IAEStack<?>> all = new ObjectArrayList<>();
             for (final IAEStack<?> stack : this.list()) {
@@ -81,63 +95,36 @@ public class DataStorage implements IDataStorage {
         }
         this.pageCache = sorted;
         this.pageCacheRevision = this.revision;
-        this.pageCacheLimit = limit;
+        this.pageCacheLimit = sorted.size() < capacity ? Integer.MAX_VALUE : capacity;
         return sorted;
     }
 
     private static ObjectList<IAEStack<?>> topK(Iterable<? extends IAEStack<?>> source, int limit) {
-        final ObjectArrayList<IAEStack<?>> heap = new ObjectArrayList<>(limit + 1);
+        if (limit <= 0) return new ObjectArrayList<>();
+        final PriorityQueue<RankedStack> heap = new PriorityQueue<>(limit, BY_PAGE_ORDER.reversed());
+        long ordinal = 0;
         for (final IAEStack<?> stack : source) {
             final long size = stack.getStackSize();
             if (size <= 0) continue;
-            if (heap.size() < limit) {
-                heap.add(stack);
-                siftUp(heap, heap.size() - 1);
-            } else if (size > heap.getFirst()
-                .getStackSize()) {
-                    heap.set(0, stack);
-                    siftDown(heap);
-                }
+            final long order = ordinal++;
+            if (heap.size() == limit) {
+                // Equal counts keep the source iteration order even when the cached prefix grows.
+                if (size <= heap.element()
+                    .stack()
+                    .getStackSize()) continue;
+                heap.remove();
+            }
+            heap.add(new RankedStack(stack, order));
         }
-        heap.sort(BY_SIZE_DESC);
-        return heap;
+        final ObjectArrayList<IAEStack<?>> result = new ObjectArrayList<>(heap.size());
+        while (!heap.isEmpty()) result.add(
+            heap.remove()
+                .stack());
+        Collections.reverse(result);
+        return result;
     }
 
-    private static void siftUp(ObjectList<IAEStack<?>> heap, int index) {
-        final IAEStack<?> stack = heap.get(index);
-        final long size = stack.getStackSize();
-        while (index > 0) {
-            final int parent = (index - 1) >> 1;
-            final IAEStack<?> parentStack = heap.get(parent);
-            if (parentStack.getStackSize() <= size) break;
-            heap.set(index, parentStack);
-            index = parent;
-        }
-        heap.set(index, stack);
-    }
-
-    private static void siftDown(ObjectList<IAEStack<?>> heap) {
-        final IAEStack<?> root = heap.getFirst();
-        final long size = root.getStackSize();
-        final int count = heap.size();
-        int index = 0;
-        while (true) {
-            final int left = index * 2 + 1;
-            if (left >= count) break;
-            final int right = left + 1;
-            int min = left;
-            if (right < count && heap.get(right)
-                .getStackSize()
-                < heap.get(left)
-                    .getStackSize())
-                min = right;
-            final IAEStack<?> child = heap.get(min);
-            if (child.getStackSize() >= size) break;
-            heap.set(index, child);
-            index = min;
-        }
-        heap.set(index, root);
-    }
+    private record RankedStack(IAEStack<?> stack, long ordinal) {}
 
     public Iterable<? extends IAEStack<?>> list() {
         if (this.getStackType() == AEItemStackType.ITEM_STACK_TYPE) {

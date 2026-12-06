@@ -4,7 +4,6 @@ import static com.asdflj.ae2thing.client.render.RenderHelper.updateColorAndDrawI
 import static com.asdflj.ae2thing.nei.NEI_TH_Config.getConfigValue;
 
 import java.awt.Point;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -431,23 +430,8 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         }
         this.orderPanelButtons();
         this.updatePanelSlots();
-        if (this.itemPanel.getRepo()
-            .hasCache()) {
-            try {
-                this.itemPanel.getRepo()
-                    .getLock()
-                    .lock();
-                super.drawScreen(mouseX, mouseY, btn);
-                this.clearOccludedHoveredSlot(mouseX, mouseY);
-            } finally {
-                this.itemPanel.getRepo()
-                    .getLock()
-                    .unlock();
-            }
-        } else {
-            super.drawScreen(mouseX, mouseY, btn);
-            this.clearOccludedHoveredSlot(mouseX, mouseY);
-        }
+        super.drawScreen(mouseX, mouseY, btn);
+        this.clearOccludedHoveredSlot(mouseX, mouseY);
         this.drawDeferredTooltips();
     }
 
@@ -1216,6 +1200,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     @Override
     protected void onInterfacePatternsUpdated() {
         this.patternCheckIndex = null;
+        if (this.onlyByproductOrDuplicate) this.masterList.markDirty();
     }
 
     @Override
@@ -1719,40 +1704,23 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     public void scrollHighlightIntoView() {
         InterfaceWirelessEntryWrapper current = ClientProxy.getInterfaceHighlightEntry();
         if (current == null || current.entry == null) return;
-        int y = 0;
-        for (InterfaceWirelessSection section : this.masterList.getVisibleSections()) {
-            y += getWrappedTitleHeight(section.name, VIEW_WIDTH - 4);
-            Iterator<InterfaceWirelessEntry> visible = section.getVisible();
-            while (visible.hasNext()) {
-                InterfaceWirelessEntry entry = visible.next();
-                if (entry == current.entry) {
-                    int rowHeight = entry.rowSize > 0 ? Math.max(current.slot, 0) / entry.rowSize * 18 : 0;
-                    int slotTop = y + rowHeight;
-                    int scroll = getScrollBar().getCurrentScroll();
-                    if (slotTop < scroll) {
-                        getScrollBar().setCurrentScroll(slotTop);
-                    } else if (slotTop + 18 > scroll + this.viewHeight) {
-                        getScrollBar().setCurrentScroll(slotTop + 18 - this.viewHeight);
-                    }
-                    return;
-                }
-                y += entry.rows * 18 + 1;
-            }
+        final int entryTop = this.masterList.getVisibleEntryTop(current.entry);
+        if (entryTop < 0) return;
+        final int slotTop = entryTop + Math.max(current.slot, 0) / current.entry.rowSize * 18;
+        final int scroll = getScrollBar().getCurrentScroll();
+        if (slotTop < scroll) {
+            getScrollBar().setCurrentScroll(slotTop);
+        } else if (slotTop + 18 > scroll + this.viewHeight) {
+            getScrollBar().setCurrentScroll(slotTop + 18 - this.viewHeight);
         }
     }
 
     public boolean isHighlightSlotWritable() {
         InterfaceWirelessEntryWrapper current = ClientProxy.getInterfaceHighlightEntry();
         if (current == null || current.entry == null) return false;
-        for (InterfaceWirelessSection section : this.masterList.getVisibleSections()) {
-            for (InterfaceWirelessEntry entry : section.visibleEntries) {
-                if (entry == current.entry) {
-                    return current.slot >= 0 && current.slot < entry.numSlots
-                        && entry.inv.getStackInSlot(current.slot) == null;
-                }
-            }
-        }
-        return false;
+        return current.slot >= 0 && current.slot < current.entry.numSlots
+            && current.entry.inv.getStackInSlot(current.slot) == null
+            && this.masterList.getVisibleEntryTop(current.entry) >= 0;
     }
 
     public boolean advanceHighlight() {
@@ -1794,21 +1762,21 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     }
 
     public void applySearchSuffixes(Map<Long, String> suffixes) {
-        boolean updated = false;
         for (Map.Entry<Long, String> entry : suffixes.entrySet()) {
             InterfaceWirelessEntry interfaceEntry = this.getInterfaceEntry(entry.getKey());
             if (interfaceEntry == null) continue;
 
             final String raw = entry.getValue() == null ? "" : entry.getValue();
-            interfaceEntry.searchSuffix = raw.isEmpty() ? "" : resolveSuffix(raw).toLowerCase();
-            interfaceEntry.circuitMask = InterfaceCircuitSuffix.mask(raw, interfaceEntry.rawName);
-            updated = true;
+            final String suffix = raw.isEmpty() ? "" : resolveSuffix(raw).toLowerCase();
+            final int mask = InterfaceCircuitSuffix.mask(raw, interfaceEntry.rawName);
+            if (Objects.equals(interfaceEntry.searchSuffix, suffix) && interfaceEntry.circuitMask == mask) continue;
+            interfaceEntry.searchSuffix = suffix;
+            interfaceEntry.circuitMask = mask;
+            this.masterList.markEntryDirty(interfaceEntry);
         }
-        if (updated) this.masterList.markDirty();
     }
 
     public void applyInterfaceRecipeMaps(Map<Long, String> recipeMaps) {
-        boolean updated = false;
         for (Map.Entry<Long, String> entry : recipeMaps.entrySet()) {
             final InterfaceWirelessEntry interfaceEntry = this.getInterfaceEntry(entry.getKey());
             if (interfaceEntry == null) continue;
@@ -1816,9 +1784,8 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             final String mapId = raw == null || raw.isEmpty() ? null : raw;
             if (Objects.equals(interfaceEntry.activeRecipeMapId, mapId)) continue;
             interfaceEntry.activeRecipeMapId = mapId;
-            updated = true;
+            this.masterList.markEntryDirty(interfaceEntry);
         }
-        if (updated) this.masterList.markDirty();
     }
 
 }

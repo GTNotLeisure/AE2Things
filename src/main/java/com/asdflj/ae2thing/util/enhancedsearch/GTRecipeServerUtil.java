@@ -1,6 +1,8 @@
 package com.asdflj.ae2thing.util.enhancedsearch;
 
 import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
@@ -25,10 +27,10 @@ public final class GTRecipeServerUtil {
 
     private GTRecipeServerUtil() {}
 
-    public static String activeMapId(IInterfaceViewable host) {
+    public static String activeMapId(IInterfaceViewable host, boolean forceRefresh) {
         if (host == null || Compat.hasNotGTRecipeMapWorkable()) return null;
         try {
-            return Backend.resolve(host);
+            return Backend.resolve(host, forceRefresh);
         } catch (Throwable ignored) {
             return null;
         }
@@ -36,13 +38,23 @@ public final class GTRecipeServerUtil {
 
     private static final class Backend {
 
+        private static final int NO_TARGET_RETRY_TICKS = 80;
         private static final Long2ObjectMap<ChunkCoordinates> CONTROLLERS = new Long2ObjectOpenHashMap<>();
+        // Misses are specific to an interface (different parts can share a tile) and must not retain unloaded hosts.
+        private static final Map<IInterfaceViewable, Long> LAST_MISS = new WeakHashMap<>();
         private static Field ownerField;
 
-        private static String resolve(IInterfaceViewable host) {
+        private static String resolve(IInterfaceViewable host, boolean forceRefresh) {
             final TileEntity tile = host.getTileEntity();
             if (tile == null || tile.getWorldObj() == null) return null;
             final World world = tile.getWorldObj();
+            final long now = world.getTotalWorldTime();
+            final Long lastMiss = LAST_MISS.get(host);
+            if (!forceRefresh && lastMiss != null && now >= lastMiss && now - lastMiss < NO_TARGET_RETRY_TICKS) {
+                return null;
+            }
+            if (lastMiss != null) LAST_MISS.remove(host);
+
             final long key = keyOf(world, tile);
             final ChunkCoordinates cached = CONTROLLERS.get(key);
             if (cached != null) {
@@ -55,7 +67,12 @@ public final class GTRecipeServerUtil {
             }
             final ChunkCoordinates[] found = new ChunkCoordinates[1];
             final String mapId = walk(world, tile, host, found);
-            if (mapId != null && found[0] != null) CONTROLLERS.put(key, found[0]);
+            if (mapId != null && found[0] != null) {
+                CONTROLLERS.put(key, found[0]);
+            } else if (found[0] == null) {
+                // A found machine with no active map is still checked on the normal polling cadence.
+                LAST_MISS.put(host, now);
+            }
             return mapId;
         }
 

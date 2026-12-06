@@ -6,12 +6,10 @@ import java.text.BreakIterator;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Predicate;
 
 import net.minecraft.client.Minecraft;
@@ -102,7 +100,6 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
-import it.unimi.dsi.fastutil.objects.ObjectRBTreeSet;
 
 public class GuiBaseInterfaceWireless extends BaseMEGui
     implements IDropToFillTextField, IInterfaceTerminalPostUpdate, IGuiSub {
@@ -279,6 +276,9 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         super.initGui();
 
         this.breakTextCache.clear();
+        for (InterfaceWirelessEntry entry : this.masterList.allEntries()) {
+            entry.clearPatternSearchCache();
+        }
         this.buttonList.clear();
         this.viewHeight = calculateViewHeight();
         this.ySize = HEADER_HEIGHT + INV_HEIGHT + this.viewHeight;
@@ -325,7 +325,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             setSearchString();
         }
 
-        this.setInterfaceScrollBar();
+        this.masterList.markDirty();
         this.repositionSlots();
 
         buttonList.add(guiButtonAssemblersOnly);
@@ -384,6 +384,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
 
     @Override
     public void drawScreen(final int mouseX, final int mouseY, final float btn) {
+        this.masterList.refreshLayout();
         guiButtonAssemblersOnly.set(
             onlyMolecularAssemblers ? ActionItems.MOLECULAR_ASSEMBLEERS_ON : ActionItems.MOLECULAR_ASSEMBLEERS_OFF);
         guiButtonHideFull.set(
@@ -592,9 +593,10 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         /* Viewport Magic */
         final int scroll = this.getScrollBar()
             .getCurrentScroll();
-        int viewY = -scroll; // current y in viewport coordinates
-        int entryIdx = 0;
-        List<InterfaceWirelessSection> visibleSections = this.masterList.getVisibleSections();
+        final List<InterfaceWirelessSection> visibleSections = this.masterList.getVisibleSections();
+        final InterfaceTerminalOffsets offsets = this.masterList.sectionOffsets;
+        this.masterList.renderedEntries.clear();
+        this.masterList.renderedScroll = scroll;
 
         final float guiScaleX = (float) mc.displayWidth / width;
         final float guiScaleY = (float) mc.displayHeight / height;
@@ -608,35 +610,11 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         pendingSectionTooltip = null;
         pendingEntryButtonTooltip = null;
 
-        /*
-         * Render each section
-         */
-        while (viewY < this.viewHeight && entryIdx < visibleSections.size()) {
-            InterfaceWirelessSection section = visibleSections.get(entryIdx);
-            int titleHeight = getWrappedTitleHeight(section.name, VIEW_WIDTH - 4);
-            int sectionHeight = titleHeight + section.getEntriesHeight();
-
-            /* Is it viewable/in the viewport at all? */
-            if (viewY + sectionHeight < 0) {
-                entryIdx++;
-                viewY += sectionHeight;
-                section.visible = false;
-                continue;
-            }
-
-            section.visible = true;
-            int advanceY = drawSection(section, viewY, relMouseX, relMouseY);
-            viewY += advanceY;
-            entryIdx++;
+        for (int i = offsets.firstEndingAfter(scroll); i < visibleSections.size(); i++) {
+            final int viewY = offsets.start(i) - scroll;
+            if (viewY >= this.viewHeight) break;
+            drawSection(visibleSections.get(i), viewY, relMouseX, relMouseY);
         }
-    }
-
-    /**
-     * Gets the total height of the title after wrapping, using TITLE_HEIGHT as step
-     */
-    public int getWrappedTitleHeight(String name, int maxWidth) {
-        List<String> lines = breakText(name, maxWidth);
-        return Math.max(InterfaceWirelessSection.TITLE_HEIGHT, lines.size() * InterfaceWirelessSection.TITLE_HEIGHT);
     }
 
     public List<String> breakText(String text, int maxWidth) {
@@ -756,87 +734,61 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
     }
 
     /**
-     * Render the section (if it is visible)
+     * Render the visible portion of the section.
      *
      * @param section   the section to render
      * @param viewY     current y coordinate relative to gui
      * @param relMouseX transformed mouse coords relative to viewport
      * @param relMouseY transformed mouse coords relative to viewport
-     * @return the height of the section rendered in viewport coordinates, max of viewHeight.
      */
-    private int drawSection(InterfaceWirelessSection section, int viewY, int relMouseX, int relMouseY) {
-        int renderY = 0;
-        final int fontColor = ColorUtils.guiTextColorGray.getColor();
-
-        ItemStack sectionIcon = null;
-        for (InterfaceWirelessEntry e : section.entries) {
-            if (e.selfRep != null) {
-                sectionIcon = e.selfRep;
-                break;
-            }
-        }
-
-        final int textXFirst = sectionIcon != null ? 14 : 2;
-        List<String> titleLines = breakText(section.name, VIEW_WIDTH - 4);
-
-        int actualTitleHeight = Math
-            .max(InterfaceWirelessSection.TITLE_HEIGHT, titleLines.size() * InterfaceWirelessSection.TITLE_HEIGHT);
-
+    private void drawSection(InterfaceWirelessSection section, int viewY, int relMouseX, int relMouseY) {
+        final int entryOrigin = viewY + section.titleHeight;
+        final InterfaceTerminalOffsets offsets = section.entryOffsets;
         /*
          * Render entries first (to keep titles on top layer if needed)
          */
-        Iterator<InterfaceWirelessEntry> visible = section.getVisible();
-        while (visible.hasNext()) {
-            InterfaceWirelessEntry entry = visible.next();
-            int entryTop = viewY + actualTitleHeight + renderY;
-            int entryHeight = entry.rows * 18 + 1;
-
-            if (entryTop + entryHeight > 0 && entryTop < viewHeight) {
-                renderY += drawEntry(entry, entryTop, viewY + actualTitleHeight, relMouseX, relMouseY);
-            } else {
-                entry.dispY = -9999;
-                entry.optionsButton.yPosition = -1;
-                renderY += entryHeight;
-            }
+        for (int i = offsets.firstEndingAfter(-entryOrigin); i < section.visibleEntries.size(); i++) {
+            final int entryTop = entryOrigin + offsets.start(i);
+            if (entryTop >= this.viewHeight) break;
+            final InterfaceWirelessEntry entry = section.visibleEntries.get(i);
+            drawEntry(entry, entryTop, entryOrigin, relMouseX, relMouseY);
+            this.masterList.renderedEntries.add(entry);
         }
 
         /*
          * Render title
          */
+        if (entryOrigin <= 0) return;
+        final int fontColor = ColorUtils.guiTextColorGray.getColor();
+        final ItemStack sectionIcon = section.icon;
+        final int textXFirst = sectionIcon != null ? 14 : 2;
+        final List<String> titleLines = section.titleLines;
         bindTexture(BACKGROUND);
         GL11.glPushMatrix();
         GL11.glTranslatef(0.0f, 0.0f, ITEM_STACK_OVERLAY_Z + ITEM_STACK_Z + STEP_Z);
 
-        if (viewY < viewHeight && viewY + actualTitleHeight > 0) {
-            for (int i = 0; i < titleLines.size(); i++) {
-                int lineY = viewY + (i * InterfaceWirelessSection.TITLE_HEIGHT);
-                if (lineY + InterfaceWirelessSection.TITLE_HEIGHT > 0 && lineY < viewHeight) {
-                    drawTexturedModalRect(
-                        0,
-                        lineY,
-                        VIEW_LEFT,
-                        HEADER_HEIGHT,
-                        VIEW_WIDTH,
-                        InterfaceWirelessSection.TITLE_HEIGHT);
-                }
+        for (int i = 0; i < titleLines.size(); i++) {
+            int lineY = viewY + (i * InterfaceWirelessSection.TITLE_HEIGHT);
+            if (lineY + InterfaceWirelessSection.TITLE_HEIGHT > 0 && lineY < viewHeight) {
+                drawTexturedModalRect(
+                    0,
+                    lineY,
+                    VIEW_LEFT,
+                    HEADER_HEIGHT,
+                    VIEW_WIDTH,
+                    InterfaceWirelessSection.TITLE_HEIGHT);
             }
+        }
 
-            for (int i = 0; i < titleLines.size(); i++) {
-                int textY = viewY + 2 + (i * InterfaceWirelessSection.TITLE_HEIGHT);
-                if (textY + 9 > 0 && textY < viewHeight) {
-                    fontRendererObj.drawString(titleLines.get(i), i == 0 ? textXFirst : 2, textY, fontColor);
-                }
+        for (int i = 0; i < titleLines.size(); i++) {
+            int textY = viewY + 2 + (i * InterfaceWirelessSection.TITLE_HEIGHT);
+            if (textY + 9 > 0 && textY < viewHeight) {
+                fontRendererObj.drawString(titleLines.get(i), i == 0 ? textXFirst : 2, textY, fontColor);
             }
-
-            section.titleY = viewY;
         }
 
         GL11.glPopMatrix();
         GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-
-        if (viewY + InterfaceWirelessSection.TITLE_HEIGHT <= 0 || viewY >= viewHeight) {
-            section.titleY = -9999;
-        }
 
         if (sectionIcon != null && viewY + InterfaceWirelessSection.TITLE_HEIGHT > 0 && viewY < viewHeight) {
             int iconX = 1;
@@ -865,8 +817,6 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                 pendingSectionTooltipY = relMouseY + guiTop + HEADER_HEIGHT + 1;
             }
         }
-
-        return actualTitleHeight + renderY;
     }
 
     /**
@@ -874,24 +824,20 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
      *
      * @param viewY the gui coordinate z
      */
-    private int drawEntry(InterfaceWirelessEntry entry, int viewY, int titleBottom, int relMouseX, int relMouseY) {
+    private void drawEntry(InterfaceWirelessEntry entry, int viewY, int titleBottom, int relMouseX, int relMouseY) {
         bindTexture(BACKGROUND);
         final Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
-        int relY = 0;
         final int slotLeftMargin = (VIEW_WIDTH - entry.rowSize * 18);
+        final int firstRow = Math.max(0, (Math.max(0, titleBottom) - viewY) / 18);
+        final int endRow = Math.min(entry.rows, (this.viewHeight - viewY + 17) / 18);
 
         entry.dispY = viewY;
         /* PASS 1: BG */
-        outerBackground: for (int row = 0; row < entry.rows; ++row) {
+        outerBackground: for (int row = firstRow; row < endRow; ++row) {
             final int rowYTop = row * 18;
             final int rowYBot = rowYTop + 18;
 
-            relY += 18;
-            /* Is the slot row in view? */
-            if (viewY + rowYBot <= titleBottom) {
-                continue;
-            }
             for (int col = 0; col < entry.rowSize; ++col) {
                 if (row * entry.rowSize + col >= entry.numSlots) {
                     break outerBackground;
@@ -953,16 +899,11 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         }
         /* PASS 2: Items */
         boolean drawHighlightSlot = true;
+        final AppEngInternalInventory inv = entry.getInventory();
         outerItems:
-        for (int row = 0; row < entry.rows; ++row) {
+        for (int row = firstRow; row < endRow; ++row) {
             final int rowYTop = row * 18;
             final int rowYBot = rowYTop + 18;
-            /* Is the slot row in view? */
-            if (viewY + rowYBot <= titleBottom) {
-                continue;
-            }
-            AppEngInternalInventory inv = entry.getInventory();
-
             for (int col = 0; col < entry.rowSize; ++col) {
                 final int colLeft = col * 18 + slotLeftMargin + 1;
                 final int colRight = colLeft + 18 + 1;
@@ -1037,7 +978,6 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             }
         }
         GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-        return relY + 1;
     }
 
     protected boolean drawFirstHighlightSlotBG(InterfaceWirelessEntry entry, int x, int y, int slot) {
@@ -1184,6 +1124,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
 
     @Override
     protected boolean mouseWheelEvent(int mouseX, int mouseY, int wheel) {
+        this.masterList.refreshLayout();
         boolean isMouseInViewport = isMouseInViewport(mouseX, mouseY);
         GuiScrollbar scrollbar = getScrollBar();
         if (isMouseInViewport && isCtrlKeyDown()) {
@@ -1245,7 +1186,6 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             }
         }
         if (patternSlotsChanged) this.onInterfacePatternsUpdated();
-        this.masterList.markDirty();
 
     }
 
@@ -1309,42 +1249,43 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                     yield false;
                 }
 
-                if (owCmd.onlineValid) {
+                boolean visibilityChanged = false;
+                if (owCmd.onlineValid && entry.online != owCmd.online) {
                     entry.online = owCmd.online;
+                    visibilityChanged = true;
                 }
 
-                if (owCmd.sizeValid) {
-                    entry.resize(owCmd.rows, owCmd.rowSize, owCmd.numSlots);
-                }
+                boolean patternsChanged = owCmd.sizeValid && entry.resize(owCmd.rows, owCmd.rowSize, owCmd.numSlots);
                 if (owCmd.itemsValid) {
-                    if (owCmd.allItemUpdate) {
-                        entry.fullItemUpdate(owCmd.items);
-                    } else {
-                        entry.partialItemUpdate(owCmd.items, owCmd.validIndices);
-                    }
+                    patternsChanged |= owCmd.allItemUpdate ? entry.fullItemUpdate(owCmd.items)
+                        : entry.partialItemUpdate(owCmd.items, owCmd.validIndices);
                 }
                 if (owCmd.priorityValid && entry.priority != owCmd.priority) {
                     entry.priority = owCmd.priority;
                     masterList.moveEntry(entry);
                 }
-                if (owCmd.terminalVisibleValid) {
+                if (owCmd.terminalVisibleValid && entry.terminalVisible != owCmd.terminalVisible) {
                     entry.terminalVisible = owCmd.terminalVisible;
                     entry.hideButton.set(entry.terminalVisible ? YesNo.YES : YesNo.NO);
+                    visibilityChanged = true;
                 }
-                if (owCmd.isCraftingPatternProviderValid) {
+                if (owCmd.isCraftingPatternProviderValid
+                    && entry.isCraftingPatternProvider != owCmd.isCraftingPatternProvider) {
                     entry.isCraftingPatternProvider = owCmd.isCraftingPatternProvider;
+                    visibilityChanged = true;
                 }
-                masterList.isDirty = true;
-                yield owCmd.sizeValid || owCmd.itemsValid;
+                if (patternsChanged || visibilityChanged) masterList.markEntryDirty(entry);
+                yield patternsChanged;
             }
             case PacketInterfaceTerminalUpdate.PacketRename renameCmd -> {
                 InterfaceWirelessEntry entry = masterList.list.get(id);
 
-                if (entry != null) {
+                if (entry != null && (!Objects.equals(entry.rawName, renameCmd.newName)
+                    || !Objects.equals(entry.rawSuffix, renameCmd.suffix)
+                    || !ItemStack.areItemStacksEqual(entry.dispRep, renameCmd.dispRep))) {
                     entry.setName(renameCmd.newName, renameCmd.suffix, renameCmd.dispRep);
                     masterList.moveEntry(entry);
                 }
-                masterList.isDirty = true;
                 yield false;
             }
             default -> false;
@@ -1364,38 +1305,64 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                 .toLowerCase());
     }
 
-    private boolean itemStackMatchesSearchTerm(final ItemStack itemStack, final Predicate<ItemStack> itemFilter,
-        boolean unknownItemHint, boolean in) {
-        if (itemFilter == null) {
-            return true;
+    private PatternSearchQuery readPatternSearchQuery() {
+        final String input = this.searchFieldInputs.getText()
+            .toLowerCase();
+        final String output = this.searchFieldOutputs.getText()
+            .toLowerCase();
+        final String unknownItemName = GuiText.UnknownItem.getLocal()
+            .toLowerCase();
+        return new PatternSearchQuery(
+            input.isEmpty() ? null : createSearchFilter(input),
+            output.isEmpty() ? null : createSearchFilter(output),
+            !input.isEmpty() && unknownItemName.contains(input),
+            !output.isEmpty() && unknownItemName.contains(output));
+    }
+
+    private record PatternSearchQuery(Predicate<ItemStack> input, Predicate<ItemStack> output, boolean unknownInput,
+        boolean unknownOutput) {
+
+        boolean isActive() {
+            return this.input != null || this.output != null;
         }
-        if (itemStack == null) {
-            return false;
+
+        boolean matches(InterfaceWirelessEntry entry, int slot) {
+            final ItemStack pattern = entry.inv.getStackInSlot(slot);
+            if (pattern == null || pattern.getTagCompound() == null) return false;
+            return (this.input == null || entry.searchContents(slot, pattern, true)
+                .matches(this.input, this.unknownInput))
+                && (this.output == null || entry.searchContents(slot, pattern, false)
+                    .matches(this.output, this.unknownOutput));
         }
+    }
 
-        final NBTTagCompound encodedValue = itemStack.getTagCompound();
+    private record PatternSearchContents(List<ItemStack> stacks, boolean hasUnknown) {
 
-        if (encodedValue == null) {
-            return false;
-        }
+        private static final PatternSearchContents EMPTY = new PatternSearchContents(ObjectLists.emptyList(), false);
 
-        final NBTTagList tags = encodedValue.getTagList(in ? "in" : "out", Constants.NBT.TAG_COMPOUND);
-
-        for (int i = 0; i < tags.tagCount(); i++) {
-            final NBTTagCompound tag = tags.getCompoundTagAt(i);
-            final IAEStack<?> aes = Platform.readStackNBT(tag, true);
-
-            if (aes != null) {
-                if (itemFilter.test(aes.getItemStackForNEI())) {
-                    return true;
+        static PatternSearchContents decode(NBTTagList tags) {
+            if (tags.tagCount() == 0) return EMPTY;
+            final List<ItemStack> stacks = new ObjectArrayList<>(tags.tagCount());
+            boolean hasUnknown = false;
+            for (int i = 0; i < tags.tagCount(); i++) {
+                final NBTTagCompound tag = tags.getCompoundTagAt(i);
+                final IAEStack<?> stack = Platform.readStackNBT(tag, true);
+                if (stack != null) {
+                    stacks.add(stack.getItemStackForNEI());
+                } else if (!tag.hasNoTags()) {
+                    hasUnknown = true;
                 }
-            } else if (unknownItemHint && !tag.hasNoTags()) {
-                return true;
             }
+            return new PatternSearchContents(stacks, hasUnknown);
         }
 
-        return false;
-
+        boolean matches(Predicate<ItemStack> filter, boolean matchUnknown) {
+            if (matchUnknown && this.hasUnknown) return true;
+            for (ItemStack stack : this.stacks) {
+                if (filter.test(stack)) return true;
+            }
+            return false;
+        }
     }
 
     private static boolean interfaceSectionMatchesSearchTerm(final InterfaceWirelessSection section,
@@ -1556,8 +1523,12 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         private final Map<Long, InterfaceWirelessEntry> list = new Object2ObjectOpenHashMap<>();
         private Map<String, InterfaceWirelessSection> sections;
         private final List<InterfaceWirelessSection> visibleSections = new ObjectArrayList<>();
+        private final InterfaceTerminalOffsets sectionOffsets = new InterfaceTerminalOffsets();
+        // Only these entries have positions from the last draw; never hit-test stale off-screen widgets.
+        private final List<InterfaceWirelessEntry> renderedEntries = new ObjectArrayList<>();
+        private int renderedScroll;
         private boolean isDirty;
-        private int height;
+        private boolean allSectionsDirty;
         private InterfaceWirelessEntry hoveredEntry;
 
         InterfaceWirelessList(Comparator<String> comparator) {
@@ -1583,24 +1554,26 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
          * Performs a full update.
          */
         private void update() {
-            height = 0;
-            visibleSections.clear();
+            this.sectionOffsets.clear();
+            this.visibleSections.clear();
+            this.renderedEntries.clear();
 
             final String filterText = GuiBaseInterfaceWireless.this
                 .sectionFilterText(GuiBaseInterfaceWireless.this.searchFieldNames.getText());
+            final PatternSearchQuery patternSearch = readPatternSearchQuery();
             for (InterfaceWirelessSection section : sections.values()) {
                 if (!filterText.isEmpty() && !interfaceSectionMatchesSearchTerm(section, filterText)) {
                     continue;
                 }
 
-                section.isDirty = true;
-                if (section.getVisible()
-                    .hasNext()) {
-                    height += section.getHeight();
+                if (this.allSectionsDirty || section.isDirty) section.update(patternSearch);
+                if (!section.visibleEntries.isEmpty()) {
+                    this.sectionOffsets.append(section.titleHeight + section.entryOffsets.height());
                     visibleSections.add(section);
                 }
             }
             GuiBaseInterfaceWireless.this.onSearchFilterApplied();
+            this.allSectionsDirty = false;
             isDirty = false;
         }
 
@@ -1609,16 +1582,27 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         }
 
         public void markDirty() {
+            this.allSectionsDirty = true;
             this.isDirty = true;
-            setInterfaceScrollBar();
+        }
+
+        void markEntryDirty(InterfaceWirelessEntry entry) {
+            if (entry.section == null) return;
+            entry.section.isDirty = true;
+            this.isDirty = true;
+        }
+
+        private void refreshLayout() {
+            if (this.isDirty) setInterfaceScrollBar();
         }
 
         public void clear() {
             this.list.clear();
             this.sections.clear();
             this.visibleSections.clear();
+            this.sectionOffsets.clear();
+            this.renderedEntries.clear();
             this.hoveredEntry = null;
-            this.height = 0;
             this.isDirty = true;
         }
 
@@ -1626,45 +1610,22 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             if (isDirty) {
                 update();
             }
-            return height;
+            return this.sectionOffsets.height();
         }
 
         /**
          * Jump between sections.
          */
         private boolean scrollNextSection(boolean up) {
-            GuiScrollbar scrollbar = getScrollBar();
-            int viewY = scrollbar.getCurrentScroll();
-            var sections = getVisibleSections();
-            boolean result = false;
-
-            if (up) {
-                int y = masterList.getHeight();
-                int i = sections.size() - 1;
-
-                while (y > 0 && i >= 0) {
-                    y -= sections.get(i)
-                        .getHeight();
-                    i -= 1;
-                    if (y < viewY) {
-                        result = true;
-                        scrollbar.setCurrentScroll(y);
-                        break;
-                    }
-                }
-            } else {
-                int y = 0;
-
-                for (InterfaceWirelessSection section : sections) {
-                    if (y > viewY) {
-                        result = true;
-                        scrollbar.setCurrentScroll(y);
-                        break;
-                    }
-                    y += section.getHeight();
-                }
-            }
-            return result;
+            final GuiScrollbar scrollbar = getScrollBar();
+            final int scroll = scrollbar.getCurrentScroll();
+            final int sectionCount = this.getVisibleSections()
+                .size();
+            final int current = this.sectionOffsets.firstEndingAfter(scroll);
+            final int target = up ? (this.sectionOffsets.start(current) < scroll ? current : current - 1) : current + 1;
+            if (target < 0 || target >= sectionCount) return false;
+            scrollbar.setCurrentScroll(this.sectionOffsets.start(target));
+            return true;
         }
 
         public void addEntry(InterfaceWirelessEntry entry) {
@@ -1714,10 +1675,19 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         }
 
         public List<InterfaceWirelessSection> getVisibleSections() {
-            if (isDirty) {
-                update();
-            }
+            this.refreshLayout();
             return visibleSections;
+        }
+
+        int getVisibleEntryTop(InterfaceWirelessEntry entry) {
+            final InterfaceWirelessSection section = entry.section;
+            final int sectionIndex = this.getVisibleSections()
+                .indexOf(section);
+            if (sectionIndex < 0) return -1;
+            final int entryIndex = section.visibleEntries.indexOf(entry);
+            if (entryIndex < 0) return -1;
+            return this.sectionOffsets.start(sectionIndex) + section.titleHeight
+                + section.entryOffsets.start(entryIndex);
         }
 
         /**
@@ -1728,11 +1698,16 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
          * @param btn       button code
          */
         public boolean mouseClicked(int relMouseX, int relMouseY, int btn) {
-            if (relMouseX < 0 || relMouseX >= VIEW_WIDTH || relMouseY < 0 || relMouseY >= viewHeight) {
+            if (!online || this.isDirty
+                || this.renderedScroll != getScrollBar().getCurrentScroll()
+                || relMouseX < 0
+                || relMouseX >= VIEW_WIDTH
+                || relMouseY < 0
+                || relMouseY >= viewHeight) {
                 return false;
             }
-            for (InterfaceWirelessSection section : getVisibleSections()) {
-                if (section.mouseClicked(relMouseX, relMouseY, btn)) {
+            for (InterfaceWirelessEntry entry : this.renderedEntries) {
+                if (entry.mouseClicked(relMouseX, relMouseY, btn)) {
                     return true;
                 }
             }
@@ -1750,70 +1725,26 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         String key;
         String name;
         List<InterfaceWirelessEntry> entries = new ObjectArrayList<>();
-        Set<InterfaceWirelessEntry> visibleEntries = new ObjectRBTreeSet<>(Comparator.comparing(e -> e.sortKey));
-        int height;
+        final List<InterfaceWirelessEntry> visibleEntries = new ObjectArrayList<>();
+        private final InterfaceTerminalOffsets entryOffsets = new InterfaceTerminalOffsets();
+        private List<String> titleLines = ObjectLists.emptyList();
+        private int titleHeight = TITLE_HEIGHT;
+        private ItemStack icon;
         private boolean isDirty = true;
-        boolean visible = false;
-        int titleY = -9999;
 
         InterfaceWirelessSection(String key, String name) {
             this.key = key;
             this.name = name;
         }
 
-        /**
-         * Gets the height. Includes title.
-         */
-        public int getHeight() {
-            if (isDirty) {
-                update();
-            }
-            // Dynamically calculate title height and add entries height
-            return getWrappedTitleHeight(this.name, VIEW_WIDTH - 4) + getEntriesHeight();
-        }
-
-        /**
-         * Gets total height of all visible entries only.
-         */
-        public int getEntriesHeight() {
-            if (isDirty) {
-                update();
-            }
-            int entriesHeight = 0;
-            for (InterfaceWirelessEntry entry : visibleEntries) {
-                entriesHeight += entry.guiHeight;
-            }
-            return entriesHeight;
-        }
-
-        private void update() {
-            refreshVisible();
-            isDirty = false;
-        }
-
-        public void refreshVisible() {
-            visibleEntries.clear();
-            final String input = GuiBaseInterfaceWireless.this.searchFieldInputs.getText()
-                .toLowerCase();
-            final String output = GuiBaseInterfaceWireless.this.searchFieldOutputs.getText()
-                .toLowerCase();
-            final boolean searchInput = !input.isEmpty();
-            final boolean searchOutput = !output.isEmpty();
-            final Predicate<ItemStack> inputFilter = searchInput ? createSearchFilter(input) : null;
-            final Predicate<ItemStack> outputFilter = searchOutput ? createSearchFilter(output) : null;
-            final String unknownItemName = GuiText.UnknownItem.getLocal()
-                .toLowerCase();
-            final boolean unknownItemHintInput = searchInput && unknownItemName.contains(input);
-            final boolean unknownItemHintOutput = searchOutput && unknownItemName.contains(output);
+        private void update(PatternSearchQuery query) {
+            this.isDirty = false;
+            this.visibleEntries.clear();
+            this.entryOffsets.clear();
+            this.icon = null;
 
             for (InterfaceWirelessEntry entry : entries) {
-                entry.dispY = -9999;
-                entry.optionsButton.yPosition = -1;
-                entry.hideButton.yPosition = -1;
-                entry.renameButton.yPosition = -1;
-                if (entry.doubleButton != null) {
-                    entry.doubleButton.yPosition = -1;
-                }
+                if (this.icon == null) this.icon = entry.selfRep;
                 if (!GuiBaseInterfaceWireless.this.passesNonSearchFilters(entry)) continue;
                 if (onlyMolecularAssemblers && !entry.isCraftingPatternProvider) {
                     continue;
@@ -1824,14 +1755,11 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                     continue;
                 }
                 // Find search terms
-                if (searchInput || searchOutput) {
-                    AppEngInternalInventory inv = entry.inv;
+                if (query.isActive()) {
                     boolean shouldAdd = false;
 
                     for (int i = 0; i < entry.numSlots; ++i) {
-                        ItemStack stack = inv.getStackInSlot(i);
-                        if (itemStackMatchesSearchTerm(stack, inputFilter, unknownItemHintInput, true)
-                            && itemStackMatchesSearchTerm(stack, outputFilter, unknownItemHintOutput, false)) {
+                        if (query.matches(entry, i)) {
                             shouldAdd = true;
                             entry.filteredRecipes[i] = false;
                         } else {
@@ -1846,6 +1774,14 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                 }
                 visibleEntries.add(entry);
             }
+            this.visibleEntries.sort(Comparator.comparing(e -> e.sortKey));
+            for (InterfaceWirelessEntry entry : this.visibleEntries) {
+                this.entryOffsets.append(entry.guiHeight);
+            }
+            if (!this.visibleEntries.isEmpty()) {
+                this.titleLines = breakText(this.name, VIEW_WIDTH - 4);
+                this.titleHeight = Math.max(TITLE_HEIGHT, this.titleLines.size() * TITLE_HEIGHT);
+            }
         }
 
         public void addEntry(InterfaceWirelessEntry entry) {
@@ -1858,25 +1794,6 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             this.entries.remove(entry);
             entry.section = null;
             this.isDirty = true;
-        }
-
-        public Iterator<InterfaceWirelessEntry> getVisible() {
-            if (isDirty) {
-                update();
-            }
-            return visibleEntries.iterator();
-        }
-
-        public boolean mouseClicked(int relMouseX, int relMouseY, int btn) {
-            Iterator<InterfaceWirelessEntry> it = getVisible();
-            boolean ret = false;
-
-            while (it.hasNext() && !ret) {
-                ret = it.next()
-                    .mouseClicked(relMouseX, relMouseY, btn);
-            }
-
-            return ret;
         }
     }
 
@@ -1893,6 +1810,8 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         String sortKey;
         boolean enhancedSearchMatch = true;
         AppEngInternalInventory inv;
+        private PatternSearchContents[] searchInputs;
+        private PatternSearchContents[] searchOutputs;
         GuiImgButton optionsButton;
         GuiImgButton renameButton;
         GuiImgButton hideButton;
@@ -2001,37 +1920,37 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             return this;
         }
 
-        private void fullItemUpdate(NBTTagList items) {
-            final int capacity = this.rows * this.rowSize;
-            this.inv = new AppEngInternalInventory(null, capacity, 1);
-            this.brokenRecipes = new Boolean[this.numSlots];
-            this.useSubstitute = new Boolean[this.numSlots];
-            this.filteredRecipes = new boolean[capacity];
-            this.numItems = 0;
-            if (items == null) {
-                this.guiHeight = 18 * this.rows + 1;
-                return;
+        private boolean fullItemUpdate(NBTTagList items) {
+            final int supplied = items == null ? 0 : items.tagCount();
+            boolean changed = false;
+            for (int i = 0; i < this.numSlots; i++) {
+                changed |= setItemInSlot(
+                    i < supplied ? ItemStack.loadItemStackFromNBT(items.getCompoundTagAt(i)) : null,
+                    i);
             }
-            for (int i = 0; i < items.tagCount() && i < capacity && i < this.numSlots; ++i) {
-                setItemInSlot(ItemStack.loadItemStackFromNBT(items.getCompoundTagAt(i)), i);
-            }
-            this.guiHeight = 18 * this.rows + 1;
+            return changed;
         }
 
         public void fullItemUpdate(NBTTagList items, int ignoredSize) {
             this.fullItemUpdate(items);
         }
 
-        void resize(int rows, int rowSize, int numSlots) {
-            this.rows = Math.max(0, rows);
-            this.rowSize = Math.max(1, rowSize);
-            this.numSlots = Math.max(0, Math.min(numSlots, this.rows * this.rowSize));
+        boolean resize(int rows, int rowSize, int numSlots) {
+            rows = Math.max(0, rows);
+            rowSize = Math.max(1, rowSize);
+            numSlots = Math.max(0, Math.min(numSlots, rows * rowSize));
+            if (this.rows == rows && this.rowSize == rowSize && this.numSlots == numSlots) return false;
+            this.clearPatternSearchCache();
+            this.rows = rows;
+            this.rowSize = rowSize;
+            this.numSlots = numSlots;
             this.inv = new AppEngInternalInventory(null, this.rows * this.rowSize, 1);
             this.brokenRecipes = new Boolean[this.numSlots];
             this.useSubstitute = new Boolean[this.numSlots];
             this.filteredRecipes = new boolean[this.rows * this.rowSize];
             this.guiHeight = 18 * this.rows + 1;
             this.numItems = 0;
+            return true;
         }
 
         InterfaceWirelessEntry setItems(NBTTagList items) {
@@ -2044,34 +1963,66 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             return this;
         }
 
-        public void partialItemUpdate(NBTTagList items, int[] validIndices) {
+        public boolean partialItemUpdate(NBTTagList items, int[] validIndices) {
             if (items == null || validIndices == null) {
-                return;
+                return false;
             }
+            boolean changed = false;
             for (int i = 0; i < validIndices.length; ++i) {
                 if (validIndices[i] >= 0 && validIndices[i] < this.numSlots && i < items.tagCount()) {
-                    setItemInSlot(ItemStack.loadItemStackFromNBT(items.getCompoundTagAt(i)), validIndices[i]);
+                    changed |= setItemInSlot(
+                        ItemStack.loadItemStackFromNBT(items.getCompoundTagAt(i)),
+                        validIndices[i]);
                 }
             }
+            return changed;
         }
 
-        private void setItemInSlot(ItemStack stack, int idx) {
+        private boolean setItemInSlot(ItemStack stack, int idx) {
             try {
                 if (idx < 0 || idx >= inv.getSizeInventory() || idx >= this.numSlots) {
-                    return;
+                    return false;
                 }
-                final int oldHasItem = inv.getStackInSlot(idx) != null ? 1 : 0;
+                final ItemStack previous = inv.getStackInSlot(idx);
+                if (ItemStack.areItemStacksEqual(previous, stack)) return false;
+                final int oldHasItem = previous != null ? 1 : 0;
                 final int newHasItem = stack != null ? 1 : 0;
 
                 inv.setInventorySlotContents(idx, stack);
+                if (this.searchInputs != null) this.searchInputs[idx] = null;
+                if (this.searchOutputs != null) this.searchOutputs[idx] = null;
                 brokenRecipes[idx] = null;
                 useSubstitute[idx] = null;
                 // Update item count
                 numItems += newHasItem - oldHasItem;
                 assert numItems >= 0;
+                return true;
             } catch (Exception e) {
                 AELog.error(e);
+                return false;
             }
+        }
+
+        private void clearPatternSearchCache() {
+            this.searchInputs = null;
+            this.searchOutputs = null;
+        }
+
+        private PatternSearchContents searchContents(int slot, ItemStack pattern, boolean input) {
+            PatternSearchContents[] cache = input ? this.searchInputs : this.searchOutputs;
+            if (cache == null) {
+                cache = new PatternSearchContents[this.numSlots];
+                if (input) this.searchInputs = cache;
+                else this.searchOutputs = cache;
+            }
+            PatternSearchContents contents = cache[slot];
+            if (contents == null) {
+                contents = PatternSearchContents.decode(
+                    pattern.getTagCompound()
+                        .getTagList(input ? "in" : "out", Constants.NBT.TAG_COMPOUND));
+                cache[slot] = contents;
+            }
+            return contents;
         }
 
         public int firstEmptySlot() {
@@ -2162,13 +2113,14 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         }
 
         public boolean mouseClicked(int mouseX, int mouseY, int btn) {
-            if (!section.visible || btn < 0 || btn > 2) {
+            if (section == null || btn < 0 || btn > 2) {
                 return false;
             }
 
             // Validate options/hide button click (Alt switches to hide mode)
             final boolean altHeld = Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU);
-            if (mouseX >= optionsButton.xPosition && mouseX < optionsButton.xPosition + optionsButton.width
+            if (dispY + optionsButton.height > 0 && mouseX >= optionsButton.xPosition
+                && mouseX < optionsButton.xPosition + optionsButton.width
                 && mouseY > optionsButton.yPosition
                 && mouseY <= Math.min(optionsButton.yPosition + optionsButton.height, viewHeight)) {
                 if (altHeld) {

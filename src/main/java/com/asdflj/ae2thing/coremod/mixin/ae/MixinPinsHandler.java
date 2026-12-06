@@ -166,6 +166,14 @@ public abstract class MixinPinsHandler implements IPlayerPinActions, ICraftingPi
     }
 
     @Override
+    public boolean ae2t$hasCraftingPins() {
+        for (int i = 0; i < PinList.CRAFTING_SLOTS; i++) {
+            if (this.pinsInv.getPin(i) != null) return true;
+        }
+        return false;
+    }
+
+    @Override
     public long[] ae2t$pendingCraftingPins(List<IAEStack<?>> outputs) {
         return ae2t$craftingActions().pendingBits(outputs);
     }

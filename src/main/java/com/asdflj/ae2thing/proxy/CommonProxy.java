@@ -48,6 +48,7 @@ import com.asdflj.ae2thing.loader.PatternTerminalMouseWheelLoader;
 import com.asdflj.ae2thing.network.CPacketCellContentsRequest;
 import com.asdflj.ae2thing.network.wrapper.AE2ThingNetworkWrapper;
 import com.asdflj.ae2thing.pin.CraftingPinSessions;
+import com.asdflj.ae2thing.pin.CraftingPinState;
 import com.asdflj.ae2thing.util.AspectUtil;
 import com.asdflj.ae2thing.util.ItemGuiHintCache;
 import com.asdflj.ae2thing.util.ModAndClassUtil;
@@ -141,6 +142,7 @@ public class CommonProxy {
     @SubscribeEvent
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        CraftingPinState.clearTickSnapshots();
         if (++this.snapshotTick < 5) return;
         this.snapshotTick = 0;
         final MinecraftServer server = MinecraftServer.getServer();
@@ -355,6 +357,7 @@ public class CommonProxy {
 
     public void serverStopping(FMLServerStoppingEvent event) {
         CraftingPinSessions.clear();
+        CraftingPinState.clearTickSnapshots();
         InfinityStorageCellSnapshot.flushAllForce();
         InfinityStorageCellSnapshot.clear();
         StorageManager m = AE2ThingAPI.instance()

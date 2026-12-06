@@ -1,9 +1,12 @@
 package com.asdflj.ae2thing.pin;
 
 import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 import appeng.api.networking.crafting.ICraftingCPU;
+import appeng.api.networking.crafting.ICraftingGrid;
 import appeng.api.storage.IMEMonitor;
 import appeng.api.storage.data.IAEStack;
 import appeng.container.sync.SyncCodec;
@@ -22,6 +25,27 @@ public final class CraftingPinState {
         }, CraftingPinState::copy, Arrays::equals);
 
     private CraftingPinState() {}
+
+    private static final Map<ICraftingGrid, List<IAEStack<?>>> OUTPUTS_BY_GRID = new IdentityHashMap<>();
+    private static int snapshotTick;
+
+    /** Server thread only. These copies are read-only and shared by terminal containers for this tick. */
+    public static List<IAEStack<?>> pendingOutputsForTick(ICraftingGrid grid, int tick) {
+        if (snapshotTick != tick) {
+            OUTPUTS_BY_GRID.clear();
+            snapshotTick = tick;
+        }
+        return OUTPUTS_BY_GRID.computeIfAbsent(grid, key -> List.copyOf(pendingOutputs(key.getCpus())));
+    }
+
+    public static void clearTickSnapshots() {
+        OUTPUTS_BY_GRID.clear();
+    }
+
+    public static boolean hasPendingBits(long[] bits) {
+        if (bits != null) for (long word : bits) if (word != 0) return true;
+        return false;
+    }
 
     public static List<IAEStack<?>> pendingOutputs(Iterable<? extends ICraftingCPU> cpus) {
         List<IAEStack<?>> result = new ObjectArrayList<>();

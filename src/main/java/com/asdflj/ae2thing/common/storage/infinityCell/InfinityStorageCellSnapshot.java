@@ -134,7 +134,7 @@ public final class InfinityStorageCellSnapshot {
 
     @NotNull
     public static NBTTagCompound page(DataStorage storage, int offset, int limit) {
-        final ObjectList<IAEStack<?>> sorted = storage.getSortedContents(offset + limit);
+        final ObjectList<IAEStack<?>> sorted = storage.getSortedContents(offset + limit, MAX_OFFSET + PAGE_SIZE);
         final NBTTagCompound out = stats(storage);
         out.setInteger(NBT_PAGE_LIMIT, limit);
         final NBTTagList entries = new NBTTagList();

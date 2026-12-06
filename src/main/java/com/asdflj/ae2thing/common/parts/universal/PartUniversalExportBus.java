@@ -3,7 +3,6 @@ package com.asdflj.ae2thing.common.parts.universal;
 import static appeng.util.item.AEItemStackType.ITEM_STACK_TYPE;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
@@ -53,6 +52,7 @@ public class PartUniversalExportBus extends PartBaseExportBus<IAEItemStack> impl
     public static final String NBT_NEXT_SLOT = "universalNextSlot";
 
     public int nextSlot = 0;
+    private OreExportCandidates oreCandidates;
 
     public PartUniversalExportBus(ItemStack is) {
         super(is);
@@ -164,9 +164,14 @@ public class PartUniversalExportBus extends PartBaseExportBus<IAEItemStack> impl
                     orePredicate,
                     network,
                     energy,
-                    operations * ITEM_STACK_TYPE.getAmountPerUnit()) > 0) {
+                    operations * ITEM_STACK_TYPE.getAmountPerUnit(),
+                    target.getWorldObj()
+                        .getTotalWorldTime())
+                    > 0) {
                     worked = true;
                 }
+            } else if (orePredicate == null) {
+                this.oreCandidates = null;
             }
 
             if (schedulingMode == SchedulingMode.ROUNDROBIN && lastWorkedSlot >= 0) {
@@ -204,15 +209,14 @@ public class PartUniversalExportBus extends PartBaseExportBus<IAEItemStack> impl
     }
 
     private long exportItemsByOre(InventoryAdaptor adaptor, Predicate<IAEItemStack> orePredicate,
-        IMEMonitor<IAEItemStack> network, IEnergySource energy, long budget) {
-        // Collect first, the storage list changes while extracting
-        final List<IAEItemStack> matches = new ObjectArrayList<>();
-        for (IAEItemStack stack : network.getStorageList()) {
-            if (stack != null && stack.getStackSize() > 0 && orePredicate.test(stack)) matches.add(stack.copy());
+        IMEMonitor<IAEItemStack> network, IEnergySource energy, long budget, long tick) {
+        if (budget <= 0) return 0;
+        if (this.oreCandidates == null || !this.oreCandidates.isFor(network, this.oreFilterString)) {
+            this.oreCandidates = OreExportCandidates.bind(network, this.oreFilterString, orePredicate);
         }
 
         long moved = 0;
-        for (IAEItemStack source : matches) {
+        for (IAEItemStack source : this.oreCandidates.candidates(network, tick)) {
             final long remaining = budget - moved;
             if (remaining <= 0) break;
             moved += this.pushItem(adaptor, source, network, energy, remaining);
@@ -232,6 +236,7 @@ public class PartUniversalExportBus extends PartBaseExportBus<IAEItemStack> impl
     @Override
     public void setFilter(String filter) {
         super.setFilter(filter == null ? "" : filter);
+        this.oreCandidates = null;
         this.saveChanges();
     }
 
