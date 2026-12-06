@@ -19,6 +19,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.world.World;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -32,6 +33,7 @@ import com.asdflj.ae2thing.client.event.EncodeEvent;
 import com.asdflj.ae2thing.client.gui.container.ContainerMonitor;
 import com.asdflj.ae2thing.client.gui.container.ContainerWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.client.gui.container.slot.SlotPatternFake;
+import com.asdflj.ae2thing.client.gui.widget.CustomSideBarButton;
 import com.asdflj.ae2thing.client.gui.widget.DualPatternSlot;
 import com.asdflj.ae2thing.client.gui.widget.DualTerminalComponentTree;
 import com.asdflj.ae2thing.client.gui.widget.IAEBasePanel;
@@ -44,6 +46,7 @@ import com.asdflj.ae2thing.client.gui.widget.ItemPanel;
 import com.asdflj.ae2thing.client.gui.widget.PanelDragButton;
 import com.asdflj.ae2thing.client.gui.widget.PatternPanel;
 import com.asdflj.ae2thing.client.gui.widget.THGuiTextField;
+import com.asdflj.ae2thing.client.localization.ButtonTooltips;
 import com.asdflj.ae2thing.client.me.AdvItemRepo;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.nei.ButtonConstants;
@@ -51,13 +54,16 @@ import com.asdflj.ae2thing.network.CPacketInterfaceRecipeMapRequest;
 import com.asdflj.ae2thing.network.CPacketSwitchGuis;
 import com.asdflj.ae2thing.network.CPacketTerminalBtns;
 import com.asdflj.ae2thing.proxy.ClientProxy;
+import com.asdflj.ae2thing.util.Util;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfacePoolResolver;
 import com.asdflj.ae2thing.util.enhancedsearch.UploadTarget;
 import com.glodblock.github.common.item.ItemFluidDrop;
+import com.glodblock.github.loader.ItemAndBlockHolder;
 
 import appeng.api.config.Settings;
+import appeng.api.implementations.ICraftingPatternItem;
 import appeng.api.parts.IPatternTerminal;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.data.IAEFluidStack;
@@ -104,6 +110,9 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     public ContainerWirelessDualInterfaceTerminal container;
     private GuiTabButton craftingStatusBtn;
+    private final CustomSideBarButton patternCheckBtn;
+    private boolean onlyByproductOrDuplicate;
+    private PatternCheckIndex patternCheckIndex;
     private PanelDragButton patternDragButton;
     private PanelDragButton itemDragButton;
     private final int baseXSize;
@@ -149,6 +158,12 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         container = (ContainerWirelessDualInterfaceTerminal) this.inventorySlots;
         this.itemPanel = new ItemPanel(this, container, this.configSrc);
         this.patternPanel = new PatternPanel(this, container);
+        this.patternCheckBtn = new CustomSideBarButton(
+            Util.iconOf(ItemAndBlockHolder.PATTERN.stack()),
+            Util.iconOf(
+                IPatternTerminal.createBlankPattern()
+                    .getItemStack()),
+            this::capturesMouseAt);
         this.addPanelComponents();
         ((ContainerMonitor) this.inventorySlots).setGui(this);
         this.baseXSize = this.xSize;
@@ -1082,6 +1097,14 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
                 GuiText.CraftingStatus.getLocal(),
                 itemRender));
         this.craftingStatusBtn.setHideEdge(13); // GuiTabButton implementation //
+
+        this.patternCheckBtn.setMsg(ButtonTooltips.pattern_check.getLocal());
+        this.patternCheckBtn.setOn(ButtonTooltips.pattern_check_on.getLocal());
+        this.patternCheckBtn.setOff(ButtonTooltips.pattern_check_off.getLocal());
+        this.patternCheckBtn.xPosition = guiLeft - 18;
+        this.patternCheckBtn.yPosition = offsetY;
+        offsetY += 18;
+        this.buttonList.add(patternCheckBtn);
     }
 
     @Override
@@ -1093,6 +1116,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     public void onGuiClosed() {
         this.sendPanelPositions();
         super.onGuiClosed();
+        this.patternCheckIndex = null;
         ClientProxy.setInterfaceHighlightEntry(null);
         EncodeEvent.encode = false;
         for (IAEBasePanel panel : this.componentTree.getPanels()) {
@@ -1149,6 +1173,15 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             this.pointerPanel.actionPerformed(btn);
             return;
         }
+        if (btn == this.patternCheckBtn) {
+            this.onlyByproductOrDuplicate = !this.onlyByproductOrDuplicate;
+            if (!this.onlyByproductOrDuplicate) {
+                this.patternCheckIndex = null;
+            }
+            this.patternCheckBtn.setActive(this.onlyByproductOrDuplicate);
+            this.masterList.markDirty();
+            return;
+        }
         if (this.craftingStatusBtn == btn) {
             AE2Thing.proxy.netHandler.sendToServer(new CPacketSwitchGuis(GuiType.CRAFTING_STATUS_ITEM));
             return;
@@ -1159,6 +1192,45 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             if (panel.actionPerformed(btn)) return;
         }
         super.actionPerformed(btn);
+    }
+
+    private void refreshPatternCheckCache() {
+        final World world = this.mc.theWorld;
+        if (world == null) return;
+
+        final PatternCheckIndex.Builder builder = new PatternCheckIndex.Builder();
+        for (InterfaceWirelessEntry entry : this.masterList.allEntries()) {
+            for (int slot = 0; slot < entry.numSlots; slot++) {
+                final ItemStack stack = entry.inv.getStackInSlot(slot);
+                if (stack == null || !(stack.getItem() instanceof ICraftingPatternItem patternItem)) continue;
+                try {
+                    builder.add(entry.id, slot, patternItem.getPatternForItem(stack, world));
+                } catch (RuntimeException ignored) {
+                    // A broken or unsupported pattern should not prevent the rest of the list from loading.
+                }
+            }
+        }
+        this.patternCheckIndex = builder.build();
+    }
+
+    @Override
+    protected void onInterfacePatternsUpdated() {
+        this.patternCheckIndex = null;
+    }
+
+    @Override
+    boolean passesNonSearchFilters(InterfaceWirelessEntry entry) {
+        if (!super.passesNonSearchFilters(entry)) return false;
+        if (!this.onlyByproductOrDuplicate) return true;
+        if (this.patternCheckIndex == null) this.refreshPatternCheckCache();
+        return this.patternCheckIndex != null && this.patternCheckIndex.hasIssues(entry.id);
+    }
+
+    @Override
+    protected void drawHighlightSlotBG(InterfaceWirelessEntry entry, int x, int y, int slot) {
+        if (this.patternCheckIndex != null && this.patternCheckIndex.isHighlighted(entry.id, slot)) {
+            updateColorAndDrawItemBorder(x, y);
+        }
     }
 
     private void beginDrag(IAEBasePanel panel, int mouseX, int mouseY) {
@@ -1748,4 +1820,5 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         }
         if (updated) this.masterList.markDirty();
     }
+
 }

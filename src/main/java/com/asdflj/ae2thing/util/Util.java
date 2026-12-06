@@ -10,6 +10,7 @@ import java.util.concurrent.Future;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIcon;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidContainerRegistry;
@@ -138,6 +139,12 @@ public class Util {
             }
         }
         return null;
+    }
+
+    public static IIcon iconOf(ItemStack stack) {
+        if (stack == null || stack.getItem() == null) return null;
+        return stack.getItem()
+            .getIconFromDamage(stack.getItemDamage());
     }
 
     // endregion

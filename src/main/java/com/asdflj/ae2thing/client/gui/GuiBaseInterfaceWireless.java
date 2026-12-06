@@ -1023,6 +1023,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                     && this.drawFirstHighlightSlotBG(entry, colLeft, viewY + 1 + rowYTop, slotIdx)) {
                     drawHighlightSlot = false;
                 }
+                this.drawHighlightSlotBG(entry, colLeft, viewY + 1 + rowYTop, slotIdx);
                 if (tooltip) {
                     // overlay highlight
                     GL11.glDisable(GL11.GL_LIGHTING);
@@ -1042,6 +1043,8 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
     protected boolean drawFirstHighlightSlotBG(InterfaceWirelessEntry entry, int x, int y, int slot) {
         return false;
     }
+
+    protected void drawHighlightSlotBG(InterfaceWirelessEntry entry, int x, int y, int slot) {}
 
     @Override
     public List<String> handleItemTooltip(ItemStack stack, int mouseX, int mouseY, List<String> currentToolTip) {
@@ -1225,8 +1228,8 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
     }
 
     public void postUpdate(List<PacketInterfaceTerminalUpdate.PacketEntry> updates, int statusFlags) {
-        if ((statusFlags & PacketInterfaceTerminalUpdate.CLEAR_ALL_BIT)
-            == PacketInterfaceTerminalUpdate.CLEAR_ALL_BIT) {
+        boolean patternSlotsChanged = (statusFlags & PacketInterfaceTerminalUpdate.CLEAR_ALL_BIT) != 0;
+        if (patternSlotsChanged) {
             /* Should clear all client entries. */
             this.masterList.clear();
         }
@@ -1237,10 +1240,11 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         if (updates != null) {
             for (PacketInterfaceTerminalUpdate.PacketEntry cmd : updates) {
                 if (cmd != null) {
-                    parsePacketCmd(cmd);
+                    patternSlotsChanged |= parsePacketCmd(cmd);
                 }
             }
         }
+        if (patternSlotsChanged) this.onInterfacePatternsUpdated();
         this.masterList.markDirty();
 
     }
@@ -1274,9 +1278,9 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         }
     }
 
-    private void parsePacketCmd(PacketInterfaceTerminalUpdate.PacketEntry cmd) {
+    private boolean parsePacketCmd(PacketInterfaceTerminalUpdate.PacketEntry cmd) {
         long id = cmd.entryId;
-        switch (cmd) {
+        return switch (cmd) {
             case PacketInterfaceTerminalUpdate.PacketAdd addCmd -> {
                 InterfaceWirelessEntry entry = new InterfaceWirelessEntry(
                     id,
@@ -1295,13 +1299,14 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                 entry.isCraftingPatternProvider = addCmd.isCraftingPatternProvider;
                 entry.hideButton.set(entry.terminalVisible ? YesNo.YES : YesNo.NO);
                 masterList.addEntry(entry);
+                yield true;
             }
             case PacketInterfaceTerminalUpdate.PacketRemove _ -> masterList.removeEntry(id);
             case PacketInterfaceTerminalUpdate.PacketOverwrite owCmd -> {
                 InterfaceWirelessEntry entry = masterList.list.get(id);
 
                 if (entry == null) {
-                    return;
+                    yield false;
                 }
 
                 if (owCmd.onlineValid) {
@@ -1330,6 +1335,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                     entry.isCraftingPatternProvider = owCmd.isCraftingPatternProvider;
                 }
                 masterList.isDirty = true;
+                yield owCmd.sizeValid || owCmd.itemsValid;
             }
             case PacketInterfaceTerminalUpdate.PacketRename renameCmd -> {
                 InterfaceWirelessEntry entry = masterList.list.get(id);
@@ -1339,10 +1345,10 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                     masterList.moveEntry(entry);
                 }
                 masterList.isDirty = true;
+                yield false;
             }
-            default -> {
-            }
-        }
+            default -> false;
+        };
     }
 
     private static Predicate<ItemStack> createSearchFilter(final String searchTerm) {
@@ -1410,6 +1416,8 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
     protected boolean entryMatchesEnhancedSearch(InterfaceWirelessEntry entry) {
         return true;
     }
+
+    protected void onInterfacePatternsUpdated() {}
 
     boolean passesNonSearchFilters(InterfaceWirelessEntry entry) {
         if (!entry.online || entry.p2pOutput || (!entry.terminalVisible && !showHidden)) return false;
@@ -1684,12 +1692,12 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             isDirty = true;
         }
 
-        public void removeEntry(long id) {
+        public boolean removeEntry(long id) {
             InterfaceWirelessEntry entry = list.remove(id);
 
-            if (entry != null) {
-                removeEntryFromSection(entry);
-            }
+            if (entry == null) return false;
+            removeEntryFromSection(entry);
+            return true;
         }
 
         private void removeEntryFromSection(InterfaceWirelessEntry entry) {

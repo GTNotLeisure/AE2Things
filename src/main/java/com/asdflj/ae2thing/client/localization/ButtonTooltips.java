@@ -36,7 +36,11 @@ public enum ButtonTooltips implements Localization {
     replan("button"),
 
     encode_auto_upload_title("encode_auto_upload", "title"),
-    encode_auto_upload_desc("encode_auto_upload", "desc_short");
+    encode_auto_upload_desc("encode_auto_upload", "desc_short"),
+
+    pattern_check("dual_interface_terminal"),
+    pattern_check_on("dual_interface_terminal"),
+    pattern_check_off("dual_interface_terminal");
 
     private final String key;
 

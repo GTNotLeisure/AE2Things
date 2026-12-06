@@ -80,6 +80,10 @@ ae2thing.gui.pattern_rename=自定义名称
 
 ae2thing.gui.button.replan=重新规划合成任务
 
+ae2thing.gui.dual_interface_terminal.pattern_check=按副产物或相同主产物筛选样板
+ae2thing.gui.dual_interface_terminal.pattern_check_on=§a仅显示含有副产物样板或相同主产物样板的接口§r
+ae2thing.gui.dual_interface_terminal.pattern_check_off=§7显示所有接口§r
+
 ae2thing.gui.encode_auto_upload.desc_short=§7详细信息请查看 nei configs - AE2 Thing - 二合一接口终端
 ae2thing.gui.encode_auto_upload.title=§7[AE2Things]§r 自动上传样板
 
