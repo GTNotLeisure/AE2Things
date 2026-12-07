@@ -179,8 +179,8 @@ public class THGuiTextField extends FormattedTextField {
 
     @Override
     public void setText(String text) {
-        super.setText(text);
         final String oldText = getText();
+        super.setText(text);
         int currentCursorPos = this.getCursorPosition();
         this.setCursorPosition(currentCursorPos);
         onTextChange(oldText);

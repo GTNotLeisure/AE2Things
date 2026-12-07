@@ -3,7 +3,6 @@ package com.asdflj.ae2thing.util;
 import static com.asdflj.ae2thing.api.Constants.MessageType.UPDATE_PLAYER_ITEM;
 import static com.asdflj.ae2thing.nei.NEI_TH_Config.getConfigValue;
 
-import java.util.Collection;
 import java.util.Set;
 
 import net.minecraft.client.Minecraft;
@@ -24,6 +23,7 @@ import com.asdflj.ae2thing.nei.ButtonConstants;
 import com.asdflj.ae2thing.nei.object.OrderStack;
 import com.asdflj.ae2thing.network.SPacketMEItemInvUpdate;
 import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceNonConsumedItemSuffix;
 
 import appeng.api.util.IInterfaceViewable;
 import appeng.util.item.AEItemStack;
@@ -43,6 +43,7 @@ import gregtech.common.blocks.ItemMachines;
 import gregtech.nei.GTNEIDefaultHandler;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
@@ -93,12 +94,12 @@ public class GTUtil {
     }
 
     @SideOnly(Side.CLIENT)
-    public static String appendRecipeFilters(String name, IRecipeHandler recipe, ObjectList<OrderStack<?>> in,
-        boolean poolQuery) {
+    public static InterfaceNonConsumedItemSuffix appendRecipeFilters(String name, GTNEIDefaultHandler recipe,
+        int recipeIndex, ObjectList<OrderStack<?>> in, boolean poolQuery) {
         if (Mods.PROGRAMMABLE_HATCHES.isModLoaded()
             && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_FILL_CIRCUIT)
             && PHUtil.isProgrammingToolkitEnabled()) {
-            return poolQuery ? name + " " + CircuitMask.ANY_TOKEN : name;
+            return new InterfaceNonConsumedItemSuffix(poolQuery ? name + " " + CircuitMask.ANY_TOKEN : name);
         }
 
         boolean hasZeroSizeInput = false;
@@ -109,12 +110,25 @@ public class GTUtil {
             }
         }
 
-        Collection<String> nonConsumedTokens = Set.of();
+        Set<String> nonConsumedTokens = new ObjectLinkedOpenHashSet<>();
+        ObjectImmutableList<ItemStack> required = ObjectImmutableList.of();
+        boolean matchNBT = false;
         if (hasZeroSizeInput && Compat.hasGTNonConsumedDisplay()) {
             try {
-                nonConsumedTokens = collectNCTokens(recipe, in);
+                required = collectNonConsumedItems(recipe, in);
+                for (ItemStack stack : required) {
+                    nonConsumedTokens.add(CommonBaseMetaTileEntity.getShortItemDisplayName(stack));
+                }
+                if (poolQuery && !required.isEmpty()
+                    && recipeIndex >= 0
+                    && recipeIndex < recipe.arecipes.size()
+                    && recipe.arecipes.get(recipeIndex) instanceof GTNEIDefaultHandler.CachedDefaultRecipe cached) {
+                    matchNBT = cached.mRecipe.isNBTSensitive;
+                }
             } catch (LinkageError ignored) {
                 // Some GT versions expose the display interface but lack its helper methods.
+                nonConsumedTokens.clear();
+                required = ObjectImmutableList.of();
             }
         }
 
@@ -136,13 +150,17 @@ public class GTUtil {
 
         if (!nonConsumedTokens.isEmpty()
             && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_NON_CONSUMED_ITEMS)) {
+            final String query = suggestion.toString();
             for (String token : nonConsumedTokens) {
                 suggestion.append(' ')
                     .append(token);
             }
+            if (poolQuery && !required.isEmpty()) {
+                return new InterfaceNonConsumedItemSuffix(suggestion.toString(), query, required, matchNBT);
+            }
         }
 
-        return suggestion.toString();
+        return new InterfaceNonConsumedItemSuffix(suggestion.toString());
     }
 
     public static void setDataStick(int x, int y, int z, EntityPlayer player, World w) {
@@ -213,22 +231,20 @@ public class GTUtil {
         return circuit;
     }
 
-    private static Collection<String> collectNCTokens(IRecipeHandler recipe, ObjectList<OrderStack<?>> in) {
-        Set<String> tokens = new ObjectLinkedOpenHashSet<>();
-        if (!(recipe instanceof GTNEIDefaultHandler)) return tokens;
-
+    private static ObjectImmutableList<ItemStack> collectNonConsumedItems(IRecipeHandler recipe,
+        ObjectList<OrderStack<?>> in) {
         RecipeCategory category = RecipeCategory.ALL_RECIPE_CATEGORIES.get(recipe.getOverlayIdentifier());
         RecipeMap<?> map = category != null ? category.recipeMap : null;
 
-        for (OrderStack<?> order : in) {
-            if (!(order.getStack() instanceof ItemStack stack) || stack.stackSize != 0) continue;
-            if (isIntegratedCircuit(stack)) continue;
-
-            if (INonConsumedItemDisplay.isDisplayableItem(map, stack)) {
-                tokens.add(CommonBaseMetaTileEntity.getShortItemDisplayName(stack));
-            }
-        }
-        return tokens;
+        return in.stream()
+            .map(OrderStack::getStack)
+            .filter(ItemStack.class::isInstance)
+            .map(ItemStack.class::cast)
+            .filter(
+                stack -> stack.stackSize == 0 && !isIntegratedCircuit(stack)
+                    && INonConsumedItemDisplay.isDisplayableItem(map, stack))
+            .map(ItemStack::copy)
+            .collect(ObjectImmutableList.toList());
     }
 
 }

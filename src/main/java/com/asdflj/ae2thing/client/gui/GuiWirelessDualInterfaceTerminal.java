@@ -56,6 +56,7 @@ import com.asdflj.ae2thing.proxy.ClientProxy;
 import com.asdflj.ae2thing.util.Util;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceNonConsumedItemSuffix;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfacePoolResolver;
 import com.asdflj.ae2thing.util.enhancedsearch.UploadTarget;
 import com.glodblock.github.common.item.ItemFluidDrop;
@@ -129,6 +130,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     private final PatternPanel patternPanel;
     private IRecipeHandler uploadRecipe;
     private boolean uploadCraft;
+    private InterfaceNonConsumedItemSuffix recipeSuggestion = new InterfaceNonConsumedItemSuffix("");
     private boolean highlightSlotRendered;
     private String interfaceSearchStats = "";
     private String interfaceSearchFeedbackKey;
@@ -1520,9 +1522,13 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         scrollHighlightIntoView();
     }
 
-    public void setUploadContext(IRecipeHandler recipe, boolean craft) {
+    public void setUploadContext(IRecipeHandler recipe, boolean craft, InterfaceNonConsumedItemSuffix suggestion) {
         this.uploadRecipe = recipe;
         this.uploadCraft = craft;
+        this.recipeSuggestion = suggestion;
+        this.recipeSearchApplied = false;
+        ClientProxy.setInterfaceHighlightEntry(null);
+        this.masterList.markDirty();
     }
 
     public List<InterfaceWirelessEntryWrapper> collectUploadCandidates(IRecipeHandler recipe, boolean craft) {
@@ -1551,6 +1557,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
                 final int slot = entry.firstEmptySlot();
                 if (slot < 0) continue;
                 if (enhancedActive) {
+                    if (this.recipeSearchApplied && !entry.matchesRecipeItems(this.recipeSuggestion, false)) continue;
                     if (!enhanced.matches(
                         entry.dispRep,
                         entry.activeRecipeMapId,
@@ -1575,8 +1582,11 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     }
 
     private EnhancedSearch.Query enhancedQuery() {
-        return EnhancedSearch
-            .parse(this.getSearchQueryText(), getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH));
+        final boolean enabled = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH);
+        final String query = enabled && recipeSearchApplied
+            && !recipeSuggestion.requiredItems()
+                .isEmpty() ? recipeSuggestion.query() : getSearchQueryText();
+        return EnhancedSearch.parse(query, enabled);
     }
 
     @Override
@@ -1689,12 +1699,13 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     protected boolean entryMatchesEnhancedSearch(InterfaceWirelessEntry entry) {
-        return this.enhancedQuery()
+        final var query = this.enhancedQuery();
+        return (!query.isActive() || !recipeSearchApplied || entry.matchesRecipeItems(recipeSuggestion, true)) && query
             .matches(entry.dispRep, entry.activeRecipeMapId, entry.dispName, entry.searchSuffix, entry.circuitMask);
     }
 
     private boolean entryMatchesEnhancedSearchIgnoringMode(InterfaceWirelessEntry entry) {
-        return this.enhancedQuery()
+        return (!recipeSearchApplied || entry.matchesRecipeItems(recipeSuggestion, true)) && this.enhancedQuery()
             .matchesIgnoringMode(entry.dispRep, entry.dispName, entry.searchSuffix, entry.circuitMask);
     }
 
@@ -1733,6 +1744,8 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     public boolean isHighlightSlotWritable() {
         InterfaceWirelessEntryWrapper current = ClientProxy.getInterfaceHighlightEntry();
         if (current == null || current.entry == null) return false;
+        if (recipeSearchApplied && enhancedQuery().isActive()
+            && !current.entry.matchesRecipeItems(recipeSuggestion, false)) return false;
         return current.slot >= 0 && current.slot < current.entry.numSlots
             && current.entry.inv.getStackInSlot(current.slot) == null
             && this.masterList.getVisibleEntryTop(current.entry) >= 0;
@@ -1784,7 +1797,11 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             final String raw = entry.getValue() == null ? "" : entry.getValue();
             final String suffix = raw.isEmpty() ? "" : resolveSuffix(raw).toLowerCase();
             final int mask = InterfaceCircuitSuffix.mask(raw, interfaceEntry.rawName);
-            if (Objects.equals(interfaceEntry.searchSuffix, suffix) && interfaceEntry.circuitMask == mask) continue;
+            if (!Objects.equals(interfaceEntry.adjacentSuffix, raw)) {
+                interfaceEntry.adjacentSuffix = raw;
+                interfaceEntry.reportedItems = null;
+            } else
+                if (Objects.equals(interfaceEntry.searchSuffix, suffix) && interfaceEntry.circuitMask == mask) continue;
             interfaceEntry.searchSuffix = suffix;
             interfaceEntry.circuitMask = mask;
             this.masterList.markEntryDirty(interfaceEntry);

@@ -29,6 +29,7 @@ import com.asdflj.ae2thing.util.GTUtil;
 import com.asdflj.ae2thing.util.PHUtil;
 import com.asdflj.ae2thing.util.Util;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceNonConsumedItemSuffix;
 
 import appeng.client.gui.AEBaseGui;
 import appeng.container.slot.SlotFake;
@@ -166,7 +167,7 @@ public class PatternTerminalRecipeTransferHandler implements IOverlayHandler {
                 .getPackageOutputs(recipe, recipeIndex, !NEIRecipeUtil.notUseOther(recipe));
             final String realIdentifier = NEEUtils.realIdentifierOf(recipe);
             final boolean mergeStacks = mergeAllowed(recipe, recipeIndex, realIdentifier);
-            setSuggestion(craft, recipe, gui, in);
+            setSuggestion(craft, recipe, recipeIndex, gui, in);
             if (Mods.PROGRAMMABLE_HATCHES.isModLoaded() && !craft) {
                 in = PHUtil.transfer(in);
             }
@@ -227,33 +228,33 @@ public class PatternTerminalRecipeTransferHandler implements IOverlayHandler {
         return NEEUtils.mergeStacks(recipe, recipeIndex, realIdentifier);
     }
 
-    private void setSuggestion(boolean craft, IRecipeHandler recipe, GuiWirelessDualInterfaceTerminal gui,
-        ObjectList<OrderStack<?>> in) {
-        gui.setUploadContext(recipe, craft);
-        final String suggestion;
+    private void setSuggestion(boolean craft, IRecipeHandler recipe, int recipeIndex,
+        GuiWirelessDualInterfaceTerminal gui, ObjectList<OrderStack<?>> in) {
+        final InterfaceNonConsumedItemSuffix suggestion;
         if (craft) {
-            suggestion = Util.getMolecularName();
+            suggestion = new InterfaceNonConsumedItemSuffix(Util.getMolecularName());
         } else {
             final String pool = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH)
                 ? EnhancedSearch.poolQuery(recipe)
                 : null;
             final String name = pool != null ? pool : EnhancedSearch.recipeTabName(recipe);
             if (name == null || name.isBlank()) {
-                suggestion = "";
-            } else if (Mods.isGt5Loaded() && recipe instanceof GTNEIDefaultHandler) {
-                suggestion = GTUtil.appendRecipeFilters(name.trim(), recipe, in, pool != null);
+                suggestion = new InterfaceNonConsumedItemSuffix("");
+            } else if (Mods.isGt5Loaded() && recipe instanceof GTNEIDefaultHandler gtRecipe) {
+                suggestion = GTUtil.appendRecipeFilters(name.trim(), gtRecipe, recipeIndex, in, pool != null);
             } else {
-                suggestion = name.trim();
+                suggestion = new InterfaceNonConsumedItemSuffix(name.trim());
             }
         }
+        gui.setUploadContext(recipe, craft, suggestion);
         final boolean autoFill = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL);
         final boolean autoUpload = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_AUTO_UPLOAD);
         if (autoFill || autoUpload) {
             gui.setSearchFieldSuggestion("");
-            gui.setSearchFieldText(suggestion);
+            gui.setSearchFieldText(suggestion.text());
             if (!autoUpload) gui.setHighlightSlot();
         } else {
-            gui.setSearchFieldSuggestion(suggestion);
+            gui.setSearchFieldSuggestion(suggestion.text());
         }
     }
 }

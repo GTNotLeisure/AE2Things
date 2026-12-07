@@ -51,6 +51,7 @@ import com.asdflj.ae2thing.util.ModAndClassUtil;
 import com.asdflj.ae2thing.util.NeCharUtil;
 import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceNonConsumedItemSuffix;
 import com.asdflj.ae2thing.util.enhancedsearch.SearchTokens;
 
 import appeng.api.AEApi;
@@ -120,6 +121,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
     private final MEGuiTextField searchFieldOutputs;
     private final MEGuiTextField searchFieldInputs;
     private final THGuiTextField searchFieldNames;
+    protected boolean recipeSearchApplied;
     private final GuiImgButton guiButtonHideFull;
     private final GuiImgButton guiButtonAssemblersOnly;
     private final GuiImgButton guiButtonBrokenRecipes;
@@ -194,6 +196,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             @Override
             public void onTextChange(final String oldText) {
                 updateSuggestion();
+                if (!getText().equals(oldText)) recipeSearchApplied = false;
                 masterList.markDirty();
             }
         };
@@ -471,6 +474,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
     public void setSearchFieldText(String text) {
         if (this.searchFieldNames == null) return;
         searchFieldNames.setText(text == null ? "" : text);
+        recipeSearchApplied = true;
     }
 
     @Override
@@ -1102,6 +1106,8 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
     protected void keyTyped(final char character, final int key) {
         if (key == Keyboard.KEY_TAB) {
             this.searchFieldNames.setSuggestionToText();
+            if (!this.searchFieldNames.getRawSuggestion()
+                .isEmpty()) recipeSearchApplied = true;
         } else if (!checkHotbarKeys(key)) {
             if (character == ' ') {
                 if ((searchFieldInputs.getText()
@@ -1806,6 +1812,8 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         String rawName;
         String rawSuffix;
         String searchSuffix;
+        String adjacentSuffix;
+        List<ItemStack> reportedItems;
         String activeRecipeMapId;
         String sortKey;
         boolean enhancedSearchMatch = true;
@@ -1881,8 +1889,21 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             return this.dispName + "\u0000" + this.priority;
         }
 
+        boolean matchesRecipeItems(InterfaceNonConsumedItemSuffix suggestion, boolean allowUnknown) {
+            if (suggestion.requiredItems()
+                .isEmpty()) return true;
+            if (reportedItems == null) {
+                reportedItems = InterfaceNonConsumedItemSuffix
+                    .readReportedItems(adjacentSuffix != null ? adjacentSuffix : rawSuffix);
+            }
+            return suggestion.matchesItems(reportedItems, allowUnknown);
+        }
+
         void setName(String name, String suffix, ItemStack displayRep) {
             this.rawName = name;
+            if (this.adjacentSuffix == null && !Objects.equals(this.rawSuffix, suffix)) {
+                this.reportedItems = null;
+            }
             this.rawSuffix = suffix;
             this.dispRep = displayRep;
             this.dispName = translateRawName(name, suffix, this.dispRep);
