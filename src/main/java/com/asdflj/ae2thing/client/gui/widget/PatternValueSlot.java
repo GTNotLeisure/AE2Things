@@ -4,16 +4,16 @@ import static appeng.client.gui.implementations.GuiMEMonitorable.keyBindPickBloc
 
 import javax.annotation.Nullable;
 
-import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.item.ItemStack;
 
-import com.asdflj.ae2thing.AE2Thing;
-import com.asdflj.ae2thing.api.InventoryActionExtend;
-import com.asdflj.ae2thing.network.CPacketInventoryActionExtend;
+import com.asdflj.ae2thing.inventory.InventoryHandler;
+import com.asdflj.ae2thing.inventory.gui.GuiType;
 
 import appeng.api.storage.data.IAEStack;
 import appeng.client.gui.slots.VirtualMEPatternSlot;
 import appeng.container.sync.handlers.AEStackInventorySyncHandler;
+import appeng.core.sync.network.NetworkHandler;
+import appeng.core.sync.packets.PacketPatternValueSet;
 
 public class PatternValueSlot extends VirtualMEPatternSlot {
 
@@ -36,16 +36,12 @@ public class PatternValueSlot extends VirtualMEPatternSlot {
             if (this.quantityless) return;
             final IAEStack<?> stack = this.getAEStack();
             if (stack != null) {
-                final boolean rename = isExtraAction || GuiScreen.isCtrlKeyDown();
-                AE2Thing.proxy.netHandler.sendToServer(
-                    new CPacketInventoryActionExtend(
-                        rename ? InventoryActionExtend.SET_PATTERN_NAME : InventoryActionExtend.SET_PATTERN_VALUE,
-                        this.getSlotIndex(),
-                        this.getStorageName()
-                            .ordinal(),
-                        stack.copy()));
-                return;
+                InventoryHandler
+                    .switchGui(isExtraAction ? GuiType.PATTERN_NAME_SET_ITEM : GuiType.PATTERN_VALUE_SET_ITEM);
+                NetworkHandler.instance
+                    .sendToServer(new PacketPatternValueSet(stack, this.getStorageName(), this.getSlotIndex(), true));
             }
+            return;
         }
         super.handleMouseClicked(itemStack, isExtraAction, mouseButton);
     }

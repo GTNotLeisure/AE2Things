@@ -42,11 +42,9 @@ import com.asdflj.ae2thing.inventory.item.INetworkTerminal;
 import com.asdflj.ae2thing.inventory.item.PatternModifierInventory;
 import com.asdflj.ae2thing.inventory.item.WirelessDualInterfaceTerminalInventory;
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
-import com.asdflj.ae2thing.loader.ItemAndBlockHolder;
 import com.asdflj.ae2thing.network.SPacketInterfaceRecipeMapUpdate;
 import com.asdflj.ae2thing.network.SPacketInterfaceSuffixUpdate;
 import com.asdflj.ae2thing.util.Ae2Reflect;
-import com.asdflj.ae2thing.util.BlockPos;
 import com.asdflj.ae2thing.util.GTUtil;
 import com.asdflj.ae2thing.util.enhancedsearch.GTRecipeServerUtil;
 import com.glodblock.github.common.item.ItemFluidPacket;
@@ -73,10 +71,9 @@ import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
 import appeng.api.util.IConfigurableObject;
 import appeng.api.util.IInterfaceViewable;
-import appeng.container.ContainerOpenContext;
+import appeng.container.PrimaryGui;
 import appeng.container.implementations.ContainerCraftAmount;
 import appeng.container.implementations.ContainerInterfaceTerminal;
-import appeng.container.interfaces.IInventorySlotAware;
 import appeng.container.interfaces.IVirtualSlotSource;
 import appeng.container.slot.AppEngSlot;
 import appeng.container.slot.SlotFakeCraftingMatrix;
@@ -87,7 +84,6 @@ import appeng.container.sync.handlers.AEStackInventorySyncHandler;
 import appeng.container.sync.handlers.BooleanSyncHandler;
 import appeng.container.sync.handlers.IntSyncHandler;
 import appeng.core.AELog;
-import appeng.core.sync.GuiBridge;
 import appeng.core.sync.network.NetworkHandler;
 import appeng.core.sync.packets.PacketInterfaceTerminalUpdate;
 import appeng.helpers.IContainerCraftingPacket;
@@ -204,6 +200,19 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
         this.setMonitor();
         this.lockSlot();
         this.bindPlayerInventory(ip, 14, 0);
+    }
+
+    @Override
+    public PrimaryGui createPrimaryGui() {
+        final WirelessTerminal terminal = (WirelessTerminal) this.getTarget();
+        return AE2ThingPrimaryGui.createItem(
+            GuiType.WIRELESS_DUAL_INTERFACE_TERMINAL,
+            new ItemStack(
+                terminal.getItemStack()
+                    .getItem()),
+            terminal.getX(),
+            this.getOpenContext()
+                .getSide());
     }
 
     private void lockSlot() {
@@ -645,7 +654,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
                 .getHasStack()
             && player.inventory.getItemStack() == null) {
             final IMEMonitor<IAEItemStack> monitor = this.getMonitor();
-            if (monitor == null) return super.slotClick(slotId, clickedButton, mode, player);
+            if (monitor == null) return null;
             Optional<ItemStack> blankPattern = AEApi.instance()
                 .definitions()
                 .materials()
@@ -667,56 +676,29 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
                     return null;
                 }
             } else if (mode == 3 && blank != null && blank.isCraftable()) {
-                ContainerOpenContext context = this.getOpenContext();
-                if (context != null) {
-                    final int itemSlot = this.originItemSlot();
-                    if (context.getTile() != null) {
-                        Platform.openGUI(
-                            serverPlayer,
-                            context.getTile(),
-                            context.getSide(),
-                            GuiBridge.GUI_CRAFTING_AMOUNT,
-                            this.getTargetSlotIndex());
-                    } else {
-                        InventoryHandler.openItemGui(
-                            serverPlayer,
-                            serverPlayer.getEntityWorld(),
-                            itemSlot,
-                            context.getSide(),
-                            GuiType.CRAFTING_AMOUNT_ITEM);
-                    }
-                    if (serverPlayer.openContainer instanceof ContainerCraftAmount cca) {
-                        final ItemStack icon = ItemAndBlockHolder.wirelessDualInterfaceTerminalStack();
-                        if (icon != null && itemSlot != Integer.MIN_VALUE) {
-                            cca.setPrimaryGui(
-                                AE2ThingPrimaryGui.create(
-                                    GuiType.WIRELESS_DUAL_INTERFACE_TERMINAL,
-                                    icon,
-                                    new BlockPos(itemSlot, 0, 0),
-                                    context.getSide()));
-                        } else {
-                            cca.setPrimaryGui(this.createPrimaryGui());
-                        }
-                        cca.setItemToCraft(blank);
-                        cca.setInitialCraftAmount(1);
-                        cca.detectAndSendChanges();
-                    }
+                InventoryHandler.openItemGui(
+                    serverPlayer,
+                    player.worldObj,
+                    ((WirelessTerminal) this.host).getX(),
+                    this.getOpenContext()
+                        .getSide(),
+                    GuiType.CRAFTING_AMOUNT_ITEM);
+                if (player.openContainer instanceof ContainerCraftAmount amount) {
+                    amount.setPrimaryGui(this.createPrimaryGui());
+                    amount.setItemToCraft(blank);
+                    amount.setInitialCraftAmount(1);
+                    amount.detectAndSendChanges();
                 }
+                return null;
+            } else if (mode == 3 && player.capabilities.isCreativeMode) {
+                ItemStack stack = blankPattern.get();
+                stack.stackSize = stack.getMaxStackSize();
+                player.inventory.setItemStack(stack);
+                this.updateHeld(serverPlayer);
                 return null;
             }
         }
         return super.slotClick(slotId, clickedButton, mode, player);
-    }
-
-    private int originItemSlot() {
-        final Object target = this.getTarget();
-        if (target instanceof WirelessTerminal wirelessTerminal) {
-            return wirelessTerminal.getX();
-        }
-        if (target instanceof IInventorySlotAware slotAware) {
-            return slotAware.getInventorySlot();
-        }
-        return this.getTargetSlotIndex();
     }
 
     public void setCraftingMode(final boolean craftingMode) {

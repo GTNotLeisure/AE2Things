@@ -137,9 +137,11 @@ public class CPacketInventoryAction implements IMessage {
                                     GuiType.CRAFTING_AMOUNT_ITEM);
                             }
                         }
-                        if (sender.openContainer instanceof final ContainerCraftAmount cca) {
+                        if (sender.openContainer != baseContainer
+                            && sender.openContainer instanceof final ContainerCraftAmount cca) {
                             final IAEStack<?> aes = baseContainer.getTargetStack();
                             if (aes == null) return null;
+                            cca.setPrimaryGui(baseContainer.createPrimaryGui());
                             cca.setItemToCraft(aes);
                             cca.setInitialCraftAmount(Math.max(1, aes.getStackSize()));
                             cca.detectAndSendChanges();

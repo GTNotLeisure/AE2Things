@@ -11,6 +11,7 @@ import net.minecraft.nbt.NBTTagList;
 import com.asdflj.ae2thing.api.Constants;
 import com.asdflj.ae2thing.client.gui.container.slot.SlotEncodedPatternInput;
 import com.asdflj.ae2thing.client.localization.Messages;
+import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.inventory.item.PatternModifierInventory;
 import com.asdflj.ae2thing.util.ItemStackNBT;
 import com.asdflj.ae2thing.util.Util;
@@ -23,6 +24,7 @@ import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.StorageName;
 import appeng.api.storage.data.IAEStack;
 import appeng.container.AEBaseContainer;
+import appeng.container.PrimaryGui;
 import appeng.container.interfaces.IVirtualSlotSource;
 import appeng.container.sync.SyncRegistrar;
 import appeng.container.sync.handlers.AEStackInventorySyncHandler;
@@ -32,6 +34,17 @@ import appeng.tile.inventory.IAEStackInventory;
 public class ContainerPatternModifier extends AEBaseContainer implements IPatternValueContainer, IVirtualSlotSource {
 
     private final PatternModifierInventory it;
+
+    @Override
+    public PrimaryGui createPrimaryGui() {
+        return AE2ThingPrimaryGui.createItem(
+            GuiType.PATTERN_MODIFIER,
+            new ItemStack(
+                it.getItemStack()
+                    .getItem()),
+            it.getInventorySlot(),
+            getOpenContext().getSide());
+    }
 
     @Override
     public void updateVirtualSlot(StorageName name, int slotId, IAEStack<?> aes) {

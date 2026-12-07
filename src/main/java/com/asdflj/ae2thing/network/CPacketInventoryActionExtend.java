@@ -22,12 +22,9 @@ import com.asdflj.ae2thing.AE2Thing;
 import com.asdflj.ae2thing.api.Constants;
 import com.asdflj.ae2thing.api.InventoryActionExtend;
 import com.asdflj.ae2thing.api.WirelessObject;
-import com.asdflj.ae2thing.client.gui.container.AE2ThingPrimaryGui;
 import com.asdflj.ae2thing.client.gui.container.ContainerCraftingTerminal;
-import com.asdflj.ae2thing.client.gui.container.ContainerInfusionPatternTerminal;
 import com.asdflj.ae2thing.client.gui.container.ContainerPatternModifier;
 import com.asdflj.ae2thing.client.gui.container.ContainerPatternValueAmount;
-import com.asdflj.ae2thing.client.gui.container.ContainerWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.client.gui.container.IPatternValueContainer;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
 import com.asdflj.ae2thing.common.item.ItemWirelessDualInterfaceTerminal;
@@ -35,7 +32,6 @@ import com.asdflj.ae2thing.inventory.InventoryHandler;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
-import com.asdflj.ae2thing.loader.ItemAndBlockHolder;
 import com.asdflj.ae2thing.util.BlockPos;
 import com.asdflj.ae2thing.util.CPUCraftingPreview;
 import com.asdflj.ae2thing.util.InvUtil;
@@ -229,49 +225,40 @@ public class CPacketInventoryActionExtend implements IMessage {
             }
             if (sender.openContainer instanceof final AEBaseContainer baseContainer) {
                 Object target = baseContainer.getTarget();
-                if (message.action == InventoryActionExtend.SET_PATTERN_NAME) {
+                if (message.action == InventoryActionExtend.SET_PATTERN_NAME
+                    || message.action == InventoryActionExtend.SET_PATTERN_VALUE) {
                     final ContainerOpenContext context = baseContainer.getOpenContext();
-                    if (context != null && message.stack != null) {
-                        final ForgeDirection side = Objects.requireNonNull(context.getSide());
-                        final TileEntity te = context.getTile();
-                        final BlockPos pos;
-                        if (te != null) {
-                            pos = new BlockPos(te);
-                            InventoryHandler
-                                .openGui(sender, te.getWorldObj(), pos, side, GuiType.PATTERN_NAME_SET);
-                        } else if (target instanceof WirelessTerminal wirelessTerminal) {
-                            pos = new BlockPos(wirelessTerminal.getX(), 0, 0);
-                            InventoryHandler.openItemGui(
-                                sender,
-                                sender.getEntityWorld(),
-                                wirelessTerminal.getX(),
-                                side,
-                                GuiType.PATTERN_NAME_SET_ITEM);
-                        } else {
-                            return null;
-                        }
-                        if (sender.openContainer instanceof final ContainerPatternValueAmount cpv) {
-                            final StorageName storage;
-                            final int index;
-                            if (message.id >= 0 && message.id < StorageName.values().length) {
-                                storage = StorageName.values()[(int) message.id];
-                                index = message.slot;
-                            } else {
-                                final Slot clickedSlot = baseContainer.getSlot(message.slot);
-                                storage = baseContainer instanceof IPatternValueContainer owner
-                                    ? owner.getAEStorageName(clickedSlot)
-                                    : null;
-                                index = clickedSlot == null ? -1 : clickedSlot.getSlotIndex();
-                            }
-                            final GuiType originGui = getOriginGui(baseContainer);
-                            if (storage == null || index < 0 || originGui == null) {
-                                return null;
-                            }
-                            ItemStack icon = getOriginGuiIcon(originGui);
-                            if (icon != null) cpv.setPrimaryGui(AE2ThingPrimaryGui.create(originGui, icon, pos, side));
-                            cpv.updateVirtualSlot(storage, index, message.stack);
-                            cpv.detectAndSendChanges();
-                        }
+                    if (!(baseContainer instanceof IPatternValueContainer owner) || context == null
+                        || message.stack == null) return null;
+                    final StorageName storage;
+                    final int index;
+                    if (message.id >= 0 && message.id < StorageName.values().length) {
+                        storage = StorageName.values()[(int) message.id];
+                        index = message.slot;
+                    } else {
+                        if (message.slot < 0 || message.slot >= baseContainer.inventorySlots.size()) return null;
+                        final Slot slot = baseContainer.getSlot(message.slot);
+                        storage = owner.getAEStorageName(slot);
+                        index = slot.getSlotIndex();
+                    }
+                    if (storage == null || index < 0) return null;
+                    final boolean rename = message.action == InventoryActionExtend.SET_PATTERN_NAME;
+                    final ForgeDirection side = Objects.requireNonNull(context.getSide());
+                    final TileEntity tile = context.getTile();
+                    if (tile != null) {
+                        InventoryHandler.openGui(sender, tile.getWorldObj(), new BlockPos(tile), side,
+                            rename ? GuiType.PATTERN_NAME_SET : GuiType.PATTERN_VALUE_SET);
+                    } else if (target instanceof IInventorySlotAware item) {
+                        int slot = target instanceof WirelessTerminal wireless ? wireless.getX() : item.getInventorySlot();
+                        InventoryHandler.openItemGui(sender, sender.worldObj, slot, side,
+                            rename ? GuiType.PATTERN_NAME_SET_ITEM : GuiType.PATTERN_VALUE_SET_ITEM);
+                    } else {
+                        return null;
+                    }
+                    if (sender.openContainer instanceof ContainerPatternValueAmount editor) {
+                        editor.setPrimaryGui(baseContainer.createPrimaryGui());
+                        editor.updateVirtualSlot(storage, index, message.stack);
+                        editor.detectAndSendChanges();
                     }
                 } else if (message.action == InventoryActionExtend.GET_CRAFTING_STATE) {
                     if(target instanceof IActionHost gh){
@@ -314,75 +301,9 @@ public class CPacketInventoryActionExtend implements IMessage {
                     patternModifier.clearPattern();
                 } else if (message.action == InventoryActionExtend.REPLACE_PATTERN && baseContainer instanceof ContainerPatternModifier patternModifier) {
                     patternModifier.replacePattern();
-                } else if (message.action == InventoryActionExtend.SET_PATTERN_VALUE) {
-                    final ContainerOpenContext context = baseContainer.getOpenContext();
-                    if (context != null && message.stack != null) {
-                        final ForgeDirection side = Objects.requireNonNull(context.getSide());
-                        final TileEntity te = context.getTile();
-                        final BlockPos pos;
-                        if (te != null) {
-                            pos = new BlockPos(te);
-                            InventoryHandler
-                                .openGui(sender, te.getWorldObj(), pos, side, GuiType.PATTERN_VALUE_SET);
-                        } else if (target instanceof WirelessTerminal wirelessTerminal) {
-                            pos = new BlockPos(wirelessTerminal.getX(), 0, 0);
-                            InventoryHandler
-                                .openGui(sender, sender.getEntityWorld(), pos, side, GuiType.PATTERN_VALUE_SET_ITEM);
-                        } else if (target instanceof IInventorySlotAware slotAware) {
-                            pos = new BlockPos(slotAware.getInventorySlot(), 0, 0);
-                            InventoryHandler
-                                .openGui(sender, sender.getEntityWorld(), pos, side, GuiType.PATTERN_VALUE_SET_ITEM);
-                        } else {
-                            return null;
-                        }
-                        if (sender.openContainer instanceof final ContainerPatternValueAmount cpv) {
-                            final StorageName storage;
-                            final int index;
-                            if (message.id >= 0 && message.id < StorageName.values().length) {
-                                storage = StorageName.values()[(int) message.id];
-                                index = message.slot;
-                            } else {
-                                final Slot clickedSlot = baseContainer.getSlot(message.slot);
-                                storage = baseContainer instanceof IPatternValueContainer owner
-                                    ? owner.getAEStorageName(clickedSlot)
-                                    : null;
-                                index = clickedSlot == null ? -1 : clickedSlot.getSlotIndex();
-                            }
-                            final GuiType originGui = getOriginGui(baseContainer);
-                            if (storage == null || index < 0 || originGui == null) {
-                                return null;
-                            }
-                            ItemStack icon = getOriginGuiIcon(originGui);
-                            if (icon != null) cpv.setPrimaryGui(AE2ThingPrimaryGui.create(originGui, icon, pos, side));
-                            cpv.updateVirtualSlot(storage, index, message.stack);
-                            cpv.detectAndSendChanges();
-                        }
-                    }
                 }
             }
             return null;
-        }
-
-        private GuiType getOriginGui(Object container) {
-            if (container instanceof ContainerInfusionPatternTerminal) {
-                return GuiType.INFUSION_PATTERN_TERMINAL;
-            }
-            if (container instanceof ContainerPatternModifier) {
-                return GuiType.PATTERN_MODIFIER;
-            }
-            if (container instanceof ContainerWirelessDualInterfaceTerminal) {
-                return GuiType.WIRELESS_DUAL_INTERFACE_TERMINAL;
-            }
-            return null;
-        }
-
-        private ItemStack getOriginGuiIcon(GuiType guiType) {
-            return switch (guiType) {
-                case INFUSION_PATTERN_TERMINAL -> ItemAndBlockHolder.INFUSION_PATTERN_TERMINAL.stack();
-                case PATTERN_MODIFIER -> ItemAndBlockHolder.ITEM_PATTERN_MODIFIER.stack();
-                case WIRELESS_DUAL_INTERFACE_TERMINAL -> ItemAndBlockHolder.wirelessDualInterfaceTerminalStack();
-                default -> null;
-            };
         }
 
         private List<IAEStack<?>> getActiveCraftingItems(IItemList<IAEStack<?>> list) {

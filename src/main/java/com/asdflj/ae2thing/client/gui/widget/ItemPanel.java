@@ -512,6 +512,23 @@ public class ItemPanel
         this.scrollbar.click(this.parent, x - this.parent.getGuiLeft(), y - this.parent.getGuiTop());
     }
 
+    private boolean scrollStack(VirtualMEMonitorableSlot slot, int wheel) {
+        final IAEStack<?> stack = slot.getAEStack();
+        final MonitorableAction action;
+        if (wheel > 0) {
+            if (Minecraft.getMinecraft().thePlayer.inventory.getItemStack() == null) return false;
+            action = MonitorableAction.ROLL_DOWN;
+        } else {
+            if (!(stack instanceof IAEItemStack)) return false;
+            action = MonitorableAction.ROLL_UP;
+        }
+        this.inventorySlots.setTargetStack(stack);
+        for (int i = 0, steps = Math.abs(wheel); i < steps; i++) {
+            NetworkHandler.instance.sendToServer(new PacketMonitorableAction(action, -1));
+        }
+        return true;
+    }
+
     @Override
     public boolean mouseWheelEvent(int mouseX, int mouseY, int wheel) {
         if (Mods.NOT_ENOUGH_ITEMS.isModLoaded() && this.searchField.isMouseIn(mouseX, mouseY) && isNEISearch()) {
@@ -530,10 +547,19 @@ public class ItemPanel
                 .ifPresent(t -> setSearchString(t, true));
             return true;
         }
-        if (this.scrollbar.contains(mouseX - this.parent.getGuiLeft(), mouseY - this.parent.getGuiTop())
-            || (mouseX > this.absX && mouseX < this.absX + this.w
-                && mouseY > this.absY + 18
-                && mouseY < this.absY + this.h)) {
+        final int x = mouseX - this.parent.getGuiLeft();
+        final int y = mouseY - this.parent.getGuiTop();
+        if (wheel != 0 && isShiftKeyDown()) {
+            for (VirtualMEMonitorableSlot slot : this.virtualSlots) {
+                if (slot.isHovered(x, y)) {
+                    if (this.scrollStack(slot, wheel)) return true;
+                    break;
+                }
+            }
+        }
+        if (this.scrollbar.contains(x, y) || (mouseX > this.absX && mouseX < this.absX + this.w
+            && mouseY > this.absY + 18
+            && mouseY < this.absY + this.h)) {
             this.saveSearchString();
             final int currentScroll = this.scrollbar.getCurrentScroll();
             this.scrollbar.wheel(wheel);

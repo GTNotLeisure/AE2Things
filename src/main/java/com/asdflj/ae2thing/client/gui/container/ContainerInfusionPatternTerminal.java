@@ -20,6 +20,7 @@ import com.asdflj.ae2thing.client.gui.container.widget.IWidgetPatternContainer;
 import com.asdflj.ae2thing.common.item.ItemPhial;
 import com.asdflj.ae2thing.common.parts.PartInfusionPatternTerminal;
 import com.asdflj.ae2thing.inventory.IPatternTerminal;
+import com.asdflj.ae2thing.util.BlockPos;
 import com.asdflj.ae2thing.util.ItemStackNBT;
 import com.glodblock.github.common.item.ItemFluidEncodedPattern;
 import com.glodblock.github.util.Util;
@@ -34,10 +35,12 @@ import appeng.api.implementations.IUpgradeableHost;
 import appeng.api.implementations.tiles.IViewCellStorage;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.energy.IEnergyGrid;
+import appeng.api.parts.PartItemStack;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.StorageName;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
+import appeng.container.PrimaryGui;
 import appeng.container.interfaces.IVirtualSlotSource;
 import appeng.container.slot.IOptionalSlotHost;
 import appeng.container.slot.OptionalSlotFake;
@@ -70,6 +73,16 @@ public class ContainerInfusionPatternTerminal extends BasePatternContainerMonito
 
     private final PartInfusionPatternTerminal it;
     private ItemStack lastScanItem = null;
+
+    @Override
+    public PrimaryGui createPrimaryGui() {
+        final var context = getOpenContext();
+        return AE2ThingPrimaryGui.create(
+            it.getGui(),
+            it.getItemStack(PartItemStack.Network),
+            new BlockPos(context.getTile()),
+            context.getSide());
+    }
 
     @Override
     public void updateVirtualSlot(StorageName name, int slotId, IAEStack<?> aes) {

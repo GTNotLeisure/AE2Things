@@ -10,7 +10,10 @@ import net.minecraft.inventory.Container;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import appeng.api.AEApi;
 import appeng.client.gui.implementations.GuiCraftingTerm;
+import appeng.container.PrimaryGui;
+import appeng.container.implementations.ContainerCraftConfirm;
 import appeng.container.implementations.ContainerCraftingTerm;
 import appeng.core.AELog;
 import appeng.core.sync.GuiBridge;
@@ -31,7 +34,21 @@ public class AECraftingTerminal implements ICraftingTerminalAdapter {
 
     @Override
     public void openGui(EntityPlayerMP player, TileEntity tile, ForgeDirection face, Object target) {
+        final Container previous = player.openContainer;
         Platform.openGUI(player, tile, face, GuiBridge.GUI_CRAFTING_CONFIRM);
+        if (player.openContainer != previous && player.openContainer instanceof ContainerCraftConfirm confirm) {
+            confirm.setPrimaryGui(
+                new PrimaryGui(
+                    GuiBridge.GUI_CRAFTING_TERMINAL,
+                    AEApi.instance()
+                        .definitions()
+                        .parts()
+                        .craftingTerminal()
+                        .maybeStack(1)
+                        .orNull(),
+                    tile,
+                    face));
+        }
     }
 
     @Override

@@ -23,6 +23,7 @@ import appeng.api.networking.crafting.ICraftingGrid;
 import appeng.api.networking.crafting.ICraftingJob;
 import appeng.api.storage.data.IAEStack;
 import appeng.container.ContainerOpenContext;
+import appeng.container.PrimaryGui;
 import appeng.container.implementations.ContainerCraftAmount;
 import appeng.container.implementations.ContainerCraftConfirm;
 import appeng.core.AELog;
@@ -127,6 +128,8 @@ public class CPacketCraftRequest implements IMessage {
                     c.detectAndSendChanges();
                 }
                 case CRAFT -> {
+                    final PrimaryGui primary = c.getPrimaryGui();
+                    if (primary == null) return null;
                     if (message.amount <= 0) return null;
                     if (!(c.getTarget() instanceof final IGridHost host)) return null;
                     final IGridNode node = host.getGridNode(ForgeDirection.UNKNOWN);
@@ -164,6 +167,7 @@ public class CPacketCraftRequest implements IMessage {
                         }
 
                         if (player.openContainer instanceof final ContainerCraftConfirm containerConfirm) {
+                            containerConfirm.setPrimaryGui(primary);
                             containerConfirm.setItemToCraft(c.getItemToCraft());
                             containerConfirm.setAutoStart(message.heldShift && !message.heldCtrl);
                             containerConfirm.setAutoStartAndFollow(!message.heldShift && message.heldCtrl);

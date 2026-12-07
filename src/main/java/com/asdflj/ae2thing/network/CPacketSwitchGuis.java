@@ -23,6 +23,8 @@ import com.asdflj.ae2thing.util.InvUtil;
 import appeng.client.gui.AEBaseGui;
 import appeng.container.AEBaseContainer;
 import appeng.container.ContainerOpenContext;
+import appeng.container.PrimaryGui;
+import appeng.container.interfaces.IContainerSubGui;
 import appeng.container.interfaces.IInventorySlotAware;
 import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -119,11 +121,16 @@ public class CPacketSwitchGuis implements IMessage {
                         new BlockPos(te),
                         Objects.requireNonNull(context.getSide()),
                         message.guiType);
-                } else {
-                    final Object target = c.getTarget();
-                    final int x = target instanceof WirelessTerminal wt ? wt.getX()
-                        : ((IInventorySlotAware) target).getInventorySlot();
-                    InventoryHandler.openItemGui(player, player.getEntityWorld(), x, message.guiType);
+                } else if (c.getTarget() instanceof IInventorySlotAware target) {
+                    final int x = target instanceof WirelessTerminal wt ? wt.getX() : target.getInventorySlot();
+                    InventoryHandler
+                        .openItemGui(player, player.getEntityWorld(), x, context.getSide(), message.guiType);
+                }
+                if (player.openContainer != c && player.openContainer instanceof AEBaseContainer next
+                    && next instanceof IContainerSubGui subGui
+                    && next.getPrimaryGui() == null) {
+                    final PrimaryGui primary = c instanceof IContainerSubGui ? c.getPrimaryGui() : c.createPrimaryGui();
+                    if (primary != null) subGui.setPrimaryGui(primary);
                 }
             }
             return null;
