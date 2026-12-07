@@ -99,6 +99,7 @@ public class THGuiTextField extends FormattedTextField {
     }
 
     public void setSuggestionToText() {
+        if (this.rawSuggestion.isEmpty()) return;
         this.setText(this.rawSuggestion);
         this.setSuggestion(this.rawSuggestion);
     }

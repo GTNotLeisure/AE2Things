@@ -46,20 +46,14 @@ public final class EnhancedSearch {
         }
         if (identifier == null || identifier.trim()
             .isEmpty()) return null;
-        final String query = "@" + identifier.trim();
-        try {
-            if (parse(query, true).isInvalid()) return null;
-        } catch (Throwable ignored) {
-            return null;
-        }
-        return query;
+        return validatedQuery("@" + identifier.trim());
     }
 
     public static String validatedQuery(String query) {
         if (query == null || query.trim()
             .isEmpty()) return null;
         try {
-            return parse(query, true).isInvalid() ? null : query;
+            return parse(query, true).isActive() ? query : null;
         } catch (Throwable ignored) {
             return null;
         }

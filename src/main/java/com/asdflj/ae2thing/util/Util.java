@@ -30,6 +30,7 @@ import com.asdflj.ae2thing.network.SPacketItemGuiHint;
 import com.glodblock.github.client.gui.FCGuiTextField;
 import com.glodblock.github.common.item.ItemFluidDrop;
 
+import appeng.api.AEApi;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
@@ -145,6 +146,15 @@ public class Util {
         if (stack == null || stack.getItem() == null) return null;
         return stack.getItem()
             .getIconFromDamage(stack.getItemDamage());
+    }
+
+    public static String getMolecularName() {
+        var molecular = AEApi.instance()
+            .definitions()
+            .blocks()
+            .molecularAssembler()
+            .maybeStack(1);
+        return molecular.isPresent() ? Platform.getItemDisplayName(molecular.get()) : "";
     }
 
     // endregion

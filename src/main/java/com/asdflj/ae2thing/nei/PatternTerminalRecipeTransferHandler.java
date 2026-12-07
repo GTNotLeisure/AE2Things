@@ -27,10 +27,9 @@ import com.asdflj.ae2thing.network.CPacketTransferRecipe;
 import com.asdflj.ae2thing.proxy.ClientProxy;
 import com.asdflj.ae2thing.util.GTUtil;
 import com.asdflj.ae2thing.util.PHUtil;
+import com.asdflj.ae2thing.util.Util;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
-import com.google.common.base.Optional;
 
-import appeng.api.AEApi;
 import appeng.client.gui.AEBaseGui;
 import appeng.container.slot.SlotFake;
 import appeng.util.Platform;
@@ -231,39 +230,30 @@ public class PatternTerminalRecipeTransferHandler implements IOverlayHandler {
     private void setSuggestion(boolean craft, IRecipeHandler recipe, GuiWirelessDualInterfaceTerminal gui,
         ObjectList<OrderStack<?>> in) {
         gui.setUploadContext(recipe, craft);
-        String suggestion = "";
+        final String suggestion;
         if (craft) {
-            Optional<ItemStack> molecular = AEApi.instance()
-                .definitions()
-                .blocks()
-                .molecularAssembler()
-                .maybeStack(1);
-            if (molecular.isPresent()) {
-                suggestion = Platform.getItemDisplayName(molecular.get());
-            }
+            suggestion = Util.getMolecularName();
         } else {
-            final boolean enhancedSearch = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH);
-            if (Mods.isGt5Loaded() && recipe instanceof GTNEIDefaultHandler) {
-                suggestion = GTUtil.getRecipeName(recipe, in, enhancedSearch);
-                if (enhancedSearch) {
-                    suggestion = EnhancedSearch.validatedQuery(suggestion);
-                }
+            final String pool = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH)
+                ? EnhancedSearch.poolQuery(recipe)
+                : null;
+            final String name = pool != null ? pool : EnhancedSearch.recipeTabName(recipe);
+            if (name == null || name.isBlank()) {
+                suggestion = "";
+            } else if (Mods.isGt5Loaded() && recipe instanceof GTNEIDefaultHandler) {
+                suggestion = GTUtil.appendRecipeFilters(name.trim(), recipe, in, pool != null);
+            } else {
+                suggestion = name.trim();
             }
-            if (enhancedSearch && (suggestion == null || suggestion.isEmpty())) {
-                suggestion = EnhancedSearch.poolQuery(recipe);
-            }
-            final String tabName = EnhancedSearch.recipeTabName(recipe);
-            if ((suggestion == null || suggestion.isEmpty()) && tabName != null) suggestion = tabName;
         }
-        if (getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL)) {
+        final boolean autoFill = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL);
+        final boolean autoUpload = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_AUTO_UPLOAD);
+        if (autoFill || autoUpload) {
+            gui.setSearchFieldSuggestion("");
             gui.setSearchFieldText(suggestion);
-            gui.setHighlightSlot();
+            if (!autoUpload) gui.setHighlightSlot();
         } else {
             gui.setSearchFieldSuggestion(suggestion);
-        }
-
-        if (getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_AUTO_UPLOAD)) {
-            gui.setSearchFieldText(suggestion);
         }
     }
 }

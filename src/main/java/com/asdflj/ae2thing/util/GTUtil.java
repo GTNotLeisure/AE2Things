@@ -93,33 +93,12 @@ public class GTUtil {
     }
 
     @SideOnly(Side.CLIENT)
-    public static String getRecipeName(IRecipeHandler recipe, ObjectList<OrderStack<?>> in, boolean enhancedSearch) {
-        String head = null;
-        try {
-            head = recipe.getOverlayIdentifier();
-        } catch (Throwable ignored) {}
-        if (head == null || head.trim()
-            .isEmpty() || !enhancedSearch) head = recipe.getRecipeTabName();
-        if (head == null) return null;
-
-        StringBuilder suggestion = new StringBuilder();
-        if (enhancedSearch) {
-            suggestion.append('@')
-                .append(head.trim());
-        } else {
-            suggestion.append(head.trim());
-        }
-
-        final boolean enhancedQuery = enhancedSearch && !suggestion.isEmpty() && suggestion.charAt(0) == '@';
-
+    public static String appendRecipeFilters(String name, IRecipeHandler recipe, ObjectList<OrderStack<?>> in,
+        boolean poolQuery) {
         if (Mods.PROGRAMMABLE_HATCHES.isModLoaded()
             && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_FILL_CIRCUIT)
             && PHUtil.isProgrammingToolkitEnabled()) {
-            if (enhancedQuery) {
-                suggestion.append(' ')
-                    .append(CircuitMask.ANY_TOKEN);
-            }
-            return suggestion.toString();
+            return poolQuery ? name + " " + CircuitMask.ANY_TOKEN : name;
         }
 
         boolean hasZeroSizeInput = false;
@@ -130,31 +109,33 @@ public class GTUtil {
             }
         }
 
-        Collection<String> nonConsumedTokens = null;
-        boolean hasNonConsumed = false;
+        Collection<String> nonConsumedTokens = Set.of();
         if (hasZeroSizeInput && Compat.hasGTNonConsumedDisplay()) {
             try {
                 nonConsumedTokens = collectNCTokens(recipe, in);
-                hasNonConsumed = !nonConsumedTokens.isEmpty();
-            } catch (Throwable ignored) {}
-        }
-
-        if (enhancedQuery && recipe instanceof GTNEIDefaultHandler) {
-            suggestion.append(' ')
-                .append(CircuitMask.PREFIX);
-            if (getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_CIRCUIT_DAMAGE)) {
-                final int circuit = getRecipeCircuit(in);
-                if (circuit == 0 && hasNonConsumed) {
-                    suggestion.append(CircuitMask.ANY_SUFFIX);
-                } else {
-                    suggestion.append(circuit);
-                }
-            } else {
-                suggestion.append(CircuitMask.ANY_SUFFIX);
+            } catch (LinkageError ignored) {
+                // Some GT versions expose the display interface but lack its helper methods.
             }
         }
 
-        if (hasNonConsumed && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_NON_CONSUMED_ITEMS)) {
+        final boolean appendCircuit = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_CIRCUIT_DAMAGE);
+        final int circuit = appendCircuit ? getRecipeCircuit(in, poolQuery) : 0;
+        final StringBuilder suggestion = new StringBuilder(name);
+        if (poolQuery) {
+            suggestion.append(' ')
+                .append(CircuitMask.PREFIX);
+            if (!appendCircuit || (circuit == 0 && !nonConsumedTokens.isEmpty())) {
+                suggestion.append(CircuitMask.ANY_SUFFIX);
+            } else {
+                suggestion.append(circuit);
+            }
+        } else if (appendCircuit && circuit > 0) {
+            suggestion.append(' ')
+                .append(circuit);
+        }
+
+        if (!nonConsumedTokens.isEmpty()
+            && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_APPEND_NON_CONSUMED_ITEMS)) {
             for (String token : nonConsumedTokens) {
                 suggestion.append(' ')
                     .append(token);
@@ -217,10 +198,11 @@ public class GTUtil {
         return isCircuitBoard(stack) && !isUniversalCircuitBoard(stack);
     }
 
-    private static int getRecipeCircuit(ObjectList<OrderStack<?>> in) {
+    private static int getRecipeCircuit(ObjectList<OrderStack<?>> in, boolean includeConsumed) {
         int circuit = 0;
         for (OrderStack<?> order : in) {
-            if (!(order.getStack() instanceof ItemStack stack) || !isIntegratedCircuit(stack)) {
+            if (!(order.getStack() instanceof ItemStack stack) || (!includeConsumed && stack.stackSize != 0)
+                || !isIntegratedCircuit(stack)) {
                 continue;
             }
             final int damage = stack.getItemDamage();
