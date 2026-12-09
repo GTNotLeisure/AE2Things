@@ -542,26 +542,7 @@ public class PatternPanel implements IAEBasePanel {
                 return true;
             }
         }
-
-        VirtualMESlot slot = this.parent.getVirtualMESlotUnderMouse();
-        if (!isShiftKeyDown() || !(slot instanceof DualPatternSlot)) return false;
-
-        final MonitorableAction direction = wheel > 0 ? MonitorableAction.ROLL_DOWN : MonitorableAction.ROLL_UP;
-        if (direction == MonitorableAction.ROLL_DOWN
-            && Minecraft.getMinecraft().thePlayer.inventory.getItemStack() == null) {
-            return false;
-        }
-        if (direction == MonitorableAction.ROLL_UP && !(slot.getAEStack() instanceof IAEItemStack)) {
-            return false;
-        }
-        this.container.setTargetStack(slot.getAEStack());
-        final int times = Math.abs(wheel);
-        for (int i = 0; i < times; i++) {
-            final PacketMonitorableAction p = new PacketMonitorableAction(direction, -1);
-            NetworkHandler.instance.sendToServer(p);
-        }
-
-        return true;
+        return false;
     }
 
     @Override
