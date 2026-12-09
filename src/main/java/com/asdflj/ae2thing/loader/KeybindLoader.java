@@ -14,6 +14,8 @@ import com.asdflj.ae2thing.api.AE2ThingAPI;
 import com.asdflj.ae2thing.api.InventoryActionExtend;
 import com.asdflj.ae2thing.network.CPacketInventoryActionExtend;
 import com.asdflj.ae2thing.util.BlockPos;
+import com.asdflj.ae2thing.util.InvUtil;
+import com.asdflj.ae2thing.util.Util;
 import com.gtnewhorizon.gtnhlib.event.PickBlockEvent;
 
 import appeng.util.item.AEItemStack;
@@ -89,16 +91,24 @@ public class KeybindLoader implements Runnable {
             || player.capabilities.isCreativeMode) return;
 
         ItemStack held = player.inventory.getCurrentItem();
+        final ItemStack picked = getTargetBlock(mc);
         final ItemStack target;
         final int mode;
+        if (picked == null) return;
         if (held != null && held.stackSize > 0) {
-            target = held.copy();
-            mode = CPacketInventoryActionExtend.REFILL_HELD_STACK;
+            if (Util.sameStackType(held, picked)) {
+                target = held.copy();
+                mode = CPacketInventoryActionExtend.REFILL_HELD_STACK;
+            } else {
+                if (!InvUtil.canStoreInPlayerInv(player, held, player.inventory.currentItem)) return;
+                target = picked;
+                mode = CPacketInventoryActionExtend.REPLACE_HELD_STACK;
+            }
         } else {
-            target = getTargetBlock(mc);
+            target = picked;
             mode = CPacketInventoryActionExtend.PICK_INTO_EMPTY_SLOT;
         }
-        if (target == null || target.getItem() == null) return;
+        if (target.getItem() == null) return;
 
         ItemStack sample = target.copy();
         sample.stackSize = 1;

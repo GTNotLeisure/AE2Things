@@ -23,6 +23,10 @@ public final class AE2TLog {
         AELog.log(level, exception, PREFIX + message, params);
     }
 
+    public static void warn(@NotNull final String format, final Object... params) {
+        log(Level.WARN, format, params);
+    }
+
     public static void error(@NotNull final String format, final Object... params) {
         log(Level.ERROR, format, params);
     }

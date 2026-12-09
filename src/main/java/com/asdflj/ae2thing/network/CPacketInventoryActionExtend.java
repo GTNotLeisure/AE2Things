@@ -4,7 +4,6 @@ import static appeng.api.networking.crafting.CraftingItemList.ACTIVE;
 
 import java.io.IOException;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 
@@ -21,26 +20,20 @@ import net.minecraftforge.common.util.ForgeDirection;
 import com.asdflj.ae2thing.AE2Thing;
 import com.asdflj.ae2thing.api.Constants;
 import com.asdflj.ae2thing.api.InventoryActionExtend;
-import com.asdflj.ae2thing.api.WirelessObject;
 import com.asdflj.ae2thing.client.gui.container.ContainerCraftingTerminal;
 import com.asdflj.ae2thing.client.gui.container.ContainerPatternModifier;
 import com.asdflj.ae2thing.client.gui.container.ContainerPatternValueAmount;
 import com.asdflj.ae2thing.client.gui.container.IPatternValueContainer;
-import com.asdflj.ae2thing.common.AE2ThingConfig;
-import com.asdflj.ae2thing.common.item.ItemWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.inventory.InventoryHandler;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
-import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
+import com.asdflj.ae2thing.util.AE2TLog;
 import com.asdflj.ae2thing.util.BlockPos;
 import com.asdflj.ae2thing.util.CPUCraftingPreview;
 import com.asdflj.ae2thing.util.InvUtil;
 import com.asdflj.ae2thing.util.Util;
 
 import appeng.api.AEApi;
-import appeng.api.config.Actionable;
-import appeng.api.exceptions.AppEngException;
-import appeng.api.features.IWirelessTermHandler;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.ICraftingGrid;
 import appeng.api.networking.security.IActionHost;
@@ -51,7 +44,6 @@ import appeng.api.storage.data.IItemList;
 import appeng.container.AEBaseContainer;
 import appeng.container.ContainerOpenContext;
 import appeng.container.interfaces.IInventorySlotAware;
-import appeng.core.AELog;
 import appeng.core.localization.GuiText;
 import appeng.me.cluster.implementations.CraftingCPUCluster;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -66,6 +58,7 @@ public class CPacketInventoryActionExtend implements IMessage {
 
     public static final int PICK_INTO_EMPTY_SLOT = 0;
     public static final int REFILL_HELD_STACK = 1;
+    public static final int REPLACE_HELD_STACK = 2;
 
     private InventoryActionExtend action;
     private int slot;
@@ -126,63 +119,6 @@ public class CPacketInventoryActionExtend implements IMessage {
 
     public static class Handler implements IMessageHandler<CPacketInventoryActionExtend, IMessage> {
 
-        private void extractItemFromME(EntityPlayerMP player, IAEItemStack requestItem, int slot, int limit) {
-            ItemStack expected = requestItem.getItemStack();
-            limit = Math.min(limit, InvUtil.getMainSlotMissingCount(player, expected, slot));
-            if (limit <= 0) return;
-            int remaining = limit;
-
-            for (int sourceSlot : InvUtil.getSlotRefs(
-                player,
-                EnumSet.of(PlayerInvType.PLAYER_INV, PlayerInvType.PLAYER_BAUBLES, PlayerInvType.YOG_STORAGE))) {
-                if (remaining <= 0) break;
-
-                try {
-                    ItemStack terminal = InvUtil.readSlotRef(player, sourceSlot);
-                    if (terminal == null || terminal.getItem() == null) continue;
-
-                    if (terminal.getItem() instanceof ItemWirelessDualInterfaceTerminal
-                        && PlayerInvType.typeOf(sourceSlot) != PlayerInvType.PLAYER_INV
-                        && !AE2ThingConfig.terminalBaubles) continue;
-
-                    IWirelessTermHandler handler = AEApi.instance()
-                        .registries()
-                        .wireless()
-                        .getWirelessTerminalHandler(terminal);
-                    if (handler == null) continue;
-
-                    WirelessObject object = new WirelessObject(terminal, player.worldObj, sourceSlot, 0, 0, player);
-                    IAEItemStack request = requestItem.copy();
-                    request.setStackSize(remaining);
-                    IAEItemStack extracted = object.getItemInventory()
-                        .extractItems(request, Actionable.MODULATE, object.getSource());
-                    if (extracted == null || extracted.getStackSize() <= 0) continue;
-
-                    ItemStack received = extracted.getItemStack();
-                    ItemStack destination = player.inventory.getStackInSlot(slot);
-                    if (destination == null) {
-                        player.inventory.setInventorySlotContents(slot, received);
-                    } else {
-                        destination.stackSize += received.stackSize;
-                    }
-
-                    remaining -= received.stackSize;
-                    player.inventory.markDirty();
-                } catch (AppEngException e) {
-                    AELog.debug("[AE2Thing] pick-block: terminal slot %s unavailable: %s", sourceSlot, e.getMessage());
-                } catch (Exception e) {
-                    AELog.warn("[AE2Thing] pick-block: failed at terminal slot %s", sourceSlot);
-                    AELog.error(e);
-                }
-            }
-
-            if (remaining < limit) {
-                player.inventoryContainer.detectAndSendChanges();
-            } else {
-                AELog.debug("AE2Things pick-block: no items extracted into hotbar slot %s", slot);
-            }
-        }
-
         @Nullable
         @Override
         public IMessage onMessage(CPacketInventoryActionExtend message, MessageContext ctx) {
@@ -194,30 +130,42 @@ public class CPacketInventoryActionExtend implements IMessage {
                 ItemStack requested = request.getItemStack();
                 if (requested == null || requested.getItem() == null) return null;
 
-                ItemStack held = sender.inventory.getStackInSlot(message.slot);
+                final ItemStack held = sender.inventory.getStackInSlot(message.slot);
                 final ItemStack target;
+                final ItemStack previous;
 
                 if (message.id == REFILL_HELD_STACK) {
                     if (held == null || held.stackSize <= 0 || !Util.sameStackType(held, requested)) return null;
                     target = held.copy();
+                    previous = null;
                 } else if (message.id == PICK_INTO_EMPTY_SLOT) {
                     if (held != null) return null;
+                    target = requested.copy();
+                    previous = null;
+                } else if (message.id == REPLACE_HELD_STACK) {
+                    if (held == null || held.stackSize <= 0 || Util.sameStackType(held, requested)) return null;
+                    if (!InvUtil.canStoreInPlayerInv(sender, held, message.slot)) return null;
+                    previous = held.copy();
+                    sender.inventory.setInventorySlotContents(message.slot, null);
                     target = requested.copy();
                 } else {
                     return null;
                 }
 
-                int missing = InvUtil.getMainSlotMissingCount(sender, target, message.slot);
-                if (missing <= 0) return null;
-
-                int moved = InvUtil.refillMainSlotFromInv(sender, target, message.slot);
-                if (moved > 0) {
-                    sender.inventory.markDirty();
-                    sender.inventoryContainer.detectAndSendChanges();
-                    return null;
+                final int missing = InvUtil.getMainSlotMissingCount(sender, target, message.slot);
+                if (missing > 0 && InvUtil.refillMainSlotFromInv(sender, target, message.slot) <= 0) {
+                    InvUtil.extractItemFromME(sender, request, message.slot, missing);
                 }
 
-                extractItemFromME(sender, request, message.slot, missing);
+                if (previous != null) {
+                    if (!Util.sameStackType(sender.inventory.getStackInSlot(message.slot), target)) {
+                        sender.inventory.setInventorySlotContents(message.slot, previous);
+                    } else if (!InvUtil.storeInPlayerInv(sender, previous, message.slot)) {
+                        AE2TLog.warn("pick-block: failed to store the previous stack");
+                    }
+                }
+                sender.inventory.markDirty();
+                sender.inventoryContainer.detectAndSendChanges();
                 return null;
             }
             if(sender.openContainer instanceof ContainerCraftingTerminal) {

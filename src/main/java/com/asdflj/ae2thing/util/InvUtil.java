@@ -1,5 +1,6 @@
 package com.asdflj.ae2thing.util;
 
+import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
@@ -11,6 +12,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
 import com.asdflj.ae2thing.api.AE2ThingAPI;
+import com.asdflj.ae2thing.api.WirelessObject;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
 import com.asdflj.ae2thing.common.item.ItemPatternModifier;
 import com.asdflj.ae2thing.integration.Mods;
@@ -18,6 +20,11 @@ import com.asdflj.ae2thing.integration.snl.YogIntegration;
 import com.asdflj.ae2thing.inventory.AEStackItemInventory;
 import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 
+import appeng.api.AEApi;
+import appeng.api.config.Actionable;
+import appeng.api.exceptions.AppEngException;
+import appeng.api.features.IWirelessTermHandler;
+import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
 import appeng.core.AELog;
 import appeng.tile.inventory.AppEngInternalInventory;
@@ -236,6 +243,126 @@ public class InvUtil {
         }
 
         return moved;
+    }
+
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
+    public static boolean canStoreInPlayerInv(EntityPlayer player, ItemStack stack, int excludeSlot) {
+        if (player == null || stack == null || stack.stackSize <= 0) {
+            return false;
+        }
+
+        final int limit = player.inventory.getInventoryStackLimit();
+        int remaining = stack.stackSize;
+
+        for (int i = 0; i < player.inventory.mainInventory.length && remaining > 0; i++) {
+            if (i == excludeSlot) {
+                continue;
+            }
+
+            ItemStack slot = player.inventory.getStackInSlot(i);
+
+            if (slot == null) {
+                remaining -= Math.min(remaining, Math.min(stack.getMaxStackSize(), limit));
+            } else if (Util.sameStackType(slot, stack)) {
+                int space = Math.min(slot.getMaxStackSize(), limit) - slot.stackSize;
+                if (space > 0) {
+                    remaining -= Math.min(remaining, space);
+                }
+            }
+        }
+
+        return remaining <= 0;
+    }
+
+    public static boolean storeInPlayerInv(EntityPlayer player, ItemStack stack, int excludeSlot) {
+        if (player == null || stack == null || stack.stackSize <= 0) {
+            return true;
+        }
+
+        final int limit = player.inventory.getInventoryStackLimit();
+
+        for (int i = 0; i < player.inventory.mainInventory.length && stack.stackSize > 0; i++) {
+            if (i == excludeSlot) {
+                continue;
+            }
+
+            ItemStack slot = player.inventory.getStackInSlot(i);
+
+            if (!Util.sameStackType(slot, stack)) {
+                continue;
+            }
+
+            int space = Math.min(slot.getMaxStackSize(), limit) - slot.stackSize;
+            if (space <= 0) {
+                continue;
+            }
+
+            int amount = Math.min(space, stack.stackSize);
+            slot.stackSize += amount;
+            stack.stackSize -= amount;
+        }
+
+        for (int i = 0; i < player.inventory.mainInventory.length && stack.stackSize > 0; i++) {
+            if (i == excludeSlot || player.inventory.getStackInSlot(i) != null) {
+                continue;
+            }
+
+            int amount = Math.min(stack.stackSize, Math.min(stack.getMaxStackSize(), limit));
+            player.inventory.setInventorySlotContents(i, stack.splitStack(amount));
+        }
+
+        player.inventory.markDirty();
+        return stack.stackSize <= 0;
+    }
+
+    public static void extractItemFromME(EntityPlayerMP player, IAEItemStack requestItem, int slot, int limit) {
+        ItemStack expected = requestItem.getItemStack();
+        limit = Math.min(limit, getMainSlotMissingCount(player, expected, slot));
+        if (limit <= 0) return;
+        int remaining = limit;
+
+        for (int sourceSlot : getSlotRefs(
+            player,
+            EnumSet.of(PlayerInvType.PLAYER_INV, PlayerInvType.PLAYER_BAUBLES, PlayerInvType.YOG_STORAGE))) {
+            if (remaining <= 0) break;
+
+            try {
+                ItemStack terminal = readSlotRef(player, sourceSlot);
+                if (terminal == null || terminal.getItem() == null) continue;
+
+                IWirelessTermHandler handler = AEApi.instance()
+                    .registries()
+                    .wireless()
+                    .getWirelessTerminalHandler(terminal);
+                if (handler == null) continue;
+
+                WirelessObject object = new WirelessObject(terminal, player.worldObj, sourceSlot, 0, 0, player);
+                IAEItemStack request = requestItem.copy();
+                request.setStackSize(remaining);
+                IAEItemStack extracted = object.getItemInventory()
+                    .extractItems(request, Actionable.MODULATE, object.getSource());
+                if (extracted == null || extracted.getStackSize() <= 0) continue;
+
+                ItemStack received = extracted.getItemStack();
+                ItemStack destination = player.inventory.getStackInSlot(slot);
+                if (destination == null) {
+                    player.inventory.setInventorySlotContents(slot, received);
+                } else {
+                    destination.stackSize += received.stackSize;
+                }
+
+                remaining -= received.stackSize;
+            } catch (AppEngException e) {
+                AELog.debug("[AE2Thing] pick-block: terminal slot %s unavailable: %s", sourceSlot, e.getMessage());
+            } catch (Exception e) {
+                AELog.warn("[AE2Thing] pick-block: failed at terminal slot %s", sourceSlot);
+                AELog.error(e);
+            }
+        }
+
+        if (remaining >= limit) {
+            AELog.debug("AE2Things pick-block: no items extracted into hotbar slot %s", slot);
+        }
     }
 
     public static void clearAEInv(AEStackItemInventory inv) {
