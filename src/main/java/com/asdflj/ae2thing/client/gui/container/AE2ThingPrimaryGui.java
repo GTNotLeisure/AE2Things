@@ -10,6 +10,7 @@ import com.asdflj.ae2thing.inventory.InventoryHandler;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.util.BlockPos;
 
+import appeng.api.AEApi;
 import appeng.container.PrimaryGui;
 
 public final class AE2ThingPrimaryGui extends PrimaryGui {
@@ -37,8 +38,20 @@ public final class AE2ThingPrimaryGui extends PrimaryGui {
             player -> InventoryHandler.openItemGui(player, player.worldObj, itemSlot, side, guiType));
     }
 
+    public static PrimaryGui createWireless(ItemStack icon) {
+        return new AE2ThingPrimaryGui(
+            null,
+            icon,
+            ForgeDirection.UNKNOWN,
+            player -> AEApi.instance()
+                .registries()
+                .wireless()
+                .openWirelessTerminalGui(icon, player.worldObj, player));
+    }
+
     @Override
     public void open(EntityPlayer player) {
-        if (!player.worldObj.isRemote && this.gui != null) this.opener.accept(player);
+        if (player.worldObj.isRemote) return;
+        this.opener.accept(player);
     }
 }

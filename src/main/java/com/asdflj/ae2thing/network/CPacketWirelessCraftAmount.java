@@ -8,6 +8,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import com.asdflj.ae2thing.client.gui.container.AE2ThingPrimaryGui;
 import com.asdflj.ae2thing.inventory.InventoryHandler;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
@@ -92,6 +93,7 @@ public class CPacketWirelessCraftAmount implements IMessage {
             if (player.openContainer instanceof final ContainerCraftAmount container) {
                 container.setItemToCraft(message.stack);
                 container.setInitialCraftAmount(1);
+                container.setPrimaryGui(AE2ThingPrimaryGui.createWireless(terminal));
                 container.detectAndSendChanges();
             }
 

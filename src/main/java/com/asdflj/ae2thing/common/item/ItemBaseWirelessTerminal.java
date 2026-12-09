@@ -15,8 +15,10 @@ import com.asdflj.ae2thing.client.me.WirelessConnectorRepo;
 import com.asdflj.ae2thing.integration.ae2stuff.Ae2StuffIntegration;
 import com.asdflj.ae2thing.inventory.InventoryHandler;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
+import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 import com.asdflj.ae2thing.inventory.item.IItemInventory;
 import com.asdflj.ae2thing.util.BlockPos;
+import com.asdflj.ae2thing.util.InvUtil;
 import com.asdflj.ae2thing.util.Util;
 
 import appeng.api.AEApi;
@@ -132,6 +134,18 @@ public abstract class ItemBaseWirelessTerminal extends ToolWirelessTerminal impl
     @Override
     public boolean hasInfinityRange(ItemStack is) {
         return Util.hasInfinityBoosterCard(is);
+    }
+
+    @Override
+    public void openGui(ItemStack is, World w, EntityPlayer player, Object mode) {
+        if (Platform.isClient() || is == null || player == null) return;
+
+        final ItemStack current = player.inventory.getCurrentItem();
+        final int slot = current != null && Platform.isSameItemPrecise(current, is) ? player.inventory.currentItem
+            : InvUtil.findEquippableTerminal(player, is, item -> item instanceof ItemBaseWirelessTerminal);
+        if (slot == PlayerInvType.NO_SLOT) return;
+
+        InventoryHandler.openItemGui(player, w, slot, ForgeDirection.UNKNOWN, this.guiGuiType(is));
     }
 
     protected abstract GuiType guiGuiType(ItemStack item);
