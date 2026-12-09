@@ -4,6 +4,7 @@ import static com.asdflj.ae2thing.nei.NEI_TH_Config.getConfigValue;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
@@ -22,7 +23,9 @@ import com.asdflj.ae2thing.client.event.UpdateAmountTextEvent;
 import com.asdflj.ae2thing.nei.ButtonConstants;
 import com.asdflj.ae2thing.network.CPacketCraftRequest;
 import com.asdflj.ae2thing.network.CPacketInventoryAction;
+import com.asdflj.ae2thing.network.CPacketWirelessCraftAmount;
 import com.asdflj.ae2thing.util.Ae2ReflectClient;
+import com.asdflj.ae2thing.util.InvUtil;
 import com.asdflj.ae2thing.util.Util;
 
 import appeng.api.implementations.guiobjects.IGuiItemObject;
@@ -44,6 +47,7 @@ import codechicken.nei.NEIClientUtils;
 import codechicken.nei.PanelWidget;
 import codechicken.nei.Widget;
 import codechicken.nei.guihook.IContainerTooltipHandler;
+import it.unimi.dsi.fastutil.ints.IntObjectPair;
 
 @Mixin(PanelWidget.class)
 public abstract class MixinPanelWidget extends Widget implements IContainerTooltipHandler {
@@ -116,6 +120,15 @@ public abstract class MixinPanelWidget extends Widget implements IContainerToolt
                         NetworkHandler.instance.sendToServer(p);
                     }
                 }
+                draggedStack = null;
+                cir.setReturnValue(true);
+            } else if (getConfigValue(ButtonConstants.NEI_CRAFT_ITEM) && aes != null) {
+                final EntityPlayer player = Minecraft.getMinecraft().thePlayer;
+                final IntObjectPair<?> terminal = InvUtil.findWirelessTerminal(player);
+                if (terminal == null) return;
+
+                if (aes.getStackSize() <= 0) aes.setStackSize(1);
+                AE2Thing.proxy.netHandler.sendToServer(new CPacketWirelessCraftAmount(terminal.leftInt(), aes));
                 draggedStack = null;
                 cir.setReturnValue(true);
             }

@@ -21,6 +21,7 @@ import com.asdflj.ae2thing.network.CPacketTransferRecipe;
 import com.asdflj.ae2thing.network.CPacketTypeFilter;
 import com.asdflj.ae2thing.network.CPacketUniversalStorageBusAction;
 import com.asdflj.ae2thing.network.CPacketValueConfig;
+import com.asdflj.ae2thing.network.CPacketWirelessCraftAmount;
 import com.asdflj.ae2thing.network.CPacketWirelessPull;
 import com.asdflj.ae2thing.network.SPacketCellContents;
 import com.asdflj.ae2thing.network.SPacketCraftingDebugCardUpdate;
@@ -55,7 +56,8 @@ public class ChannelLoader implements Runnable {
         SPacketInterfaceSuffixUpdate.class, CPacketUniversalStorageBusAction.class,
         SPacketInterfaceRecipeMapUpdate.class, CPacketInterfaceRecipeMapRequest.class, SPacketItemGuiHint.class,
         CPacketContainerInteraction.class, CPacketCellContentsRequest.class, SPacketCellContents.class,
-        PacketSyncConfig.class, CPacketPlayerPinAction.class, CPacketWirelessPull.class };
+        PacketSyncConfig.class, CPacketPlayerPinAction.class, CPacketWirelessPull.class,
+        CPacketWirelessCraftAmount.class };
 
     @Override
     @SuppressWarnings({ "rawtypes", "unchecked" })

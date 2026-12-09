@@ -26,6 +26,7 @@ import appeng.container.ContainerOpenContext;
 import appeng.container.PrimaryGui;
 import appeng.container.implementations.ContainerCraftAmount;
 import appeng.container.implementations.ContainerCraftConfirm;
+import appeng.container.interfaces.IInventorySlotAware;
 import appeng.core.AELog;
 import appeng.me.cache.CraftingGridCache;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -141,6 +142,7 @@ public class CPacketCraftRequest implements IMessage {
                     final long pre = toCraft.getStackSize();
                     toCraft.setStackSize(message.amount);
 
+                    //noinspection rawtypes
                     Future<ICraftingJob> job = null;
                     try {
                         final ICraftingGrid craftingGrid = grid.getCache(ICraftingGrid.class);
@@ -158,10 +160,20 @@ public class CPacketCraftRequest implements IMessage {
                             InventoryHandler.openGui(player, te.getWorldObj(), new BlockPos(te),
                                 Objects.requireNonNull(context.getSide()), GuiType.CRAFTING_CONFIRM);
                         } else {
+                            final Object target = c.getTarget();
+                            final int slot;
+                            if (target instanceof WirelessTerminal wirelessTerminal) {
+                                slot = wirelessTerminal.getX();
+                            } else if (target instanceof IInventorySlotAware slotAware) {
+                                slot = slotAware.getInventorySlot();
+                            } else {
+                                job.cancel(true);
+                                return null;
+                            }
                             InventoryHandler.openItemGui(
                                 player,
                                 player.getEntityWorld(),
-                                ((WirelessTerminal) c.getTarget()).getX(),
+                                slot,
                                 Objects.requireNonNull(context.getSide()),
                                 GuiType.CRAFTING_CONFIRM_ITEM);
                         }

@@ -163,7 +163,7 @@ public enum GuiType {
             return new GuiCraftConfirm(player.inventory, inv);
         }
     }),
-    CRAFTING_CONFIRM_ITEM(new ItemGuiFactory<>(ITerminalHost.class) {
+    CRAFTING_CONFIRM_ITEM(new WirelessItemGuiFactory<>(ITerminalHost.class) {
 
         @Override
         protected Object createServerGui(EntityPlayer player, ITerminalHost inv) {
@@ -199,7 +199,7 @@ public enum GuiType {
             return new GuiCraftingStatus(player.inventory, inv);
         }
     }),
-    CRAFTING_STATUS_ITEM(new ItemGuiFactory<>(ITerminalHost.class) {
+    CRAFTING_STATUS_ITEM(new WirelessItemGuiFactory<>(ITerminalHost.class) {
 
         @Override
         protected Object createServerGui(EntityPlayer player, ITerminalHost inv) {
@@ -272,7 +272,7 @@ public enum GuiType {
             return new GuiCraftAmount(player.inventory, inv);
         }
     }),
-    CRAFTING_AMOUNT_ITEM(new ItemGuiFactory<>(ITerminalHost.class) {
+    CRAFTING_AMOUNT_ITEM(new WirelessItemGuiFactory<>(ITerminalHost.class) {
 
         @Override
         protected Object createServerGui(EntityPlayer player, ITerminalHost inv) {
