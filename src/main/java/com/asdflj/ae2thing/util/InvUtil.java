@@ -1,15 +1,19 @@
 package com.asdflj.ae2thing.util;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
+
+import javax.annotation.Nullable;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import com.asdflj.ae2thing.api.AE2ThingAPI;
 import com.asdflj.ae2thing.api.WirelessObject;
@@ -26,9 +30,10 @@ import appeng.api.exceptions.AppEngException;
 import appeng.api.features.IWirelessTermHandler;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
-import appeng.core.AELog;
 import appeng.tile.inventory.AppEngInternalInventory;
+import appeng.util.InventoryAdaptor;
 import appeng.util.Platform;
+import appeng.util.item.AEItemStack;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.ints.IntObjectImmutablePair;
@@ -39,7 +44,7 @@ public class InvUtil {
 
     // region Slot references
 
-    public static IntList getSlotRefs(EntityPlayerMP player, Set<PlayerInvType> types) {
+    public static IntList getSlotRefs(EntityPlayer player, Set<PlayerInvType> types) {
         IntList result = new IntArrayList();
         if (player == null || types == null || types.isEmpty()) {
             return result;
@@ -107,7 +112,7 @@ public class InvUtil {
         if (decoded.left() == PlayerInvType.YOG_STORAGE) {
             if (!YogIntegration.isAvailable()) return;
             if (!YogIntegration.setStoredStack(player, slot, stack)) {
-                AELog.warn(
+                AE2TLog.warn(
                     "Yog storage slot %s no longer holds the terminal that is being saved, skipping NBT write-back",
                     slot);
             }
@@ -315,53 +320,101 @@ public class InvUtil {
         return stack.stackSize <= 0;
     }
 
-    public static void extractItemFromME(EntityPlayerMP player, IAEItemStack requestItem, int slot, int limit) {
-        ItemStack expected = requestItem.getItemStack();
-        limit = Math.min(limit, getMainSlotMissingCount(player, expected, slot));
-        if (limit <= 0) return;
-        int remaining = limit;
+    @Nullable
+    public static IntObjectPair<WirelessObject> findWirelessTerminal(EntityPlayer player) {
+        if (player == null) return null;
 
-        for (int sourceSlot : getSlotRefs(
-            player,
-            EnumSet.of(PlayerInvType.PLAYER_INV, PlayerInvType.PLAYER_BAUBLES, PlayerInvType.YOG_STORAGE))) {
-            if (remaining <= 0) break;
+        final EnumSet<PlayerInvType> availableInvTypes = EnumSet.allOf(PlayerInvType.class);
+        if (!YogIntegration.isAvailable()) availableInvTypes.remove(PlayerInvType.YOG_STORAGE);
+        for (int ref : getSlotRefs(player, availableInvTypes)) {
+            ItemStack stack = readSlotRef(player, ref);
+            if (stack == null || stack.getItem() == null) continue;
+
+            IWirelessTermHandler handler = AEApi.instance()
+                .registries()
+                .wireless()
+                .getWirelessTerminalHandler(stack);
+            if (handler == null) continue;
+
+            String key = handler.getEncryptionKey(stack);
+            if (key == null || key.isEmpty()) continue;
 
             try {
-                ItemStack terminal = readSlotRef(player, sourceSlot);
-                if (terminal == null || terminal.getItem() == null) continue;
-
-                IWirelessTermHandler handler = AEApi.instance()
-                    .registries()
-                    .wireless()
-                    .getWirelessTerminalHandler(terminal);
-                if (handler == null) continue;
-
-                WirelessObject object = new WirelessObject(terminal, player.worldObj, sourceSlot, 0, 0, player);
-                IAEItemStack request = requestItem.copy();
-                request.setStackSize(remaining);
-                IAEItemStack extracted = object.getItemInventory()
-                    .extractItems(request, Actionable.MODULATE, object.getSource());
-                if (extracted == null || extracted.getStackSize() <= 0) continue;
-
-                ItemStack received = extracted.getItemStack();
-                ItemStack destination = player.inventory.getStackInSlot(slot);
-                if (destination == null) {
-                    player.inventory.setInventorySlotContents(slot, received);
-                } else {
-                    destination.stackSize += received.stackSize;
-                }
-
-                remaining -= received.stackSize;
-            } catch (AppEngException e) {
-                AELog.debug("[AE2Thing] pick-block: terminal slot %s unavailable: %s", sourceSlot, e.getMessage());
-            } catch (Exception e) {
-                AELog.warn("[AE2Thing] pick-block: failed at terminal slot %s", sourceSlot);
-                AELog.error(e);
+                return new IntObjectImmutablePair<>(ref, new WirelessObject(stack, player.worldObj, ref, 0, 0, player));
+            } catch (AppEngException ignored) {} catch (Exception e) {
+                AE2TLog.warn("[AE2Thing] wireless terminal slot %s is unavailable", ref);
+                AE2TLog.error(e);
             }
         }
 
-        if (remaining >= limit) {
-            AELog.debug("AE2Things pick-block: no items extracted into hotbar slot %s", slot);
+        return null;
+    }
+
+    public static void extractItemFromME(EntityPlayerMP player, IAEItemStack requestItem, int slot, int limit) {
+        final IntObjectPair<WirelessObject> ref = findWirelessTerminal(player);
+        if (ref == null) return;
+
+        final WirelessObject terminal = ref.right();
+        if (terminal.getItemInventory() == null) return;
+
+        ItemStack expected = requestItem.getItemStack();
+        limit = Math.min(limit, getMainSlotMissingCount(player, expected, slot));
+        if (limit <= 0) return;
+
+        IAEItemStack request = requestItem.copy();
+        request.setStackSize(limit);
+        IAEItemStack extracted = terminal.getItemInventory()
+            .extractItems(request, Actionable.MODULATE, terminal.getSource());
+        if (extracted == null || extracted.getStackSize() <= 0) {
+            AE2TLog.debug("AE2Things pick-block: no items extracted into hotbar slot %s", slot);
+            return;
+        }
+
+        ItemStack received = extracted.getItemStack();
+        ItemStack destination = player.inventory.getStackInSlot(slot);
+        if (destination == null) {
+            player.inventory.setInventorySlotContents(slot, received);
+        } else {
+            destination.stackSize += received.stackSize;
+        }
+    }
+
+    public static void pullItemsFromME(EntityPlayerMP player, List<ItemStack> items) {
+        if (player == null || items == null || items.isEmpty()) return;
+
+        final IntObjectPair<WirelessObject> ref = findWirelessTerminal(player);
+        if (ref == null) return;
+
+        final WirelessObject terminal = ref.right();
+        if (terminal.getItemInventory() == null) return;
+
+        final InventoryAdaptor adaptor = InventoryAdaptor.getAdaptor(player, ForgeDirection.UNKNOWN);
+        boolean pulled = false;
+
+        for (ItemStack stack : items) {
+            if (stack == null || stack.getItem() == null || stack.stackSize <= 0) continue;
+
+            ItemStack overflow = adaptor.simulateAdd(stack.copy());
+            int requested = stack.stackSize - (overflow == null ? 0 : overflow.stackSize);
+            if (requested <= 0) continue;
+
+            IAEItemStack request = AEItemStack.create(stack);
+            request.setStackSize(requested);
+            IAEItemStack extracted = terminal.getItemInventory()
+                .extractItems(request, Actionable.MODULATE, terminal.getSource());
+            if (extracted == null || extracted.getStackSize() <= 0) continue;
+
+            ItemStack leftover = adaptor.addItems(extracted.getItemStack());
+            if (leftover != null) {
+                terminal.getItemInventory()
+                    .injectItems(AEItemStack.create(leftover), Actionable.MODULATE, terminal.getSource());
+            }
+            pulled = true;
+        }
+
+        if (pulled) {
+            player.inventory.markDirty();
+            player.inventoryContainer.detectAndSendChanges();
         }
     }
 

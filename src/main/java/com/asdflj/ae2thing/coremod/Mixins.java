@@ -62,6 +62,7 @@ public enum Mixins implements IMixins {
         .addClientMixins(
             "ae.MixinNEICellViewHandler",
             "nei.MixinAutoCraftingManager",
+            "nei.MixinBookmarkContainerInfo",
             "nei.MixinGuiContainerManager",
             "nei.MixinGuiOverlayButton",
             "nei.MixinIOverlayHandler",
