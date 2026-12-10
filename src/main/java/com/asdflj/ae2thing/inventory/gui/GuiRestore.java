@@ -82,6 +82,9 @@ public final class GuiRestore {
     }
 
     private static PrimaryGui resolveFallback(EntityPlayerMP player, Container container) {
+        PrimaryGui external = ExternalGuiSupport.create(player, container);
+        if (external != null) return external;
+
         if (Mods.MODULAR_UI2.isModLoaded()) {
             PrimaryGui mui = Mui2Compat.createPrimary(player);
             if (mui != null) return mui;

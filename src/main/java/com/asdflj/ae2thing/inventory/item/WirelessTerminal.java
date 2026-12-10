@@ -110,28 +110,4 @@ public abstract class WirelessTerminal
     public BaseActionSource getActionSource() {
         return this.obj.getSource();
     }
-
-    @Nullable
-    public IAEStack<?> injectStack(IAEStack<?> stack, Actionable mode) {
-        if (stack instanceof IAEItemStack itemStack) {
-            return this.getItemInventory()
-                .injectItems(itemStack, mode, this.getActionSource());
-        } else if (stack instanceof IAEFluidStack fluidStack) {
-            return this.getFluidInventory()
-                .injectItems(fluidStack, mode, this.getActionSource());
-        }
-        return stack;
-    }
-
-    @Nullable
-    public IAEStack<?> extractStack(IAEStack<?> stack, Actionable mode) {
-        if (stack instanceof IAEItemStack itemStack) {
-            return this.getItemInventory()
-                .extractItems(itemStack, mode, this.getActionSource());
-        } else if (stack instanceof IAEFluidStack fluidStack) {
-            return this.getFluidInventory()
-                .extractItems(fluidStack, mode, this.getActionSource());
-        }
-        return null;
-    }
 }

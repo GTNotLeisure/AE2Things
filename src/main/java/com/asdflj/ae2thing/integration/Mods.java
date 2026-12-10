@@ -26,6 +26,7 @@ public enum Mods implements IMod, ITargetMod {
     BLOCK_RENDERER("blockrenderer6343"),
     BOTANIA("Botania"),
     CORE_MOD("dreamcraft"),
+    ENDER_IO("EnderIO"),
     FIND_IT("findit"),
     FORESTRY("Forestry"),
     GREGTECH("gregtech"),
