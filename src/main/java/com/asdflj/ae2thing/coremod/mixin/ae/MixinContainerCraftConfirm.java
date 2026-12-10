@@ -2,6 +2,7 @@ package com.asdflj.ae2thing.coremod.mixin.ae;
 
 import static com.asdflj.ae2thing.api.Constants.MessageType.ADD_PINNED_ITEM;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
 
@@ -15,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.asdflj.ae2thing.AE2Thing;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
+import com.asdflj.ae2thing.inventory.gui.GuiRestoreState;
 import com.asdflj.ae2thing.network.SPacketMEItemInvUpdate;
 
 import appeng.api.config.PinsRows;
@@ -61,6 +63,13 @@ public abstract class MixinContainerCraftConfirm extends AEBaseContainer {
         remap = false)
     private PinsRows ae2t$allowAutomaticCraftingRow(PinsHandler pins) {
         return AE2ThingConfig.enhancedPins ? PinsRows.ONE : pins.getCraftingPinsRows();
+    }
+
+    @Inject(method = "onContainerClosed", at = @At("RETURN"), remap = false)
+    public void ae2thing$restorePreviousGui(EntityPlayer par1EntityPlayer, CallbackInfo ci) {
+        if (par1EntityPlayer instanceof EntityPlayerMP mp) {
+            GuiRestoreState.abort(mp);
+        }
     }
 
     @Inject(

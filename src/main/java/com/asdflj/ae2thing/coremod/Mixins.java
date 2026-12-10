@@ -78,6 +78,10 @@ public enum Mixins implements IMixins {
 
     WIRELESS_CRAFTING_TERMINAL(new MixinBuilder().addCommonMixins("wct.MixinRandomUtils")
         .addRequiredMod(Mods.WIRELESS_CRAFTING_TERMINAL)
+        .setPhase(Phase.LATE)),
+
+    MUI2(new MixinBuilder().addCommonMixins("mui2.MixinGuiManager")
+        .addRequiredMod(Mods.MODULAR_UI2)
         .setPhase(Phase.LATE));
 
     private final MixinBuilder builder;

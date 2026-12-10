@@ -12,6 +12,7 @@ public enum GuiTexts implements Localization {
     part_thaumatorium_interface,
     fluid_packet_encoder,
     pattern_rename,
+    player_backpack,
 
     name("wireless_connector_terminal"),
     pos("wireless_connector_terminal"),

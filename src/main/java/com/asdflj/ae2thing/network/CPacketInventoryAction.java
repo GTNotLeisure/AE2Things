@@ -13,6 +13,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 
 import com.asdflj.ae2thing.inventory.InventoryHandler;
+import com.asdflj.ae2thing.inventory.gui.GuiRestore;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
 import com.asdflj.ae2thing.util.BlockPos;
@@ -22,6 +23,7 @@ import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
 import appeng.container.AEBaseContainer;
 import appeng.container.ContainerOpenContext;
+import appeng.container.PrimaryGui;
 import appeng.container.implementations.ContainerCraftAmount;
 import appeng.helpers.InventoryAction;
 import appeng.util.item.AEItemStack;
@@ -100,6 +102,7 @@ public class CPacketInventoryAction implements IMessage {
                 if (message.action == InventoryAction.AUTO_CRAFT) {
                     final ContainerOpenContext context = baseContainer.getOpenContext();
                     if (context != null) {
+                        final PrimaryGui previousGui = GuiRestore.fromAEContainer(baseContainer);
                         final TileEntity te = context.getTile();
                         if (te != null || target instanceof WirelessTerminal) {
                             if (message.stack == null){
@@ -141,7 +144,8 @@ public class CPacketInventoryAction implements IMessage {
                             && sender.openContainer instanceof final ContainerCraftAmount cca) {
                             final IAEStack<?> aes = baseContainer.getTargetStack();
                             if (aes == null) return null;
-                            cca.setPrimaryGui(baseContainer.createPrimaryGui());
+                            cca.setPrimaryGui(
+                                previousGui != null ? previousGui : baseContainer.createPrimaryGui());
                             cca.setItemToCraft(aes);
                             cca.setInitialCraftAmount(Math.max(1, aes.getStackSize()));
                             cca.detectAndSendChanges();

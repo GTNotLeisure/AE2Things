@@ -8,8 +8,8 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import com.asdflj.ae2thing.client.gui.container.AE2ThingPrimaryGui;
 import com.asdflj.ae2thing.inventory.InventoryHandler;
+import com.asdflj.ae2thing.inventory.gui.GuiRestore;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 import com.asdflj.ae2thing.util.InvUtil;
@@ -17,6 +17,7 @@ import com.asdflj.ae2thing.util.InvUtil;
 import appeng.api.AEApi;
 import appeng.api.features.IWirelessTermHandler;
 import appeng.api.storage.data.IAEStack;
+import appeng.container.PrimaryGui;
 import appeng.container.implementations.ContainerCraftAmount;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -83,6 +84,8 @@ public class CPacketWirelessCraftAmount implements IMessage {
                 .getWirelessTerminalHandler(terminal);
             if (handler == null) return null;
 
+            final PrimaryGui previousGui = GuiRestore.capture(player);
+
             InventoryHandler.openItemGui(
                 player,
                 player.worldObj,
@@ -92,9 +95,11 @@ public class CPacketWirelessCraftAmount implements IMessage {
 
             if (player.openContainer instanceof final ContainerCraftAmount container) {
                 container.setItemToCraft(message.stack);
-                container.setInitialCraftAmount(1);
-                container.setPrimaryGui(AE2ThingPrimaryGui.createWireless(terminal));
+                container.setInitialCraftAmount(message.stack.getStackSize());
+                if (previousGui != null) container.setPrimaryGui(previousGui);
                 container.detectAndSendChanges();
+            } else if (previousGui != null) {
+                previousGui.open(player);
             }
 
             return null;

@@ -37,7 +37,7 @@ public class ContainerPatternModifier extends AEBaseContainer implements IPatter
 
     @Override
     public PrimaryGui createPrimaryGui() {
-        return AE2ThingPrimaryGui.createItem(
+        return AE2ThingPrimaryGui.item(
             GuiType.PATTERN_MODIFIER,
             new ItemStack(
                 it.getItemStack()

@@ -11,6 +11,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import com.asdflj.ae2thing.inventory.InventoryHandler;
+import com.asdflj.ae2thing.inventory.gui.GuiRestoreState;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
 import com.asdflj.ae2thing.util.BlockPos;
@@ -157,6 +158,7 @@ public class CPacketCraftRequest implements IMessage {
 
                         final TileEntity te = context.getTile();
                         if (te != null) {
+                            GuiRestoreState.markConfirming(player);
                             InventoryHandler.openGui(player, te.getWorldObj(), new BlockPos(te),
                                 Objects.requireNonNull(context.getSide()), GuiType.CRAFTING_CONFIRM);
                         } else {
@@ -170,6 +172,7 @@ public class CPacketCraftRequest implements IMessage {
                                 job.cancel(true);
                                 return null;
                             }
+                            GuiRestoreState.markConfirming(player);
                             InventoryHandler.openItemGui(
                                 player,
                                 player.getEntityWorld(),
@@ -187,6 +190,7 @@ public class CPacketCraftRequest implements IMessage {
                             containerConfirm.detectAndSendChanges();
                         } else {
                             job.cancel(true);
+                            primary.open(player);
                         }
                     } catch (final Throwable e) {
                         if (job != null) job.cancel(true);

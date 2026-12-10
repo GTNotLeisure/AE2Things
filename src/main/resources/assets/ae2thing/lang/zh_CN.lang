@@ -77,6 +77,7 @@ ae2thing.gui.infusion_interface=ME注魔接口
 ae2thing.gui.part_thaumatorium_interface=ME炼金接口
 ae2thing.gui.pattern_modifier=样板修改器
 ae2thing.gui.pattern_rename=自定义名称
+ae2thing.gui.player_backpack=%s的背包
 
 ae2thing.gui.button.replan=重新规划合成任务
 

@@ -205,14 +205,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
     @Override
     public PrimaryGui createPrimaryGui() {
         final WirelessTerminal terminal = (WirelessTerminal) this.getTarget();
-        return AE2ThingPrimaryGui.createItem(
-            GuiType.WIRELESS_DUAL_INTERFACE_TERMINAL,
-            new ItemStack(
-                terminal.getItemStack()
-                    .getItem()),
-            terminal.getX(),
-            this.getOpenContext()
-                .getSide());
+        return AE2ThingPrimaryGui.wireless(terminal.getItemStack());
     }
 
     private void lockSlot() {

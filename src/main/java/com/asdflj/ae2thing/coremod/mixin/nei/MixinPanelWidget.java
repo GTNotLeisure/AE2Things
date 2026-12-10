@@ -9,8 +9,10 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 
+import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -49,6 +51,7 @@ import codechicken.nei.Widget;
 import codechicken.nei.guihook.IContainerTooltipHandler;
 import it.unimi.dsi.fastutil.ints.IntObjectPair;
 
+@SuppressWarnings("UnusedMixin")
 @Mixin(PanelWidget.class)
 public abstract class MixinPanelWidget extends Widget implements IContainerTooltipHandler {
 
@@ -66,6 +69,7 @@ public abstract class MixinPanelWidget extends Widget implements IContainerToolt
             if (is == null) return;
             IAEStack<?> aes = Util.toAEStack(is);
             GuiScreen gui = Minecraft.getMinecraft().currentScreen;
+
             if (gui instanceof IGuiCraftAmount g) {
                 final long amount = Math.clamp(aes.getStackSize(), 1, Long.MAX_VALUE);
                 final IAEStack<?> current = g.getTarget();
@@ -75,67 +79,108 @@ public abstract class MixinPanelWidget extends Widget implements IContainerToolt
                     AE2Thing.proxy.netHandler.sendToServer(new CPacketCraftRequest(aes, amount));
                 }
                 g.setAmount(amount);
-                draggedStack = null;
-                cir.setReturnValue(true);
-            } else if (gui instanceof AEBaseGui g) {
+                this.ae2t$cancelHandledClick(cir);
+                return;
+            }
+
+            if (gui instanceof AEBaseGui g) {
                 IDisplayRepo repo = Util.getDisplayRepo(g);
-                if (repo == null) return;
-                if (NEIClientUtils.altKey()) {
-                    repo.setSearchString(is.getDisplayName());
-                    Util.setSearchFieldText(g, Platform.getItemDisplayName(is));
-                } else if (g.inventorySlots instanceof AEBaseContainer c) {
-                    MonitorableAction action = null;
-                    if (NEIClientUtils.shiftKey()) {
-                        action = MonitorableAction.PICKUP_OR_SET_DOWN;
-                    } else if (GuiScreen.isCtrlKeyDown()) {
-                        action = MonitorableAction.PICKUP_SINGLE;
-                    } else if (getConfigValue(ButtonConstants.NEI_CRAFT_ITEM) && repo instanceof ItemRepo itemRepo
-                        && canCraft(itemRepo, aes)) {
+                if (repo != null) {
+                    if (NEIClientUtils.altKey()) {
+                        repo.setSearchString(is.getDisplayName());
+                        Util.setSearchFieldText(g, Platform.getItemDisplayName(is));
+                        this.ae2t$cancelHandledClick(cir);
+                        return;
+                    }
+
+                    if (g.inventorySlots instanceof AEBaseContainer c) {
+                        if (NEIClientUtils.shiftKey()) {
+                            c.setTargetStack(aes);
+                            NetworkHandler.instance
+                                .sendToServer(new PacketMonitorableAction(MonitorableAction.PICKUP_OR_SET_DOWN, -1));
+                            this.ae2t$cancelHandledClick(cir);
+                            return;
+                        }
+
+                        if (GuiScreen.isCtrlKeyDown()) {
+                            c.setTargetStack(aes);
+                            NetworkHandler.instance
+                                .sendToServer(new PacketMonitorableAction(MonitorableAction.PICKUP_SINGLE, -1));
+                            this.ae2t$cancelHandledClick(cir);
+                            return;
+                        }
+
+                        if (getConfigValue(ButtonConstants.NEI_CRAFT_ITEM) && aes != null
+                            && repo instanceof ItemRepo itemRepo
+                            && this.ae2t$canCraft(itemRepo, aes)) {
                             if (aes.getStackSize() <= 0) {
                                 aes.setStackSize(1);
                             }
+
                             if (c.getTarget() instanceof IGuiItemObject o && o.getItemStack() != null
                                 && o.getItemStack()
                                     .getItem() != null) {
-                                openCraftAmount(
+                                this.ae2t$openCraftAmount(
                                     o.getItemStack()
                                         .getItem()
                                         .getClass(),
                                     c,
                                     aes);
-                            } else if (c.getTarget() instanceof IPart p) {
+                                this.ae2t$cancelHandledClick(cir);
+                                return;
+                            }
+
+                            if (c.getTarget() instanceof IPart p) {
                                 ItemStack part = p.getItemStack(PartItemStack.Network);
                                 if (part != null && part.getItem() != null) {
-                                    openCraftAmount(
+                                    this.ae2t$openCraftAmount(
                                         part.getItem()
                                             .getClass(),
                                         c,
                                         aes);
+                                    this.ae2t$cancelHandledClick(cir);
+                                    return;
                                 }
                             }
                         }
-                    if (action != null) {
-                        c.setTargetStack(aes);
-                        final PacketMonitorableAction p = new PacketMonitorableAction(action, -1);
-                        NetworkHandler.instance.sendToServer(p);
                     }
                 }
-                draggedStack = null;
-                cir.setReturnValue(true);
-            } else if (getConfigValue(ButtonConstants.NEI_CRAFT_ITEM) && aes != null) {
-                final EntityPlayer player = Minecraft.getMinecraft().thePlayer;
-                final IntObjectPair<?> terminal = InvUtil.findWirelessTerminal(player);
-                if (terminal == null) return;
 
-                if (aes.getStackSize() <= 0) aes.setStackSize(1);
-                AE2Thing.proxy.netHandler.sendToServer(new CPacketWirelessCraftAmount(terminal.leftInt(), aes));
-                draggedStack = null;
-                cir.setReturnValue(true);
+                ae2t$tryWirelessCraftAmount(aes, cir);
+                return;
             }
+
+            ae2t$tryWirelessCraftAmount(aes, cir);
         } catch (Exception ignored) {}
     }
 
-    private boolean canCraft(ItemRepo repo, IAEStack<?> aes) {
+    @Unique
+    private void ae2t$cancelHandledClick(CallbackInfoReturnable<Boolean> cir) {
+        this.draggedStack = null;
+        cir.setReturnValue(true);
+    }
+
+    @Unique
+    private void ae2t$tryWirelessCraftAmount(IAEStack<?> aes, CallbackInfoReturnable<Boolean> cir) {
+        if (aes == null || !getConfigValue(ButtonConstants.NEI_CRAFT_ITEM)) return;
+        if (!ae2t$openWirelessCraftAmount(aes)) return;
+
+        this.ae2t$cancelHandledClick(cir);
+    }
+
+    @Unique
+    private boolean ae2t$openWirelessCraftAmount(@NotNull IAEStack<?> aes) {
+        final EntityPlayer player = Minecraft.getMinecraft().thePlayer;
+        final IntObjectPair<?> terminal = InvUtil.findWirelessTerminal(player);
+        if (terminal == null) return false;
+
+        if (aes.getStackSize() <= 0) aes.setStackSize(1);
+        AE2Thing.proxy.netHandler.sendToServer(new CPacketWirelessCraftAmount(terminal.leftInt(), aes));
+        return true;
+    }
+
+    @Unique
+    private boolean ae2t$canCraft(ItemRepo repo, IAEStack<?> aes) {
         if (repo == null || aes == null) return false;
 
         final IItemList<IAEStack<?>> list = Ae2ReflectClient.getList(repo);
@@ -144,7 +189,8 @@ public abstract class MixinPanelWidget extends Widget implements IContainerToolt
         return found != null && found.isCraftable();
     }
 
-    private void openCraftAmount(Class<? extends Item> o, AEBaseContainer c, IAEStack<?> aes) {
+    @Unique
+    private void ae2t$openCraftAmount(Class<? extends Item> o, AEBaseContainer c, IAEStack<?> aes) {
         for (ITerminal terminal : AE2ThingAPI.instance()
             .terminal()
             .getTerminalSet()) {

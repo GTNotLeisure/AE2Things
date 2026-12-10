@@ -39,6 +39,8 @@ import com.asdflj.ae2thing.common.storage.backpack.OKBackpackHandler;
 import com.asdflj.ae2thing.common.storage.infinityCell.InfinityStorageCellSnapshot;
 import com.asdflj.ae2thing.common.tile.TileInfusionInterface;
 import com.asdflj.ae2thing.integration.Mods;
+import com.asdflj.ae2thing.integration.mui2.Mui2Compat;
+import com.asdflj.ae2thing.inventory.gui.GuiRestoreState;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.inventory.item.PatternModifierInventory;
 import com.asdflj.ae2thing.loader.BRLoader;
@@ -101,6 +103,9 @@ public class CommonProxy {
         FMLCommonHandler.instance()
             .bus()
             .register(new CraftingPinSessions());
+        FMLCommonHandler.instance()
+            .bus()
+            .register(new GuiRestoreState());
         ModAndClassUtil.init();
 
         EmptyContainerProviders.register(AEFluidStackType.FLUID_STACK_TYPE, _ -> new ItemStack(Items.bucket));
@@ -154,6 +159,10 @@ public class CommonProxy {
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.player instanceof EntityPlayerMP player) {
             CPacketCellContentsRequest.Handler.forget(player);
+            GuiRestoreState.abort(player);
+            if (Mods.MODULAR_UI2.isModLoaded()) {
+                Mui2Compat.clear(player);
+            }
         }
     }
 
@@ -356,6 +365,7 @@ public class CommonProxy {
     }
 
     public void serverStopping(FMLServerStoppingEvent event) {
+        GuiRestoreState.abortAll();
         CraftingPinSessions.clear();
         CraftingPinState.clearTickSnapshots();
         InfinityStorageCellSnapshot.flushAllForce();

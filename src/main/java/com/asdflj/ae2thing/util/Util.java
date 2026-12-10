@@ -9,7 +9,9 @@ import java.util.concurrent.Future;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.IIcon;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
@@ -155,6 +157,21 @@ public class Util {
             .molecularAssembler()
             .maybeStack(1);
         return molecular.isPresent() ? Platform.getItemDisplayName(molecular.get()) : "";
+    }
+
+    public static ItemStack head(String skullOwner, String displayName) {
+        final ItemStack head = head(skullOwner);
+        head.setStackDisplayName(displayName);
+        return head;
+    }
+
+    public static ItemStack head(String skullOwner) {
+        if (skullOwner == null) return null;
+        final ItemStack head = new ItemStack(Items.skull, 1, 3);
+        final NBTTagCompound tag = new NBTTagCompound();
+        tag.setString("SkullOwner", skullOwner);
+        head.setTagCompound(tag);
+        return head;
     }
 
     // endregion

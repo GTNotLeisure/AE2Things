@@ -34,6 +34,7 @@ import com.asdflj.ae2thing.network.SPacketItemGuiHint;
 import com.asdflj.ae2thing.network.SPacketMEFluidInvUpdate;
 import com.asdflj.ae2thing.network.SPacketMEItemInvUpdate;
 import com.asdflj.ae2thing.network.SPacketNBTDataUpdate;
+import com.asdflj.ae2thing.network.SPacketOpenPlayerInventory;
 import com.asdflj.ae2thing.network.SPacketStringUpdate;
 import com.asdflj.ae2thing.network.SPacketSwitchBack;
 import com.asdflj.ae2thing.network.SPacketTypeFilter;
@@ -57,7 +58,7 @@ public class ChannelLoader implements Runnable {
         SPacketInterfaceRecipeMapUpdate.class, CPacketInterfaceRecipeMapRequest.class, SPacketItemGuiHint.class,
         CPacketContainerInteraction.class, CPacketCellContentsRequest.class, SPacketCellContents.class,
         PacketSyncConfig.class, CPacketPlayerPinAction.class, CPacketWirelessPull.class,
-        CPacketWirelessCraftAmount.class };
+        CPacketWirelessCraftAmount.class, SPacketOpenPlayerInventory.class };
 
     @Override
     @SuppressWarnings({ "rawtypes", "unchecked" })

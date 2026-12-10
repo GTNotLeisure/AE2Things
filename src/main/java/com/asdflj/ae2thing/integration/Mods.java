@@ -33,6 +33,7 @@ public enum Mods implements IMod, ITargetMod {
     HBM_AE_ADDON("hbmaeaddon"),
     HODGEPODGE("hodgepodge"),
     IC2("IC2"),
+    MODULAR_UI2("modularui2"),
     NECHAR("nechar"),
     NECH("nech"),
     NOT_ENOUGH_ENERGISTICS("neenergistics"),
