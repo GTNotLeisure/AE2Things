@@ -27,7 +27,6 @@ import net.minecraft.tileentity.TileEntityDispenser;
 import net.minecraft.tileentity.TileEntityDropper;
 import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.tileentity.TileEntityHopper;
-import net.minecraft.util.StatCollector;
 
 import com.asdflj.ae2thing.client.gui.container.AE2ThingPrimaryGui;
 import com.asdflj.ae2thing.util.Util;
@@ -52,7 +51,7 @@ public final class VanillaGuiRestore {
 
             boolean canInteract;
             try {
-                canInteract = container.canInteractWith(mp);
+                canInteract = container instanceof ContainerMerchant || container.canInteractWith(mp);
             } catch (Exception e) {
                 canInteract = false;
             }
@@ -133,7 +132,7 @@ public final class VanillaGuiRestore {
             case ContainerWorkbench _ -> new ItemStack(Blocks.crafting_table);
             case ContainerEnchantment _ -> new ItemStack(Blocks.enchanting_table);
             case ContainerRepair _ -> new ItemStack(Blocks.anvil);
-            case ContainerMerchant _ -> Util.head("MHF_Villager", StatCollector.translateToLocal("entity.Villager.name"));
+            case ContainerMerchant _ -> Util.villagerHead();
             default -> null;
         };
     }

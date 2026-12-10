@@ -80,7 +80,7 @@ public abstract class WirelessTerminal
 
     @Override
     public int getInventorySlot() {
-        return PlayerInvType.typeOf(obj.getX()) == PlayerInvType.PLAYER_INV ? obj.getSlot() : -1;
+        return PlayerInvType.typeOf(obj.getX()) == PlayerInvType.PLAYER_INV ? obj.getSlot() : PlayerInvType.NO_SLOT;
     }
 
     public int getX() {

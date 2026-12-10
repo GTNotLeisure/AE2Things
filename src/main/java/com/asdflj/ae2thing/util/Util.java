@@ -12,7 +12,9 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.IIcon;
+import net.minecraft.util.StatCollector;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidContainerRegistry;
@@ -31,6 +33,7 @@ import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 import com.asdflj.ae2thing.network.SPacketItemGuiHint;
 import com.glodblock.github.client.gui.FCGuiTextField;
 import com.glodblock.github.common.item.ItemFluidDrop;
+import com.mojang.authlib.GameProfile;
 
 import appeng.api.AEApi;
 import appeng.api.networking.IGrid;
@@ -159,18 +162,27 @@ public class Util {
         return molecular.isPresent() ? Platform.getItemDisplayName(molecular.get()) : "";
     }
 
-    public static ItemStack head(String skullOwner, String displayName) {
-        final ItemStack head = head(skullOwner);
-        head.setStackDisplayName(displayName);
+    public static ItemStack head(GameProfile profile, String displayName) {
+        final ItemStack head = new ItemStack(Items.skull, 1, 3);
+        final NBTTagCompound root = new NBTTagCompound();
+        final NBTTagCompound owner = new NBTTagCompound();
+
+        NBTUtil.func_152460_a(owner, profile);
+        root.setTag("SkullOwner", owner);
+        head.setTagCompound(root);
+
+        if (displayName != null) {
+            head.setStackDisplayName(displayName);
+        }
+
         return head;
     }
 
-    public static ItemStack head(String skullOwner) {
-        if (skullOwner == null) return null;
+    public static ItemStack villagerHead() {
         final ItemStack head = new ItemStack(Items.skull, 1, 3);
-        final NBTTagCompound tag = new NBTTagCompound();
-        tag.setString("SkullOwner", skullOwner);
-        head.setTagCompound(tag);
+        head.setStackDisplayName(StatCollector.translateToLocal("entity.Villager.name"));
+        head.getTagCompound()
+            .setBoolean("ae2thing:villager_head", true);
         return head;
     }
 

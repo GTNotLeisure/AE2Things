@@ -70,12 +70,13 @@ public final class AE2ThingPrimaryGui extends PrimaryGui {
     }
 
     public static PrimaryGui inventory(EntityPlayerMP mp) {
-        final String name = mp.getCommandSenderName();
-        return custom(Util.head(name, GuiTexts.player_backpack.getLocal(name)), _ -> {
-            if (mp.openContainer != mp.inventoryContainer) mp.closeContainer();
-            mp.openContainer = mp.inventoryContainer;
-            AE2Thing.proxy.netHandler.sendTo(new SPacketOpenPlayerInventory(), mp);
-        });
+        return custom(
+            Util.head(mp.getGameProfile(), GuiTexts.player_backpack.getLocal(mp.getCommandSenderName())),
+            _ -> {
+                if (mp.openContainer != mp.inventoryContainer) mp.closeContainer();
+                mp.openContainer = mp.inventoryContainer;
+                AE2Thing.proxy.netHandler.sendTo(new SPacketOpenPlayerInventory(), mp);
+            });
     }
 
     @Override

@@ -9,6 +9,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import com.asdflj.ae2thing.client.gui.container.AE2ThingPrimaryGui;
@@ -54,9 +56,25 @@ public final class Mui2Compat {
         return switch(data) {
             case PosGuiData pos -> {
                 final World world = pos.getPlayer().worldObj;
-                final Block block = world.getBlock(pos.getX(), pos.getY(), pos.getZ());
+                final int x = pos.getX();
+                final int y = pos.getY();
+                final int z = pos.getZ();
+                final Block block = world.getBlock(x, y, z);
                 if (block != null && block != Blocks.air) {
-                    yield new ItemStack(block, 1, world.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ()));
+                    try {
+                        final ItemStack picked = block.getPickBlock(
+                            new MovingObjectPosition(x, y, z, 0, Vec3.createVectorHelper(x + 0.5, y + 0.5, z + 0.5)),
+                            world,
+                            x,
+                            y,
+                            z,
+                            pos.getPlayer());
+                        if (picked != null) {
+                            yield picked.copy();
+                        }
+                    } catch (Exception ignored) {}
+
+                    yield new ItemStack(block, 1, world.getBlockMetadata(x, y, z));
                 }
                 yield null;
             }

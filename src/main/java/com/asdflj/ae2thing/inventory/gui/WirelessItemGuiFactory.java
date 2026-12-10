@@ -47,8 +47,9 @@ public abstract class WirelessItemGuiFactory<T> implements IGuiFactory {
             .getWirelessTerminalHandler(item);
         if (handler == null) return null;
 
-        return this
-            .getInventory(new WirelessTerminalGuiObject(handler, item, player, world, PlayerInvType.slotOf(x), y, z));
+        final int inventorySlot = PlayerInvType.typeOf(x) == PlayerInvType.PLAYER_INV ? PlayerInvType.slotOf(x)
+            : PlayerInvType.NO_SLOT;
+        return this.getInventory(new WirelessTerminalGuiObject(handler, item, player, world, inventorySlot, y, z));
     }
 
     @Nullable

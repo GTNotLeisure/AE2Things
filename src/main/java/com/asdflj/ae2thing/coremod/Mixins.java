@@ -30,6 +30,7 @@ public enum Mixins implements IMixins {
             "ae.MixinAEBaseGui",
             "ae.MixinGuiCraftAmount",
             "ae.MixinGuiCraftConfirm",
+            "ae.MixinGuiTabButton",
             "ae.MixinGuiMEMonitorableContainerClick",
             "ae.MixinGuiMEMonitorableEntryTooltip",
             "ae.MixinItemRepo",
