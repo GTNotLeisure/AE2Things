@@ -4,6 +4,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.tileentity.TileEntity;
 
+import com.asdflj.ae2thing.coremod.mixin.thaumcraft.AccessorArcaneWorkbench;
 import com.asdflj.ae2thing.inventory.gui.ExternalGuiSupport;
 
 import thaumcraft.common.Thaumcraft;
@@ -39,6 +40,10 @@ public final class ThaumcraftGuiSupport {
     }
 
     private static TileEntity tile(Container container) {
+        if (container instanceof ContainerArcaneWorkbench arcaneWorkbench) {
+            return ((AccessorArcaneWorkbench) arcaneWorkbench).ae2t$getTile();
+        }
+
         if (container.inventorySlots.isEmpty()) return null;
         return container.getSlot(0).inventory instanceof TileEntity tile ? tile : null;
     }

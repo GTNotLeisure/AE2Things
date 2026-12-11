@@ -11,44 +11,44 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.asdflj.ae2thing.client.gui.PrimaryGuiHeadRenderer;
+import com.asdflj.ae2thing.api.CustomPrimaryGuiRenderer;
 
 import appeng.client.gui.widgets.GuiTabButton;
 
 @SuppressWarnings("UnusedMixin")
-@Mixin(value = GuiTabButton.class, remap = false)
+@Mixin(GuiTabButton.class)
 public class MixinGuiTabButton {
 
-    @Shadow
+    @Shadow(remap = false)
     private ItemStack myItem;
 
     @Unique
-    private ItemStack ae2t$hiddenHead;
+    private ItemStack ae2t$hiddenItem;
 
     @Inject(method = "drawButton", at = @At("HEAD"))
     private void ae2t$hideItem(Minecraft minecraft, int x, int y, CallbackInfo ci) {
         final GuiButton button = (GuiButton) (Object) this;
         if (!button.visible) return;
 
-        if (!PrimaryGuiHeadRenderer.isCustomHead(myItem)) return;
+        if (!CustomPrimaryGuiRenderer.hasRenderer(myItem)) return;
 
-        this.ae2t$hiddenHead = this.myItem;
+        this.ae2t$hiddenItem = this.myItem;
         this.myItem = null;
     }
 
     @Inject(method = "drawButton", at = @At("RETURN"))
     private void ae2t$drawHead(Minecraft minecraft, int x, int y, CallbackInfo ci) {
         final GuiButton button = (GuiButton) (Object) this;
-        final ItemStack stack = this.ae2t$hiddenHead;
+        final ItemStack stack = this.ae2t$hiddenItem;
 
         if (stack != null) {
             this.myItem = stack;
-            this.ae2t$hiddenHead = null;
+            this.ae2t$hiddenItem = null;
         }
 
         if (!button.visible) return;
 
-        PrimaryGuiHeadRenderer
+        CustomPrimaryGuiRenderer
             .draw(minecraft, stack != null ? stack : this.myItem, button.xPosition + 3, button.yPosition + 3);
     }
 }

@@ -19,6 +19,7 @@ dependencies {
     compileOnlyApi("com.github.GTNewHorizons:Minecraft-Backpack-Mod:2.6.18-GTNH:dev")
     compileOnlyApi("com.github.GTNewHorizons:ForestryMC:4.11.41:dev")
     compileOnlyApi("com.github.GTNewHorizons:EnderIO:2.10.51:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:EnderIO:2.10.51:dev")
     compileOnlyApi("com.github.GTNewHorizons:TinkersConstruct:1.14.124-GTNH:dev")
 
     // Transitive API supertypes referenced by classes we touch:

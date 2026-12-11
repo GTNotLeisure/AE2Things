@@ -1,7 +1,8 @@
 package com.asdflj.ae2thing.inventory.gui;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 import net.minecraft.block.Block;
@@ -15,9 +16,11 @@ import net.minecraft.util.Vec3;
 
 import com.asdflj.ae2thing.client.gui.container.AE2ThingPrimaryGui;
 import com.asdflj.ae2thing.integration.Mods;
-import com.asdflj.ae2thing.integration.enderio.EnderIOGuiSupport;
+import com.asdflj.ae2thing.integration.enderio.EIOGuiSupport;
 import com.asdflj.ae2thing.integration.forestry.ForestryGuiSupport;
 import com.asdflj.ae2thing.integration.thaumcraft.ThaumcraftGuiSupport;
+import com.asdflj.ae2thing.integration.thaumicenergistics.ThaumicEnergisticsGuiSupport;
+import com.asdflj.ae2thing.integration.tinkers.TinkersGuiSupport;
 
 import appeng.container.PrimaryGui;
 
@@ -28,18 +31,22 @@ public final class ExternalGuiSupport {
         PrimaryGui create(EntityPlayerMP player, Container container);
     }
 
-    private static final List<Entry> SUPPORTS = new CopyOnWriteArrayList<>();
+    private static final List<Entry> BUILDER = new ArrayList<>();
+    private static volatile List<Entry> supports = Collections.emptyList();
     private static volatile boolean registered;
 
     private ExternalGuiSupport() {}
 
     public static void register(Class<? extends Container> type, Support support) {
-        SUPPORTS.add(new Entry(type, support));
+        synchronized (BUILDER) {
+            if (registered) throw new IllegalStateException("External GUI support is already sealed");
+            BUILDER.add(new Entry(type, support));
+        }
     }
 
     public static PrimaryGui create(EntityPlayerMP player, Container container) {
         ensureRegistered();
-        for (Entry entry : SUPPORTS) {
+        for (Entry entry : supports) {
             if (!entry.type.isInstance(container)) continue;
             try {
                 final PrimaryGui gui = entry.support.create(player, container);
@@ -87,22 +94,17 @@ public final class ExternalGuiSupport {
 
         synchronized (ExternalGuiSupport.class) {
             if (registered) return;
-            registered = true;
 
-            if (Mods.ENDER_IO.isModLoaded()) EnderIOGuiSupport.register();
-            if (Mods.THAUMCRAFT.isModLoaded()) ThaumcraftGuiSupport.register();
+            if (Mods.ENDER_IO.isModLoaded()) EIOGuiSupport.register();
             if (Mods.FORESTRY.isModLoaded()) ForestryGuiSupport.register();
+            if (Mods.THAUMCRAFT.isModLoaded()) ThaumcraftGuiSupport.register();
+            if (Mods.THAUMIC_ENERGISTICS.isModLoaded()) ThaumicEnergisticsGuiSupport.register();
+            if (Mods.TINKERS_CONSTRUCT.isModLoaded()) TinkersGuiSupport.register();
+
+            supports = Collections.unmodifiableList(BUILDER);
+            registered = true;
         }
     }
 
-    private static final class Entry {
-
-        private final Class<? extends Container> type;
-        private final Support support;
-
-        private Entry(Class<? extends Container> type, Support support) {
-            this.type = type;
-            this.support = support;
-        }
-    }
+    private record Entry(Class<? extends Container> type, Support support) {}
 }

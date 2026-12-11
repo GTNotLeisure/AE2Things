@@ -46,10 +46,6 @@ public enum Mixins implements IMixins {
         .addRequiredMod(Mods.AE2_FLUID_CRAFT)
         .setPhase(Phase.LATE)),
 
-    THAUMCRAFT(new MixinBuilder().addCommonMixins("thaumcraft.MixinTileThaumatorium")
-        .addRequiredMod(Mods.THAUMCRAFT)
-        .setPhase(Phase.LATE)),
-
     ASPECT_RECIPE_INDEX(
         new MixinBuilder().addClientMixins("tc.nei.MixinLoadCraftingRecipes", "tc.nei.MixinTemplateRecipeHandler")
             .addRequiredMod(Mods.ASPECT_RECIPE_INDEX)
@@ -57,6 +53,18 @@ public enum Mixins implements IMixins {
 
     BLOCK_RENDERER(new MixinBuilder().addClientMixins("br.MixinBRUtil")
         .addRequiredMod(Mods.BLOCK_RENDERER)
+        .setPhase(Phase.LATE)),
+
+    ENDER_IO(new MixinBuilder().addClientMixins("enderio.AccessorGuiExternalConnection")
+        .addRequiredMod(Mods.ENDER_IO)
+        .setPhase(Phase.LATE)),
+
+    FORESTRY(new MixinBuilder().addCommonMixins("forestry.AccessorContainerTile")
+        .addRequiredMod(Mods.FORESTRY)
+        .setPhase(Phase.LATE)),
+
+    MUI2(new MixinBuilder().addCommonMixins("mui2.MixinGuiManager")
+        .addRequiredMod(Mods.MODULAR_UI2)
         .setPhase(Phase.LATE)),
 
     NEI(new MixinBuilder()
@@ -77,13 +85,32 @@ public enum Mixins implements IMixins {
         .addRequiredMod(Mods.NOT_ENOUGH_ENERGISTICS)
         .setPhase(Phase.LATE)),
 
+    THAUMCRAFT(
+        new MixinBuilder().addCommonMixins("thaumcraft.MixinTileThaumatorium", "thaumcraft.AccessorArcaneWorkbench")
+            .addRequiredMod(Mods.THAUMCRAFT)
+            .setPhase(Phase.LATE)),
+
+    THAUMIC_ENERGISTICS(new MixinBuilder()
+        .addCommonMixins(
+            "thE.AccessorContainerDistillationPatternEncoder",
+            "thE.AccessorContainerEssentiaVibrationChamber",
+            "thE.AccessorContainerKnowledgeInscriber")
+        .addRequiredMod(Mods.THAUMIC_ENERGISTICS)
+        .setPhase(Phase.LATE)),
+
+    TINKERS(new MixinBuilder()
+        .addCommonMixins(
+            "tinkers.AccessorFurnaceContainer",
+            "tinkers.AccessorPartCrafterChestContainer",
+            "tinkers.AccessorPartCrafterContainer")
+        .addRequiredMod(Mods.TINKERS_CONSTRUCT)
+        .setPhase(Phase.LATE)),
+
     WIRELESS_CRAFTING_TERMINAL(new MixinBuilder().addCommonMixins("wct.MixinRandomUtils")
         .addRequiredMod(Mods.WIRELESS_CRAFTING_TERMINAL)
         .setPhase(Phase.LATE)),
 
-    MUI2(new MixinBuilder().addCommonMixins("mui2.MixinGuiManager")
-        .addRequiredMod(Mods.MODULAR_UI2)
-        .setPhase(Phase.LATE));
+    ;
 
     private final MixinBuilder builder;
 

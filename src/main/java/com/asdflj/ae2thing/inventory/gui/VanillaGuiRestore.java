@@ -21,6 +21,7 @@ import net.minecraft.inventory.ContainerWorkbench;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.inventory.InventoryEnderChest;
+import net.minecraft.inventory.InventoryMerchant;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntityBrewingStand;
 import net.minecraft.tileentity.TileEntityDispenser;
@@ -107,7 +108,10 @@ public final class VanillaGuiRestore {
                 if (player instanceof EntityPlayerMP mp) mp.displayGUIAnvil(repair.field_82861_i, repair.field_82858_j, repair.field_82859_k);
             };
             case ContainerMerchant merchant -> player -> {
-                if (player instanceof EntityPlayerMP mp) mp.displayGUIMerchant(merchant.theMerchant, null);
+                if (player instanceof EntityPlayerMP mp && merchant.theMerchant != null) {
+                    merchant.theMerchant.setCustomer(mp);
+                    mp.displayGUIMerchant(merchant.theMerchant, null);
+                }
             };
             default -> null;
         };
@@ -142,6 +146,7 @@ public final class VanillaGuiRestore {
         private static final int WORKBENCH = 1;
         private static final int ENCHANTMENT = 2;
         private static final int REPAIR = 3;
+        private static final int MERCHANT = 4;
 
         private static SavedInputs capture(Container container) {
             if (container instanceof ContainerWorkbench workbench) {
@@ -171,6 +176,18 @@ public final class VanillaGuiRestore {
                 return new SavedInputs(REPAIR, items);
             }
 
+            if (container instanceof ContainerMerchant merchant) {
+                final InventoryMerchant inv = merchant.getMerchantInventory();
+                final ItemStack[] items = new ItemStack[2];
+
+                for (int i = 0; i < items.length; i++) {
+                    items[i] = copy(inv.getStackInSlot(i));
+                    inv.setInventorySlotContents(i, null);
+                }
+
+                return new SavedInputs(MERCHANT, items);
+            }
+
             return null;
         }
 
@@ -190,6 +207,14 @@ public final class VanillaGuiRestore {
             if (this.kind == REPAIR && container instanceof ContainerRepair repair) {
                 for (int i = 0; i < this.items.length; i++) {
                     repair.getSlot(i).inventory.setInventorySlotContents(i, this.items[i]);
+                }
+                return true;
+            }
+
+            if (this.kind == MERCHANT && container instanceof ContainerMerchant merchant) {
+                final InventoryMerchant inv = merchant.getMerchantInventory();
+                for (int i = 0; i < this.items.length; i++) {
+                    inv.setInventorySlotContents(i, this.items[i]);
                 }
                 return true;
             }
