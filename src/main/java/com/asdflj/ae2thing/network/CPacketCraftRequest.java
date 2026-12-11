@@ -13,6 +13,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import com.asdflj.ae2thing.inventory.InventoryHandler;
 import com.asdflj.ae2thing.inventory.gui.GuiRestoreState;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
+import com.asdflj.ae2thing.inventory.gui.WirelessItemGuiFactory.EquippedTerminal;
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
 import com.asdflj.ae2thing.util.BlockPos;
 
@@ -133,6 +134,9 @@ public class CPacketCraftRequest implements IMessage {
                     final PrimaryGui primary = c.getPrimaryGui();
                     if (primary == null) return null;
                     if (message.amount <= 0) return null;
+                    if (c.getTarget() instanceof EquippedTerminal terminal && !terminal.isStillEquipped(player)) {
+                        return null;
+                    }
                     if (!(c.getTarget() instanceof final IGridHost host)) return null;
                     final IGridNode node = host.getGridNode(ForgeDirection.UNKNOWN);
                     if (node == null) return null;
@@ -164,13 +168,14 @@ public class CPacketCraftRequest implements IMessage {
                         } else {
                             final Object target = c.getTarget();
                             final int slot;
-                            if (target instanceof WirelessTerminal wirelessTerminal) {
-                                slot = wirelessTerminal.getX();
-                            } else if (target instanceof IInventorySlotAware slotAware) {
-                                slot = slotAware.getInventorySlot();
-                            } else {
-                                job.cancel(true);
-                                return null;
+                            switch (target) {
+                                case WirelessTerminal wirelessTerminal -> slot = wirelessTerminal.getX();
+                                case EquippedTerminal terminal -> slot = terminal.getSlotRef();
+                                case IInventorySlotAware slotAware -> slot = slotAware.getInventorySlot();
+                                case null, default -> {
+                                    job.cancel(true);
+                                    return null;
+                                }
                             }
                             GuiRestoreState.markConfirming(player);
                             InventoryHandler.openItemGui(

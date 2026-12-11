@@ -10,6 +10,7 @@ public enum Mixins implements IMixins {
 
     AE(new MixinBuilder()
         .addCommonMixins(
+            "ae.MixinAEBaseContainer",
             "ae.MixinContainerCraftConfirm",
             "ae.MixinContainerMEMonitorable",
             "ae.MixinPinsHandler",

@@ -8,11 +8,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import appeng.container.ContainerSubGui;
 import appeng.container.PrimaryGui;
 
-@Mixin(ContainerSubGui.class)
+@SuppressWarnings("UnusedMixin")
+@Mixin(value = ContainerSubGui.class, remap = false)
 public abstract class MixinContainerSubGui {
 
-    @Inject(method = "setPrimaryGui", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "setPrimaryGui", at = @At("HEAD"), cancellable = true)
     private void ae2t$skipInvalidPrimaryGui(PrimaryGui primaryGui, CallbackInfo ci) {
-        if (primaryGui == null || primaryGui.getIcon() == null) ci.cancel();
+        // A close-only primary GUI has no icon, but is still required to complete the craft request.
+        if (primaryGui == null) ci.cancel();
     }
 }

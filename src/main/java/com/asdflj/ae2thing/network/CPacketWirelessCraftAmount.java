@@ -73,9 +73,16 @@ public class CPacketWirelessCraftAmount implements IMessage {
             final EntityPlayerMP player = ctx.getServerHandler().playerEntity;
             if (player == null || !player.isEntityAlive()) return null;
             if (message.stack == null || message.stack.getStackSize() <= 0) return null;
-            if (message.slot == PlayerInvType.NO_SLOT) return null;
 
-            final ItemStack terminal = InvUtil.readSlotRef(player, message.slot);
+            // Baubles and YOG inventories are not always available to the client that submitted the request.
+            int slot = message.slot;
+            if (slot == PlayerInvType.NO_SLOT) {
+                final var found = InvUtil.findWirelessTerminal(player);
+                if (found == null) return null;
+                slot = found.leftInt();
+            }
+
+            final ItemStack terminal = InvUtil.readSlotRef(player, slot);
             if (terminal == null || terminal.getItem() == null) return null;
 
             final IWirelessTermHandler handler = AEApi.instance()
@@ -89,7 +96,7 @@ public class CPacketWirelessCraftAmount implements IMessage {
             InventoryHandler.openItemGui(
                 player,
                 player.worldObj,
-                message.slot,
+                slot,
                 ForgeDirection.UNKNOWN,
                 GuiType.CRAFTING_AMOUNT_ITEM);
 

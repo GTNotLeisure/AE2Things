@@ -22,7 +22,11 @@ import com.asdflj.ae2thing.api.AE2ThingAPI;
 import com.asdflj.ae2thing.api.adapter.terminal.IGuiCraftAmount;
 import com.asdflj.ae2thing.api.adapter.terminal.ITerminal;
 import com.asdflj.ae2thing.client.event.UpdateAmountTextEvent;
+import com.asdflj.ae2thing.integration.Mods;
+import com.asdflj.ae2thing.integration.snl.YogIntegration;
+import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 import com.asdflj.ae2thing.nei.ButtonConstants;
+import com.asdflj.ae2thing.nei.WirelessQuickOrder;
 import com.asdflj.ae2thing.network.CPacketCraftRequest;
 import com.asdflj.ae2thing.network.CPacketInventoryAction;
 import com.asdflj.ae2thing.network.CPacketWirelessCraftAmount;
@@ -45,6 +49,7 @@ import appeng.core.sync.packets.PacketMonitorableAction;
 import appeng.helpers.InventoryAction;
 import appeng.helpers.MonitorableAction;
 import appeng.util.Platform;
+import codechicken.nei.ItemPanels;
 import codechicken.nei.NEIClientUtils;
 import codechicken.nei.PanelWidget;
 import codechicken.nei.Widget;
@@ -60,6 +65,9 @@ public abstract class MixinPanelWidget extends Widget implements IContainerToolt
 
     @Shadow(remap = false)
     public ItemStack draggedStack;
+
+    @Unique
+    private boolean ae2t$requestedWirelessLookup;
 
     @Inject(method = "handleClick", at = @At(value = "HEAD"), remap = false, cancellable = true)
     public void handleClick(int mousex, int mousey, int button, CallbackInfoReturnable<Boolean> cir) {
@@ -154,6 +162,14 @@ public abstract class MixinPanelWidget extends Widget implements IContainerToolt
         } catch (Exception ignored) {}
     }
 
+    @Inject(method = "handleClick", at = @At("RETURN"), remap = false)
+    private void ae2t$trackWirelessLookupDrag(int mousex, int mousey, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (button != 2 || !this.ae2t$requestedWirelessLookup) return;
+
+        this.ae2t$requestedWirelessLookup = false;
+        WirelessQuickOrder.trackFallbackDrag((PanelWidget<?>) (Object) this, this.draggedStack);
+    }
+
     @Unique
     private void ae2t$cancelHandledClick(CallbackInfoReturnable<Boolean> cir) {
         this.draggedStack = null;
@@ -171,12 +187,22 @@ public abstract class MixinPanelWidget extends Widget implements IContainerToolt
     @Unique
     private boolean ae2t$openWirelessCraftAmount(@NotNull IAEStack<?> aes) {
         final EntityPlayer player = Minecraft.getMinecraft().thePlayer;
+        if (player == null) return false;
+
         final IntObjectPair<?> terminal = InvUtil.findWirelessTerminal(player);
-        if (terminal == null) return false;
+        if (terminal == null) {
+            if (!Mods.BAUBLES.isModLoaded() && !YogIntegration.isAvailable()) return false;
+            if (NEIClientUtils.getHeldItem() != null || ItemPanels.itemPanel.draggedStack != null
+                || ItemPanels.bookmarkPanel.draggedStack != null) return false;
+        }
 
         if (aes.getStackSize() <= 0) aes.setStackSize(1);
-        AE2Thing.proxy.netHandler.sendToServer(new CPacketWirelessCraftAmount(terminal.leftInt(), aes));
-        return true;
+        final int slot = terminal != null && PlayerInvType.typeOf(terminal.leftInt()) == PlayerInvType.PLAYER_INV
+            ? terminal.leftInt() : PlayerInvType.NO_SLOT;
+        AE2Thing.proxy.netHandler.sendToServer(new CPacketWirelessCraftAmount(slot, aes));
+        // If the client could not see a terminal, leave the regular NEI click in place unless the server opens a GUI.
+        this.ae2t$requestedWirelessLookup = terminal == null;
+        return terminal != null;
     }
 
     @Unique

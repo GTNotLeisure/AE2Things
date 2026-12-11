@@ -47,9 +47,11 @@ public abstract class WirelessItemGuiFactory<T> implements IGuiFactory {
             .getWirelessTerminalHandler(item);
         if (handler == null) return null;
 
-        final int inventorySlot = PlayerInvType.typeOf(x) == PlayerInvType.PLAYER_INV ? PlayerInvType.slotOf(x)
-            : PlayerInvType.NO_SLOT;
-        return this.getInventory(new WirelessTerminalGuiObject(handler, item, player, world, inventorySlot, y, z));
+        if (PlayerInvType.typeOf(x) != PlayerInvType.PLAYER_INV) {
+            return this.getInventory(new EquippedTerminal(handler, item, player, world, x, y, z));
+        }
+        return this.getInventory(
+            new WirelessTerminalGuiObject(handler, item, player, world, PlayerInvType.slotOf(x), y, z));
     }
 
     @Nullable
@@ -87,4 +89,25 @@ public abstract class WirelessItemGuiFactory<T> implements IGuiFactory {
 
     @Nullable
     protected abstract Object createClientGui(EntityPlayer player, T inv);
+
+    public static final class EquippedTerminal extends WirelessTerminalGuiObject {
+
+        private final int slotRef;
+
+        private EquippedTerminal(IWirelessTermHandler handler, ItemStack item, EntityPlayer player, World world,
+            int slotRef, int y, int z) {
+            // Keep the encoded ref separate from AE2's vanilla inventory index.
+            super(handler, item, player, world, PlayerInvType.NO_SLOT, y, z);
+            this.slotRef = slotRef;
+        }
+
+        public int getSlotRef() {
+            return this.slotRef;
+        }
+
+        @SuppressWarnings("BooleanMethodIsAlwaysInverted")
+        public boolean isStillEquipped(EntityPlayer player) {
+            return InvUtil.readSlotRef(player, this.slotRef) == this.getItemStack();
+        }
+    }
 }

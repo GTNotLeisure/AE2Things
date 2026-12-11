@@ -11,6 +11,7 @@ import com.asdflj.ae2thing.client.textures.ItemTexture;
 import com.asdflj.ae2thing.integration.Mods;
 import com.asdflj.ae2thing.integration.enderio.EIOConduitTabRestore;
 import com.asdflj.ae2thing.integration.enderio.EIOHelper;
+import com.asdflj.ae2thing.nei.WirelessQuickOrder;
 import com.asdflj.ae2thing.util.NameConst;
 
 import appeng.api.util.AEColor;
@@ -58,6 +59,10 @@ public class ClientHelper {
         if (Mods.ENDER_IO.isModLoaded()) {
             CustomPrimaryGuiRenderer.register(EIOHelper.INSTANCE);
             MinecraftForge.EVENT_BUS.register(new EIOConduitTabRestore());
+        }
+
+        if (Mods.NOT_ENOUGH_ITEMS.isModLoaded()) {
+            MinecraftForge.EVENT_BUS.register(new WirelessQuickOrder());
         }
 
         CustomPrimaryGuiRenderer.seal();
