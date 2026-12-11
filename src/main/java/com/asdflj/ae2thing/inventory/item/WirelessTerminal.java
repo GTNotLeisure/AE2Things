@@ -3,8 +3,6 @@ package com.asdflj.ae2thing.inventory.item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import org.jetbrains.annotations.Nullable;
-
 import com.asdflj.ae2thing.api.WirelessObject;
 import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 
@@ -21,7 +19,6 @@ import appeng.api.storage.IMEMonitor;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
-import appeng.api.storage.data.IAEStack;
 import appeng.api.util.AECableType;
 import appeng.container.interfaces.IInventorySlotAware;
 import appeng.items.tools.powered.ToolWirelessTerminal;

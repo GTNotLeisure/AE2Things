@@ -22,7 +22,7 @@ public final class EnderIOGuiSupport {
             final TileEntity tile = holder.getTileEntity();
             if (tile == null) return null;
 
-            if (tile.getBlockType() instanceof AbstractMachineBlock<?> block) {
+            if (tile.getBlockType() instanceof AbstractMachineBlock<?>block) {
                 return ExternalGuiSupport.primary(
                     tile,
                     player,
