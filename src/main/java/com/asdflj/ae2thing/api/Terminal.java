@@ -124,7 +124,9 @@ public class Terminal {
     public boolean isPatternTerminal() {
         GuiScreen gui = Minecraft.getMinecraft().currentScreen;
         if (gui instanceof GuiRecipe<?>g) {
-            return patternTerminal.containsKey(g.getFirstScreen().inventorySlots.getClass());
+            final var firstGui = g.getFirstScreen();
+            if (firstGui == null) return false;
+            return patternTerminal.containsKey(firstGui.inventorySlots.getClass());
         }
         return false;
     }
