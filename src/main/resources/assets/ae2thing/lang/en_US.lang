@@ -220,12 +220,12 @@ nei.options.ae2thing.dual_interface_terminal.encode_auto_upload.desc_scroll=§7A
 nei.options.ae2thing.dual_interface_terminal.encode_auto_upload.desc_sum=§7If only one interface can run it, the pattern is placed automatically.
 
 nei.options.ae2thing.dual_interface_terminal.enhanced_search=Enhanced recipe search (@recipe pool then filters)
-nei.options.ae2thing.dual_interface_terminal.enhanced_search.desc=If the default recipe filling fails to locate the interface, try enabling enhanced search (@recipe pool then filters; a page title, a recipe category name or an id can be used; plain numbers match whole values, prefix a filter with - to exclude; c:0...24 selects a circuit, c:* ignores the circuit, and no c: filter means circuit 0; a custom interface name may end with 0,4,7 to declare supported circuits).
+nei.options.ae2thing.dual_interface_terminal.enhanced_search.desc=If the default recipe filling fails to locate the interface, try enhanced search (@recipe pool then filters; a page title, a recipe category name or an id can be used; plain numbers match whole values, prefix a filter with - to exclude; c:0...24 selects a circuit, c:* ignores the circuit, and no c: filter matches circuit 0 or an unknown circuit). A custom interface name can end with a single circuit number or contain a comma-separated circuit list followed by a label.
 nei.options.ae2thing.dual_interface_terminal.enhanced_search.false=No
 nei.options.ae2thing.dual_interface_terminal.enhanced_search.true=Yes
 
 nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug=Enhanced recipe search debug
-nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug.desc=§7Adds the resolved recipe pool id of the current query to the search field tooltip after enabling the enhanced recipe search debug.§7Also dumps the resolution result, the catalyst entries of that pool and the display stack plus verdict of every interface to the client log.
+nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug.desc=§7Shows the resolved recipe pool ID in the search tooltip. With Enable debug log also enabled in the mod configuration, the client log records the effective query, catalysts, each interface's match, and whether it is shown after all filters.
 nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug.false=No
 nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug.true=Yes
 

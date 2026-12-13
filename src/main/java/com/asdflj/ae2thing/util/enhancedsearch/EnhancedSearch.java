@@ -1,6 +1,7 @@
 package com.asdflj.ae2thing.util.enhancedsearch;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import net.minecraft.item.ItemStack;
 
@@ -15,6 +16,10 @@ import it.unimi.dsi.fastutil.objects.ObjectLists;
 
 @SideOnly(Side.CLIENT)
 public final class EnhancedSearch {
+
+    private static final Pattern QUERY_WHITESPACE = Pattern.compile("\\s+");
+    private static final Pattern JOINED_GT_CIRCUIT = Pattern
+        .compile("^(@(?:gt|gregtech)\\.recipe\\.[a-z0-9_.-]+?)(c:[^\\s]*)(?=\\s|$)", Pattern.CASE_INSENSITIVE);
 
     private static Query cached;
     private static String cachedText;
@@ -118,9 +123,16 @@ public final class EnhancedSearch {
         return tooltip.toString();
     }
 
-    private static Query parseQuery(String query, boolean enabled) {
+    private static Query parseQuery(String text, boolean enabled) {
         if (!enabled) return Query.inactive();
-        if (!query.startsWith("@") || query.startsWith("@@")) return Query.inactive();
+        final String stripped = text.strip();
+        if (!looksLikeQuery(stripped)) return Query.inactive();
+
+        // Split the circuit before alias resolution, whose prefix fallback would otherwise swallow it.
+        final String spaced = QUERY_WHITESPACE.matcher(stripped)
+            .replaceAll(" ");
+        final String query = JOINED_GT_CIRCUIT.matcher(spaced)
+            .replaceFirst("$1 $2");
 
         int headEnd = query.indexOf(' ', 1);
         if (headEnd < 0) headEnd = query.length();

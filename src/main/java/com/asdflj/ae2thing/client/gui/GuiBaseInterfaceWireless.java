@@ -1392,6 +1392,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
 
     protected void onInterfacePatternsUpdated() {}
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     boolean passesNonSearchFilters(InterfaceWirelessEntry entry) {
         if (!entry.online || entry.p2pOutput || (!entry.terminalVisible && !showHidden)) return false;
         if (AEConfig.instance.showOnlyInterfacesWithFreeSlotsInInterfaceTerminal && entry.numItems >= entry.numSlots) {
@@ -1400,6 +1401,10 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         if (onlyBrokenRecipes && !entry.hasBrokenSlot()) return false;
         if (onlySubstitute && !entry.hasUseSubstitute()) return false;
         return true;
+    }
+
+    final boolean passesEntryDisplayFilters(InterfaceWirelessEntry entry) {
+        return this.passesNonSearchFilters(entry) && (!this.onlyMolecularAssemblers || entry.isCraftingPatternProvider);
     }
 
     protected String sectionFilterText(String query) {
@@ -1578,9 +1583,10 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                     visibleSections.add(section);
                 }
             }
-            GuiBaseInterfaceWireless.this.onSearchFilterApplied();
             this.allSectionsDirty = false;
-            isDirty = false;
+            this.isDirty = false;
+            // The callback can inspect the completed layout without triggering another rebuild.
+            GuiBaseInterfaceWireless.this.onSearchFilterApplied();
         }
 
         Iterable<InterfaceWirelessEntry> allEntries() {
@@ -1751,10 +1757,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
 
             for (InterfaceWirelessEntry entry : entries) {
                 if (this.icon == null) this.icon = entry.selfRep;
-                if (!GuiBaseInterfaceWireless.this.passesNonSearchFilters(entry)) continue;
-                if (onlyMolecularAssemblers && !entry.isCraftingPatternProvider) {
-                    continue;
-                }
+                if (!GuiBaseInterfaceWireless.this.passesEntryDisplayFilters(entry)) continue;
                 final boolean enhancedMatch = GuiBaseInterfaceWireless.this.entryMatchesEnhancedSearch(entry);
                 entry.enhancedSearchMatch = enhancedMatch;
                 if (!enhancedMatch) {

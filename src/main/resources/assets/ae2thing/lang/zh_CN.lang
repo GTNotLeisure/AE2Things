@@ -220,12 +220,12 @@ nei.options.ae2thing.dual_interface_terminal.encode_auto_upload.desc_scroll=§7�
 nei.options.ae2thing.dual_interface_terminal.encode_auto_upload.desc_sum=§7若只有唯一接口能处理该配方，样板会自动放入该接口。
 
 nei.options.ae2thing.dual_interface_terminal.enhanced_search=增强配方搜索（@配方池 后接过滤词）
-nei.options.ae2thing.dual_interface_terminal.enhanced_search.desc=若默认的配方填充找不到指定接口可以尝试开启增强配方搜索（@配方池 后接过滤词，可填页标题、配方分类名或 id；纯数字按完整数值匹配，词前加 - 表示排除；c:0 到 c:24 指定电路，c:* 表示不限电路，不写 c: 时按电路 0 处理；自定义接口名末尾可写 0,4,7 声明支持多个电路）
+nei.options.ae2thing.dual_interface_terminal.enhanced_search.desc=若默认的配方填充找不到指定接口，可以尝试增强配方搜索（@配方池 后接过滤词，可填页标题、配方分类名或 id；纯数字按完整数值匹配，词前加 - 表示排除；c:0 到 c:24 指定电路，c:* 表示不限电路，不写 c: 时匹配电路 0 或未识别到电路的接口）。自定义接口名末尾可写单个电路号，也可以写逗号分隔的电路列表，列表后可加标签。
 nei.options.ae2thing.dual_interface_terminal.enhanced_search.false=否
 nei.options.ae2thing.dual_interface_terminal.enhanced_search.true=是
 
 nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug=增强搜索 debug
-nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug.desc=§7开启增强搜索 debug 后，搜索框的提示会额外显示这次查询最终解析到的配方池 id。客户端日志里同时会打印：解析结果、该配方池的催化剂条目、每个接口的显示物品与匹配结论。
+nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug.desc=§7搜索框提示会显示解析到的配方池 ID。同时开启模组配置中的 Enable debug log 后，客户端日志会记录实际查询、催化剂、各接口的匹配结果，以及经过所有筛选后是否显示。
 nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug.false=否
 nei.options.ae2thing.dual_interface_terminal.enhanced_search_debug.true=是
 

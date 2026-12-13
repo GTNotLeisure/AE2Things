@@ -98,11 +98,11 @@ Circuits use the `c:` prefix and are only recognized by an enhanced query starti
 @gt.recipe.centrifuge c:*
 ```
 
-With no `c:` filter the circuit is treated as 0; `c:*` ignores the circuit; valid circuits are 0..24.
+Without a `c:` filter, interfaces with circuit 0 or an unknown circuit match. `c:*` ignores the circuit; valid circuits are 0..24. Full GT recipe pool IDs also accept a joined circuit filter, for example `@gt.recipe.multimixerc:0`.
 
-A custom-named interface may declare supported circuits at the end of its name, for example `Large Chemical Reactor 0,4,7`. Recipes with circuit 0, 4 or 7 then match that interface; circuits reported by the adjacent machine are merged with the declared list.
+A custom-named interface may declare a single circuit at the end of its name, for example `Industrial Mixer 0`. A comma-separated circuit list may be followed by a label, as in `Industrial Mixer 2,7,10 Arcane Bath`. Circuits reported by the adjacent machine are merged with the declaration. An explicit declaration does not inherit circuit 0 just because no circuit was reported.
 
-The search only works while the NEI option is enabled. The debug option prints the resolved pool and per-interface results to the client log.
+The search only works while the NEI option is enabled. To log diagnostics, enable both Enhanced recipe search debug in NEI and `Enable debug log` in the mod configuration. The log distinguishes query matches from the results that remain visible after the other filters.
 
 <RecipeFor id="ae2thing:wireless_dual_interface_terminal" fallbackText="Requires AE2FC wireless terminals." />
 

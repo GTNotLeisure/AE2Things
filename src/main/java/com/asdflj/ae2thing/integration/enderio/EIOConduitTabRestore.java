@@ -53,23 +53,30 @@ public final class EIOConduitTabRestore {
         private static Selection capture(GuiExternalConnection gui) {
             if (!(gui instanceof AccessorGuiExternalConnection accessor)) return null;
 
-            final TileEntity tile = gui.getContainer().getTileEntity();
+            final TileEntity tile = gui.getContainer()
+                .getTileEntity();
             final int index = accessor.ae2t$getActiveTab();
             final List<ITabPanel> tabs = accessor.ae2t$getTabs();
             if (tile == null || tile.getWorldObj() == null || index < 0 || index >= tabs.size()) return null;
 
-            return new Selection(new BlockPos(tile), gui.getDir(), tabs.get(index).getClass());
+            return new Selection(
+                new BlockPos(tile),
+                gui.getDir(),
+                tabs.get(index)
+                    .getClass());
         }
 
         private void restore(GuiExternalConnection gui) {
             if (gui.getDir() != side || !(gui instanceof AccessorGuiExternalConnection accessor)) return;
 
-            final TileEntity tile = gui.getContainer().getTileEntity();
+            final TileEntity tile = gui.getContainer()
+                .getTileEntity();
             if (tile == null || !pos.equals(new BlockPos(tile))) return;
 
             final List<ITabPanel> tabs = accessor.ae2t$getTabs();
             for (int i = 0; i < tabs.size(); i++) {
-                if (tabs.get(i).getClass() == panelType) {
+                if (tabs.get(i)
+                    .getClass() == panelType) {
                     // GuiOpenEvent precedes initGui(), so Ender IO initializes the restored panel itself.
                     accessor.ae2t$setActiveTab(i);
                     return;

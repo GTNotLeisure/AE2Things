@@ -23,7 +23,8 @@ public final class WirelessQuickOrder {
     public void onGuiOpen(GuiOpenEvent event) {
         final FallbackDrag drag = pending;
         pending = null;
-        if (drag != null && event.gui instanceof GuiCraftAmount && drag.source() == Minecraft.getMinecraft().currentScreen
+        if (drag != null && event.gui instanceof GuiCraftAmount
+            && drag.source() == Minecraft.getMinecraft().currentScreen
             && drag.panel().draggedStack == drag.stack()) {
             drag.panel().draggedStack = null;
         }

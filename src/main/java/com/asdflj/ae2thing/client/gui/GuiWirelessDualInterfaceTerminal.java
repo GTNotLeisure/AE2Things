@@ -20,8 +20,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.Level;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
@@ -53,6 +52,7 @@ import com.asdflj.ae2thing.network.CPacketInterfaceRecipeMapRequest;
 import com.asdflj.ae2thing.network.CPacketSwitchGuis;
 import com.asdflj.ae2thing.network.CPacketTerminalBtns;
 import com.asdflj.ae2thing.proxy.ClientProxy;
+import com.asdflj.ae2thing.util.AE2TLog;
 import com.asdflj.ae2thing.util.Util;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
@@ -90,6 +90,8 @@ import codechicken.nei.PositionedStack;
 import codechicken.nei.item.ItemFluidDisplay;
 import codechicken.nei.recipe.IRecipeHandler;
 import codechicken.nei.recipe.RecipeCatalysts;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.Reference2BooleanMap;
@@ -98,7 +100,6 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     IGuiMonitorTerminal, IConfigManagerHost, IGuiSelection, IDropToFillTextField, ITypeFilterGui, IFlowRateGui {
 
     private static final int PATTERN_DRAG_REGION_HEIGHT = 93;
-    private static final Logger LOG = LogManager.getLogger(AE2Thing.MODID);
 
     private int patternVirtualSlots() {
         if (this.container.inputsSync == null) return 32;
@@ -135,7 +136,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     private String interfaceSearchStats = "";
     private String interfaceSearchFeedbackKey;
     private String interfaceSearchFeedbackTooltip;
-    private String interfaceSearchDumpedQuery;
+    private SearchDiagnosticsKey lastSearchDiagnostics;
     private final List<DualTerminalComponentTree.Component> itemSlotComponents = new ObjectArrayList<>();
     private final List<GuiButton> panelButtonsScratch = new ObjectArrayList<>();
     private VirtualMESlot renderedVirtualSlotUnderMouse;
@@ -1583,10 +1584,13 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     private EnhancedSearch.Query enhancedQuery() {
         final boolean enabled = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH);
-        final String query = enabled && recipeSearchApplied
-            && !recipeSuggestion.requiredItems()
-                .isEmpty() ? recipeSuggestion.query() : getSearchQueryText();
-        return EnhancedSearch.parse(query, enabled);
+        return EnhancedSearch.parse(this.effectiveEnhancedQueryText(enabled), enabled);
+    }
+
+    private String effectiveEnhancedQueryText(boolean enabled) {
+        return enabled && this.recipeSearchApplied
+            && !this.recipeSuggestion.requiredItems()
+                .isEmpty() ? this.recipeSuggestion.query() : this.getSearchQueryText();
     }
 
     @Override
@@ -1601,14 +1605,18 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         final EnhancedSearch.Query enhanced = this.enhancedQuery();
         if (!enhanced.isActive()) {
             this.interfaceSearchStats = "";
+            this.lastSearchDiagnostics = null;
             return;
         }
         int visible = 0;
+        for (InterfaceWirelessSection section : this.masterList.getVisibleSections()) {
+            visible += section.visibleEntries.size();
+        }
         int modeMismatched = 0;
         for (InterfaceWirelessEntry entry : this.masterList.allEntries()) {
-            if (entry.enhancedSearchMatch) {
-                visible++;
-            } else if (entry.activeRecipeMapId != null && this.entryMatchesEnhancedSearchIgnoringMode(entry)) {
+            if (!entry.enhancedSearchMatch && entry.activeRecipeMapId != null
+                && this.passesEntryDisplayFilters(entry)
+                && this.entryMatchesEnhancedSearchIgnoringMode(entry)) {
                 modeMismatched++;
             }
         }
@@ -1617,31 +1625,73 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     }
 
     private void dumpSearchDiagnostics(EnhancedSearch.Query enhanced) {
-        if (!getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH_DEBUG)) {
+        if (!AE2TLog.isLogEnabled() || !getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH_DEBUG)) {
+            this.lastSearchDiagnostics = null;
             return;
         }
 
-        final String query = this.getSearchQueryText();
-        if (query.equals(this.interfaceSearchDumpedQuery)) return;
-        this.interfaceSearchDumpedQuery = query;
+        final LongSet shown = new LongOpenHashSet();
+        for (InterfaceWirelessSection section : this.masterList.getVisibleSections()) {
+            for (InterfaceWirelessEntry entry : section.visibleEntries) {
+                shown.add(entry.id);
+            }
+        }
+        final String rawQuery = this.getSearchQueryText();
+        final String effectiveQuery = this.effectiveEnhancedQueryText(true);
+        final SearchDiagnosticsKey key = new SearchDiagnosticsKey(
+            rawQuery,
+            effectiveQuery,
+            this.recipeSearchApplied,
+            shown);
+        if (key.equals(this.lastSearchDiagnostics)) return;
+        this.lastSearchDiagnostics = key;
+
         try {
-            LOG.info("[ae2thing] query '{}' resolved to {}", query, EnhancedSearch.describe(enhanced));
+            AE2TLog.info(
+                "[ae2thing] query '%s' effective='%s' resolved=%s circuitFilter=0x%x tokens=%s hints=%s recipeApplied=%b",
+                rawQuery,
+                effectiveQuery,
+                EnhancedSearch.describe(enhanced),
+                enhanced.circuitFilter(),
+                enhanced.tokens(),
+                enhanced.nameHints(),
+                this.recipeSearchApplied);
             for (String id : enhanced.poolIds()) {
                 final List<PositionedStack> pool = RecipeCatalysts.getRecipeCatalysts(id);
-                LOG.info("[ae2thing] pool '{}' -> {} catalyst entry(ies): {}", id, pool.size(), describePool(pool));
+                AE2TLog.info("[ae2thing] pool '%s' -> %d catalyst entry(ies): %s", id, pool.size(), describePool(pool));
             }
             for (InterfaceWirelessEntry entry : this.masterList.allEntries()) {
-                LOG.info(
-                    "[ae2thing] entry '{}' rep={} map={} -> {}",
+                final boolean queryOk = enhanced.matches(
+                    entry.dispRep,
+                    entry.activeRecipeMapId,
                     entry.dispName,
+                    entry.searchSuffix,
+                    entry.circuitMask);
+                final boolean recipeItemsOk = !this.recipeSearchApplied
+                    || entry.matchesRecipeItems(this.recipeSuggestion, true);
+                AE2TLog.info(
+                    "[ae2thing] entry '%s' id=%d rep=%s map=%s pool=%s raw='%s' suffix=%s adjacent=%s circuitMask=0x%x"
+                        + " displayOk=%b queryOk=%b recipeItemsOk=%b shown=%b",
+                    entry.dispName,
+                    entry.id,
                     describeStack(entry.dispRep),
                     entry.activeRecipeMapId,
-                    InterfacePoolResolver.classify(entry.dispRep, entry.activeRecipeMapId, enhanced.poolIds()));
+                    InterfacePoolResolver.classify(entry.dispRep, entry.activeRecipeMapId, enhanced.poolIds()),
+                    entry.rawName,
+                    entry.rawSuffix,
+                    entry.adjacentSuffix,
+                    entry.circuitMask,
+                    this.passesEntryDisplayFilters(entry),
+                    queryOk,
+                    recipeItemsOk,
+                    shown.contains(entry.id));
             }
         } catch (Throwable t) {
-            LOG.warn("[ae2thing] search diagnostics failed", t);
+            AE2TLog.log(Level.WARN, t, "[ae2thing] search diagnostics failed");
         }
     }
+
+    private record SearchDiagnosticsKey(String rawQuery, String effectiveQuery, boolean recipeApplied, LongSet shown) {}
 
     private static String describePool(List<PositionedStack> pool) {
         final StringBuilder result = new StringBuilder();

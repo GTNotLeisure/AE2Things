@@ -90,6 +90,9 @@ public final class AE2ThingConfig {
     @Sync(false)
     public static boolean scrollPlayerPins = false;
 
+    @Name("Enable debug log")
+    public static boolean enableDebugLog = false;
+
     private AE2ThingConfig() {}
 
     private static File resolveConfigFile() {

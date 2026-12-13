@@ -198,7 +198,8 @@ public abstract class MixinPanelWidget extends Widget implements IContainerToolt
 
         if (aes.getStackSize() <= 0) aes.setStackSize(1);
         final int slot = terminal != null && PlayerInvType.typeOf(terminal.leftInt()) == PlayerInvType.PLAYER_INV
-            ? terminal.leftInt() : PlayerInvType.NO_SLOT;
+            ? terminal.leftInt()
+            : PlayerInvType.NO_SLOT;
         AE2Thing.proxy.netHandler.sendToServer(new CPacketWirelessCraftAmount(slot, aes));
         // If the client could not see a terminal, leave the regular NEI click in place unless the server opens a GUI.
         this.ae2t$requestedWirelessLookup = terminal == null;

@@ -50,8 +50,8 @@ public abstract class WirelessItemGuiFactory<T> implements IGuiFactory {
         if (PlayerInvType.typeOf(x) != PlayerInvType.PLAYER_INV) {
             return this.getInventory(new EquippedTerminal(handler, item, player, world, x, y, z));
         }
-        return this.getInventory(
-            new WirelessTerminalGuiObject(handler, item, player, world, PlayerInvType.slotOf(x), y, z));
+        return this
+            .getInventory(new WirelessTerminalGuiObject(handler, item, player, world, PlayerInvType.slotOf(x), y, z));
     }
 
     @Nullable

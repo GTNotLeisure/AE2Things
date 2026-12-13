@@ -15,7 +15,9 @@ import gregtech.crossmod.ae2.ChatComponentGhostCircuitSuffix;
 @SideOnly(Side.CLIENT)
 public final class InterfaceCircuitSuffix {
 
-    private static final Pattern NAME_CIRCUITS = Pattern.compile("(?:^|\\s)(\\d+(?:\\s*,\\s*\\d+)+)\\s*$");
+    private static final Pattern NAME_CIRCUIT_LIST = Pattern
+        .compile("(?<!\\S)([0-9]+(?:\\s*[,，]\\s*[0-9]+)+)(?=\\s|$)");
+    private static final Pattern NAME_SINGLE_CIRCUIT = Pattern.compile("(?<!\\S)([0-9]+)\\s*$");
 
     private InterfaceCircuitSuffix() {}
 
@@ -32,26 +34,31 @@ public final class InterfaceCircuitSuffix {
     }
 
     public static int mask(String serializedSuffix, String name) {
-        return CircuitMask.merge(parse(serializedSuffix), parseNameCircuits(name));
+        final int named = parseNameCircuits(name);
+        // An empty suffix supplies the default zero only when there is no explicit declaration.
+        if (named != 0 && (serializedSuffix == null || serializedSuffix.isBlank())) return named;
+        return CircuitMask.merge(parse(serializedSuffix), named);
     }
 
     public static int parseNameCircuits(String name) {
-        if (name == null || name.isEmpty()) return 0;
+        if (name == null || name.isBlank()) return 0;
 
-        final Matcher matcher = NAME_CIRCUITS.matcher(name);
-        if (!matcher.find()) return 0;
+        Matcher matcher = NAME_CIRCUIT_LIST.matcher(name);
+        if (!matcher.find()) {
+            matcher = NAME_SINGLE_CIRCUIT.matcher(name);
+            if (!matcher.find()) return 0;
+        }
 
         int mask = 0;
         for (String value : matcher.group(1)
-            .split("\\s*,\\s*")) {
-            final int circuit;
+            .split("\\s*[,，]\\s*")) {
             try {
-                circuit = Integer.parseInt(value);
+                final int bit = CircuitMask.of(Integer.parseInt(value));
+                if (bit == 0) return 0;
+                mask |= bit;
             } catch (NumberFormatException e) {
                 return 0;
             }
-            if (circuit < 0 || circuit > CircuitMask.MAX_CIRCUIT) return 0;
-            mask |= CircuitMask.of(circuit);
         }
         return mask;
     }
