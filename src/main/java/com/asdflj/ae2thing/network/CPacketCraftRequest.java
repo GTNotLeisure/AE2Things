@@ -126,6 +126,21 @@ public class CPacketCraftRequest implements IMessage {
             switch (message.mode) {
                 case TARGET -> {
                     if (message.target == null) return null;
+
+                    final IGrid grid;
+                    try {
+                        grid = c.getGrid();
+                    } catch (RuntimeException ignored) {
+                        return null;
+                    }
+
+                    final ICraftingGrid craftingGrid = grid == null ? null : grid.getCache(ICraftingGrid.class);
+                    if (craftingGrid == null
+                        || (craftingGrid.getCraftingFor(message.target, null, -1, player.worldObj).isEmpty()
+                        && !craftingGrid.canEmitFor(message.target))) {
+                        return null;
+                    }
+
                     c.setItemToCraft(message.target);
                     c.setInitialCraftAmount(Math.max(message.amount, 1));
                     c.detectAndSendChanges();

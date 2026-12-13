@@ -71,6 +71,7 @@ public enum Mixins implements IMixins {
     NEI(new MixinBuilder()
         .addClientMixins(
             "ae.MixinNEICellViewHandler",
+            "nei.MixinAbstractSubpanel",
             "nei.MixinAutoCraftingManager",
             "nei.MixinBookmarkContainerInfo",
             "nei.MixinGuiContainerManager",
