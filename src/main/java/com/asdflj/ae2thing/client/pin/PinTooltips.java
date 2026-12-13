@@ -41,7 +41,7 @@ public final class PinTooltips {
         if (!AE2ThingConfig.modernInteraction) return false;
         if (pin != null && !pin.isCraftingSlot() && slot.getAEStack() == null && hand.effective() != null) {
             lines.clear();
-            ModernContainerInteraction.addInteractionTooltip(lines, hand.effective(), ButtonTooltips.pin_action, false);
+            ModernContainerInteraction.addPinTooltip(lines, hand.effective(), ButtonTooltips.pin_action);
             return true;
         }
         if (hand.ghost() != null) {

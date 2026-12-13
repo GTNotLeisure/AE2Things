@@ -13,7 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.asdflj.ae2thing.client.gui.container.ContainerMonitor;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
 import com.asdflj.ae2thing.pin.ICraftingPinState;
+import com.asdflj.ae2thing.util.Util;
 
+import appeng.container.AEBaseContainer;
 import appeng.container.implementations.ContainerMEMonitorable;
 import appeng.core.sync.AppEngPacket;
 import appeng.core.sync.network.INetworkInfo;
@@ -31,6 +33,10 @@ public abstract class MixinPacketMonitorableAction {
     @Inject(method = "serverPacketData", at = @At("HEAD"), cancellable = true, remap = false)
     private void handleAE2ThingContainer(INetworkInfo manager, AppEngPacket packet, EntityPlayer player,
         CallbackInfo ci) {
+        if (player.openContainer instanceof AEBaseContainer container) {
+            container.setTargetStack(Util.toPatternStack(container.getTargetStack()));
+        }
+
         if (player.openContainer instanceof ContainerMonitor container) {
             container.doMonitorableAction(this.action, (EntityPlayerMP) player);
             ci.cancel();

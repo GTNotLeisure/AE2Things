@@ -111,6 +111,7 @@ ae2thing.gui.pin.toggle=§6CTRL + LMB§8 - §7Toggle item pin§r
 ae2thing.gui.terminal.left_click=Left-Click
 ae2thing.gui.terminal.right_click=Right-Click
 ae2thing.gui.terminal.store_action=%s: Store %s
+ae2thing.gui.terminal.mark_action=%s: Mark %s
 
 ae2thing.gui.terminal_menu.max_page=Max page: %s
 ae2thing.gui.terminal_menu.page=Current page: %s

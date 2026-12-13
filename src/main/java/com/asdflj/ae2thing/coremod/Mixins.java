@@ -35,7 +35,8 @@ public enum Mixins implements IMixins {
             "ae.MixinGuiMEMonitorableContainerClick",
             "ae.MixinGuiMEMonitorableEntryTooltip",
             "ae.MixinItemRepo",
-            "ae.MixinVirtualMEMonitorableSlot")
+            "ae.MixinVirtualMEMonitorableSlot",
+            "ae.MixinVirtualMEPhantomSlot")
         .addRequiredMod(Mods.AE2)
         .setPhase(Phase.LATE)),
 

@@ -3,7 +3,6 @@ package com.asdflj.ae2thing.client.pin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 
-import com.asdflj.ae2thing.pin.PinIdentity;
 import com.asdflj.ae2thing.util.Util;
 
 import appeng.api.storage.data.IAEStack;
@@ -34,9 +33,9 @@ public record PinHand(ItemStack real, ItemStack ghost) {
         if (hand == null) return null;
         if (button == 0) {
             IAEStack<?> key = Util.toPatternStack(hand);
-            return key != null ? key : PinIdentity.fromInventoryItem(hand.copy());
+            return key != null ? key : Util.fromInventoryItem(hand.copy());
         }
         if (button != 1) return null;
-        return PinIdentity.fromContainerItem(hand);
+        return Util.fromContainerItem(hand);
     }
 }

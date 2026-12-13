@@ -305,6 +305,41 @@ public class Util {
         return null;
     }
 
+    public static IAEStack<?> fromInventoryItem(ItemStack stack) {
+        if (stack == null || stack.stackSize <= 0) return null;
+        if (stack.getItem() instanceof ItemMEStackPacket) return ItemMEStackPacket.toAEStack(stack);
+        return AEItemStack.create(stack);
+    }
+
+    public static boolean isContainerItem(@Nullable ItemStack stack) {
+        return findContainerType(stack) != null;
+    }
+
+    public static IAEStack<?> fromContainerItem(ItemStack stack) {
+        final IAEStackType<?> type = findContainerType(stack);
+        if (type == null) {
+            return null;
+        }
+
+        final IAEStack<?> content = type.getStackFromContainerItem(stack);
+        return content != null && content.getStackSize() > 0 ? content : null;
+    }
+
+    @Nullable
+    private static IAEStackType<?> findContainerType(@Nullable ItemStack stack) {
+        if (stack == null) {
+            return null;
+        }
+
+        for (IAEStackType<?> type : getTypes()) {
+            if (type.isContainerItemForType(stack)) {
+                return type;
+            }
+        }
+
+        return null;
+    }
+
     // endregion
 
     public static void setSearchFieldText(AEBaseGui gui, String text) {

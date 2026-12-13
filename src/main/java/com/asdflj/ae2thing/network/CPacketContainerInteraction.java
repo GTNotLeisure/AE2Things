@@ -9,6 +9,7 @@ import net.minecraft.inventory.Container;
 
 import com.asdflj.ae2thing.common.AE2ThingConfig;
 import com.asdflj.ae2thing.inventory.IModernContainerPickup;
+import com.asdflj.ae2thing.util.Util;
 
 import appeng.api.storage.data.IAEStack;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -66,7 +67,11 @@ public class CPacketContainerInteraction implements IMessage {
             if (player == null || message.target == null) return null;
             final Container container = player.openContainer;
             if (container instanceof IModernContainerPickup pickup) {
-                pickup.fillFromNetwork(message.target, message.moveToPlayer);
+                final IAEStack<?> target = Util.toPatternStack(message.target);
+                if (target == null) {
+                    return null;
+                }
+                pickup.fillFromNetwork(target, message.moveToPlayer);
             }
             return null;
         }

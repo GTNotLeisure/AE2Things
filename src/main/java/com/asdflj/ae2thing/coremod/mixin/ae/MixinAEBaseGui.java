@@ -2,6 +2,8 @@ package com.asdflj.ae2thing.coremod.mixin.ae;
 
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -31,6 +33,7 @@ import com.asdflj.ae2thing.network.CPacketPlayerPinAction;
 
 import appeng.client.gui.AEBaseGui;
 import appeng.client.gui.implementations.GuiMEMonitorable;
+import appeng.client.gui.slots.VirtualMEPhantomSlot;
 import appeng.client.gui.slots.VirtualMESlot;
 import appeng.client.gui.widgets.GuiScrollbar;
 import appeng.container.slot.SlotPlayerHotBar;
@@ -48,10 +51,18 @@ public abstract class MixinAEBaseGui extends GuiContainer {
     @Shadow(remap = false)
     protected abstract GuiScrollbar getScrollBar();
 
+    @Shadow(remap = false)
+    @Nullable
+    public abstract VirtualMESlot getVirtualMESlotUnderMouse();
+
     @Inject(method = "handleItemTooltip", at = @At("HEAD"), cancellable = true, remap = false)
     private void ae2t$hideEntryTooltip(ItemStack stack, int mouseX, int mouseY, List<String> currentToolTip,
         CallbackInfoReturnable<List<String>> cir) {
-        if (!ModernContainerInteraction.hidesEntryTooltip()) return;
+        final VirtualMESlot hoveredSlot = this.getVirtualMESlotUnderMouse();
+        if (!ModernContainerInteraction.shouldReplaceEntryTooltip(hoveredSlot)) {
+            return;
+        }
+
         currentToolTip.clear();
         cir.setReturnValue(currentToolTip);
     }
@@ -98,6 +109,31 @@ public abstract class MixinAEBaseGui extends GuiContainer {
             }
 
         }
+    }
+
+    @Redirect(
+        method = "handlePhantomSlotInteraction",
+        at = @At(
+            value = "INVOKE",
+            target = "Lappeng/client/gui/slots/VirtualMEPhantomSlot;handleMouseClicked(Lnet/minecraft/item/ItemStack;ZI)V"),
+        remap = false)
+    private void ae2t$modernPhantomInteraction(VirtualMEPhantomSlot instance, ItemStack itemStack,
+        boolean isExtraAction, int mouseButton) {
+        final boolean modern = ModernContainerInteraction
+            .shouldUseModernPhantomAction(instance, itemStack, mouseButton);
+        instance.handleMouseClicked(itemStack, isExtraAction || modern, mouseButton);
+    }
+
+    @Redirect(
+        method = "handleMouseClick",
+        at = @At(
+            value = "INVOKE",
+            target = "Lappeng/client/gui/slots/VirtualMEPhantomSlot;handleMouseClicked(Lnet/minecraft/item/ItemStack;ZI)V"),
+        remap = false)
+    private void ae2t$modernPhantomShiftClick(VirtualMEPhantomSlot slot, ItemStack itemStack, boolean isExtraAction,
+        int mouseButton) {
+        final boolean modern = ModernContainerInteraction.shouldUseModernPhantomAction(slot, itemStack, mouseButton);
+        slot.handleMouseClicked(itemStack, isExtraAction || modern, mouseButton);
     }
 
     @Inject(method = "onGuiClosed", at = @At(value = "HEAD"))

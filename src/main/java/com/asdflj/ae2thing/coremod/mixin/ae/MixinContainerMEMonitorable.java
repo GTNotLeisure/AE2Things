@@ -29,6 +29,7 @@ import com.asdflj.ae2thing.pin.ICraftingPinActions;
 import com.asdflj.ae2thing.pin.ICraftingPinState;
 import com.asdflj.ae2thing.pin.IPlayerPinActions;
 import com.asdflj.ae2thing.pin.PinIdentity;
+import com.asdflj.ae2thing.util.Util;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
 import appeng.api.networking.IGrid;
@@ -162,7 +163,7 @@ public abstract class MixinContainerMEMonitorable extends AEBaseContainer
     @Override
     public IAEStack<?> ae2t$inventoryPinKey(EntityPlayerMP player, int index) {
         AppEngSlot slot = ae2t$playerSlot(player, index);
-        return slot == null ? null : PinIdentity.fromInventoryItem(slot.getStack());
+        return slot == null ? null : Util.fromInventoryItem(slot.getStack());
     }
 
     @Override
@@ -171,7 +172,7 @@ public abstract class MixinContainerMEMonitorable extends AEBaseContainer
         if (slot == null || !slot.getHasStack()) return;
         ItemStack before = slot.getStack()
             .copy();
-        IAEStack<?> key = PinIdentity.fromInventoryItem(before);
+        IAEStack<?> key = Util.fromInventoryItem(before);
         if (key == null || key.getStackSize() <= 0) return;
         ItemStack remaining = this.shiftStoreItem(before.copy());
         slot.putStack(remaining);

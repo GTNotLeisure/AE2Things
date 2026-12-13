@@ -21,6 +21,7 @@ public enum ButtonTooltips implements Localization {
     toggle("pin"),
 
     store_action("terminal"),
+    mark_action("terminal"),
     left_click("terminal"),
     right_click("terminal"),
 
