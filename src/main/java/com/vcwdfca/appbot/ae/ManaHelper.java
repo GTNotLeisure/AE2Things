@@ -69,9 +69,9 @@ public final class ManaHelper {
         if (mode == Actionable.SIMULATE) {
             return requested;
         }
-        receiver.recieveMana(-amount);
+        receiver.recieveMana(-requested);
         notifyClients(receiver);
-        return Math.max(requested, before - receiver.getCurrentMana());
+        return Math.clamp(before - receiver.getCurrentMana(), 0, requested);
     }
 
     private static void notifyClients(IManaReceiver receiver) {
