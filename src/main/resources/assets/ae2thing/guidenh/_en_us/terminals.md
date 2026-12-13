@@ -11,7 +11,7 @@ categories:
   - ae2things
 author: vcwdfca
 date: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-13
 ---
 
 # Terminals
@@ -85,6 +85,13 @@ Auto upload is exclusive to this terminal. Enable it under **NEI Options → AE2
 - If several interfaces match, the first match is highlighted. <kbd>Alt</kbd> + click the encode button uploads to it; <kbd>Alt</kbd> + scroll over the button cycles the target.
 - The terminal reports no blank pattern, an occupied slot or a duplicate pattern in chat instead of failing silently.
 
+### Pattern check
+
+The Dual Interface Terminal has a **Pattern check** sidebar button:
+
+- It shows only interfaces containing a processing pattern with multiple outputs, or multiple patterns that share the same primary output.
+- Problematic pattern slots are outlined. Click the button again to show every interface.
+
 ### Enhanced search
 
 If the default target selection picks the wrong interface, enable **Enhanced recipe search**. Start the query with `@`, then the recipe pool name, page title, category or id, followed by filters. Plain numbers match whole values; prefix a term with `-` to exclude it.
@@ -101,6 +108,8 @@ Circuits use the `c:` prefix and are only recognized by an enhanced query starti
 Without a `c:` filter, interfaces with circuit 0 or an unknown circuit match. `c:*` ignores the circuit; valid circuits are 0..24. Full GT recipe pool IDs also accept a joined circuit filter, for example `@gt.recipe.multimixerc:0`.
 
 A custom-named interface may declare a single circuit at the end of its name, for example `Industrial Mixer 0`. A comma-separated circuit list may be followed by a label, as in `Industrial Mixer 2,7,10 Arcane Bath`. Circuits reported by the adjacent machine are merged with the declaration. An explicit declaration does not inherit circuit 0 just because no circuit was reported.
+
+When the matching NEI append option is enabled, GT recipes with non-consumed items (NC) add those items to the search suggestion. If an interface reports an NC list, the search checks it as well, including NBT for NBT-sensitive recipes.
 
 The search only works while the NEI option is enabled. To log diagnostics, enable both Enhanced recipe search debug in NEI and `Enable debug log` in the mod configuration. The log distinguishes query matches from the results that remain visible after the other filters.
 
@@ -119,7 +128,7 @@ These features enhance ordinary AE2 terminals; they do not replace them.
 | Enhanced pins | Pin items or crafting jobs. <kbd>Alt</kbd> + click switches modes; <kbd>Ctrl</kbd> + click changes rows. |
 | Player pin layout | Fixed or scrolling (`scrollPlayerPins`). |
 | Crafting pin order | Auto, FIFO or LRU. |
-| Quick order | Middle-click NEI items to order from AE. |
+| Quick order | Middle-click NEI items, bookmarks, history rows or subpanels to order through a wireless terminal. |
 | NEI auto crafting | Use NEI auto crafting in AE terminals. |
 | History and status | Show recent history, inventory and crafting state. |
 | Pinned crafting bar | Track jobs; optionally remove finished ones. |
@@ -127,6 +136,16 @@ These features enhance ordinary AE2 terminals; they do not replace them.
 | Pattern item rename | <kbd>Ctrl</kbd> + middle-click edits an item name inside a pattern. |
 
 With modern interaction enabled, <kbd>Ctrl</kbd> + left-click toggles an item pin, <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + left-click stores and pins, and <kbd>Shift</kbd> + right-click unpins.
+
+### Quick order and return
+
+Quick order requires a linked wireless terminal in the inventory, a Baubles slot or a Yog slot. A craftable item opens the amount screen; while already on that screen, middle-clicking another item changes the target.
+
+When ordering from an external GUI such as Ender IO, Forestry, Thaumcraft, Thaumic Energistics, Tinkers' Construct or ModularUI2, the amount or confirmation screen records the previous GUI and offers a way back to it.
+
+### NEI bookmark pull
+
+Press <kbd>V</kbd> on an NEI bookmark while an AE terminal GUI is open. The wireless terminal pulls the bookmarked items from ME storage into the player inventory, not only from the item panel.
 
 ## Modern container interaction
 
