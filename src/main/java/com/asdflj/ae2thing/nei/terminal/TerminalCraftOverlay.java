@@ -2,7 +2,6 @@ package com.asdflj.ae2thing.nei.terminal;
 
 import java.util.List;
 
-import com.asdflj.ae2thing.util.AE2TLog;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -14,6 +13,7 @@ import net.minecraft.item.ItemStack;
 import com.asdflj.ae2thing.nei.ButtonConstants;
 import com.asdflj.ae2thing.nei.NEI_TH_Config;
 import com.asdflj.ae2thing.nei.OverlayStacks;
+import com.asdflj.ae2thing.util.AE2TLog;
 import com.asdflj.ae2thing.util.Util;
 
 import appeng.api.storage.data.IAEStack;
