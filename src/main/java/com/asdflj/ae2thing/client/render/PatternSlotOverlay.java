@@ -25,6 +25,8 @@ public final class PatternSlotOverlay {
 
         IAEStack<?> networkStack = list.findPrecise(lookup);
         if (networkStack == null || !networkStack.isCraftable()) return;
-        networkStack.drawOverlayInGui(Minecraft.getMinecraft(), x, y, false, false, true, true);
+        IAEStack<?> iconStack = networkStack.copy();
+        iconStack.setStackSize(1);
+        iconStack.drawOverlayInGui(Minecraft.getMinecraft(), x, y, false, false, true, true);
     }
 }
