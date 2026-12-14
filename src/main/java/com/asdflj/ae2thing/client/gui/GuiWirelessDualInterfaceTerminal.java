@@ -497,6 +497,10 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         if (this.pointerPanel == null) this.pointerPanel = this.findInputPanelAt(x, y);
         if (this.pointerPanel != null) {
             this.pointerPanel.mouseClickMove(x, y, c, d);
+            Slot hovered = this.getSlot(x, y);
+            if (hovered instanceof AppEngSlot appEngSlot && appEngSlot.isPlayerSide()) {
+                super.mouseClickMove(x, y, c, d);
+            }
         } else {
             for (IAEBasePanel panel : this.componentTree.getPanels()) {
                 if (panel.isActive()) {
@@ -530,6 +534,10 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     @Override
     protected void handleMouseClick(Slot slot, int slotIdx, int ctrlDown, int mouseButton) {
         if (slot != null) slotIdx = slot.slotNumber;
+        if (slot instanceof AppEngSlot appEngSlot && appEngSlot.isPlayerSide()) {
+            super.handleMouseClick(slot, slotIdx, ctrlDown, mouseButton);
+            return;
+        }
         IAEBasePanel inputPanel = this.pointerPanel != null ? this.pointerPanel
             : this.findInputPanelAt(this.lastMouseX, this.lastMouseY);
         if (inputPanel != null) {
@@ -537,10 +545,6 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             if (inputPanel instanceof PatternPanel && this.isPatternSlot(slot)) {
                 super.handleMouseClick(slot, slotIdx, ctrlDown, mouseButton);
             }
-            return;
-        }
-        if (slot instanceof AppEngSlot appEngSlot && appEngSlot.isPlayerSide()) {
-            super.handleMouseClick(slot, slotIdx, ctrlDown, mouseButton);
             return;
         }
         List<IAEBasePanel> panels = this.componentTree.getPanels();
@@ -1164,7 +1168,8 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     public VirtualMESlot getVirtualMESlotUnderMouse() {
-        return this.renderedVirtualSlotUnderMouse;
+        DualPatternSlot patternSlot = this.findPatternPanelSlotAt(this.lastMouseX, this.lastMouseY);
+        return patternSlot != null ? patternSlot : this.findItemPanelSlotAt(this.lastMouseX, this.lastMouseY);
     }
 
     @Override
