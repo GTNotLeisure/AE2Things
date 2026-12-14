@@ -18,7 +18,6 @@ import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
 import appeng.api.util.IConfigManager;
-import appeng.api.util.IInterfaceViewable;
 import appeng.container.interfaces.IInventorySlotAware;
 import appeng.tile.inventory.IAEStackInventory;
 import appeng.tile.inventory.IIAEStackInventory;
@@ -29,7 +28,6 @@ public class PatternModifierInventory
 
     private final int slot;
     private final ItemStack item;
-    private final EntityPlayer player;
     protected final ItemBiggerAppEngInventory pattern;
     protected final ItemBiggerAppEngInventory replace;
     protected final AEStackItemInventory replaceSource;
@@ -38,21 +36,20 @@ public class PatternModifierInventory
     public PatternModifierInventory(ItemStack item, int slot, EntityPlayer player) {
         this.slot = slot;
         this.item = item;
-        this.player = player;
-        this.pattern = new ItemBiggerAppEngInventory(this.item, Constants.PATTERN, 9 * 4, this.player, slot, null, 1);
-        this.replace = new ItemBiggerAppEngInventory(this.item, Constants.REPLACE, 2, this.player, slot);
+        this.pattern = new ItemBiggerAppEngInventory(this.item, Constants.PATTERN, 9 * 4, player, slot, null, 1);
+        this.replace = new ItemBiggerAppEngInventory(this.item, Constants.REPLACE, 2, player, slot);
         this.replaceSource = new AEStackItemInventory(
             this.item,
             Constants.REPLACE + "Source",
             1,
-            this.player,
+            player,
             slot,
             StorageName.CRAFTING_INPUT);
         this.replaceTarget = new AEStackItemInventory(
             this.item,
             Constants.REPLACE + "Target",
             1,
-            this.player,
+            player,
             slot,
             StorageName.CRAFTING_OUTPUT);
         this.migrateReplace();
@@ -145,24 +142,22 @@ public class PatternModifierInventory
         return false;
     }
 
-    public boolean extractToHost(IInterfaceViewable host) {
-        if (host == null) return false;
-        IInventory inv = host.getPatterns();
+    public boolean extractToHost(IInventory inv, int slots, boolean validateSlots) {
         if (inv == null) return false;
-        final int slots = Math.min(Math.min(host.numSlots(), inv.getSizeInventory()), this.pattern.getSizeInventory());
+        slots = Math.min(slots, this.pattern.getSizeInventory());
         if (PatternModifierModeObject.getMode(this.item) == PatternModifierModeObject.Mode.SWAP) {
-            return this.swapWithHost(inv, slots);
+            return this.swapWithHost(inv, slots, validateSlots);
         }
-        return this.insertToHost(inv, slots);
+        return this.insertToHost(inv, slots, validateSlots);
     }
 
-    private boolean insertToHost(IInventory inv, int slots) {
+    private boolean insertToHost(IInventory inv, int slots, boolean validateSlots) {
         boolean changed = false;
         for (int i = 0; i < slots; i++) {
             if (inv.getStackInSlot(i) != null) continue;
             for (int j = 0; j < this.pattern.getSizeInventory(); j++) {
                 ItemStack stack = this.pattern.getStackInSlot(j);
-                if (stack != null) {
+                if (stack != null && (!validateSlots || inv.isItemValidForSlot(i, stack))) {
                     inv.setInventorySlotContents(i, stack);
                     this.pattern.setInventorySlotContents(j, null);
                     changed = true;
@@ -173,13 +168,14 @@ public class PatternModifierInventory
         return changed;
     }
 
-    private boolean swapWithHost(IInventory inv, int slots) {
+    private boolean swapWithHost(IInventory inv, int slots, boolean validateSlots) {
         boolean changed = false;
         for (int i = 0; i < slots; i++) {
             final ItemStack mine = this.pattern.getStackInSlot(i);
             final ItemStack theirs = inv.getStackInSlot(i);
             if (mine == null && theirs == null) continue;
             if (mine != null && theirs != null && Platform.isSameItemPrecise(mine, theirs)) continue;
+            if (mine != null && validateSlots && !inv.isItemValidForSlot(i, mine)) continue;
             inv.setInventorySlotContents(i, mine);
             this.pattern.setInventorySlotContents(i, theirs);
             changed = true;

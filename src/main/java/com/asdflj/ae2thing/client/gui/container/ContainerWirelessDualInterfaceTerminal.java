@@ -730,7 +730,9 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
             this.player.inventory.getItemStack(),
             -1,
             player);
-        patternModifierInventory.extractToHost(host);
+        IInventory patterns = host.getPatterns();
+        int slots = patterns == null ? 0 : Math.min(host.numSlots(), patterns.getSizeInventory());
+        patternModifierInventory.extractToHost(patterns, slots, false);
     }
 
     private void injectPatternToPatternModifier(IInterfaceViewable host, int slot, boolean shift) {

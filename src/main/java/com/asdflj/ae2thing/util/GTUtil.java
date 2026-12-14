@@ -8,6 +8,7 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -40,6 +41,7 @@ import gregtech.api.recipe.RecipeCategory;
 import gregtech.api.recipe.RecipeMap;
 import gregtech.api.util.GTUtility;
 import gregtech.common.blocks.ItemMachines;
+import gregtech.common.tileentities.machines.MTEHatchPatternProvider;
 import gregtech.nei.GTNEIDefaultHandler;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -82,6 +84,14 @@ public class GTUtil {
     public static IInterfaceViewable getIInterfaceViewable(TileEntity tile) {
         if (tile instanceof BaseMetaTileEntity bmte && bmte.getMetaTileEntity() instanceof IInterfaceViewable iv) {
             return iv;
+        }
+        return null;
+    }
+
+    public static IInventory getCraftingPatternProviderInventory(TileEntity tile) {
+        if (tile instanceof BaseMetaTileEntity bmte
+            && bmte.getMetaTileEntity() instanceof MTEHatchPatternProvider provider) {
+            return provider;
         }
         return null;
     }

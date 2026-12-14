@@ -7,6 +7,7 @@ import java.util.List;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.tileentity.TileEntity;
@@ -96,6 +97,7 @@ public class ItemPatternModifier extends BaseItem implements IItemInventory {
         TileEntity te = world.getTileEntity(x, y, z);
         PatternModifierInventory patternModifierInventory = new PatternModifierInventory(itemstack, player);
         IInterfaceViewable host = null;
+        IInventory craftingPatternProvider = null;
         if (te instanceof IInterfaceViewable h) {
             host = h;
         } else if (te instanceof TileCableBus bus) {
@@ -105,9 +107,26 @@ public class ItemPatternModifier extends BaseItem implements IItemInventory {
                 host = (IInterfaceViewable) part;
             }
         } else if (Mods.isLegacyGt5Loaded() || Mods.isGt5UnofficialLoaded()) {
-            host = GTUtil.getIInterfaceViewable(te);
+            craftingPatternProvider = GTUtil.getCraftingPatternProviderInventory(te);
+            if (craftingPatternProvider == null) {
+                host = GTUtil.getIInterfaceViewable(te);
+            }
         }
-        if (patternModifierInventory.extractToHost(host) && player instanceof EntityPlayerMP serverPlayer) {
+
+        IInventory target = craftingPatternProvider;
+        int targetSlots = 0;
+        if (target != null) {
+            targetSlots = target.getSizeInventory();
+        } else if (host != null) {
+            target = host.getPatterns();
+            if (target != null) {
+                targetSlots = Math.min(host.numSlots(), target.getSizeInventory());
+            }
+        }
+
+        final boolean transferred = patternModifierInventory
+            .extractToHost(target, targetSlots, craftingPatternProvider != null);
+        if (transferred && player instanceof EntityPlayerMP serverPlayer) {
             serverPlayer.playerNetServerHandler
                 .sendPacket(new S29PacketSoundEffect("random.orb", player.posX, player.posY, player.posZ, 0.5F, 1.0F));
         }
