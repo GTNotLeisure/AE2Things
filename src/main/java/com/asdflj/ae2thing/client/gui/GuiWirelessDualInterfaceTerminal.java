@@ -46,6 +46,7 @@ import com.asdflj.ae2thing.client.gui.widget.PatternPanel;
 import com.asdflj.ae2thing.client.gui.widget.THGuiTextField;
 import com.asdflj.ae2thing.client.localization.ButtonTooltips;
 import com.asdflj.ae2thing.client.me.AdvItemRepo;
+import com.asdflj.ae2thing.client.render.PatternSlotOverlay;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.nei.ButtonConstants;
 import com.asdflj.ae2thing.network.CPacketInterfaceRecipeMapRequest;
@@ -969,6 +970,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         if (slot.drawStackAndOverlay(this.mc, localMouseX, localMouseY) && patternHovered) {
             this.renderedVirtualSlotUnderMouse = slot;
         }
+        PatternSlotOverlay.drawCraftable(this, slot.getX(), slot.getY(), slot.getAEStack());
     }
 
     private void drawPatternSlots(int mouseX, int mouseY) {
@@ -990,6 +992,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
                 int centerY = this.guiTop + slot.yDisplayPosition + 8;
                 if (this.componentTree.findTopPanel(centerX, centerY) == this.patternPanel) {
                     this.func_146977_a(slot);
+                    this.drawPatternCraftableOverlay(slot);
                     int screenX = this.guiLeft + slot.xDisplayPosition;
                     int screenY = this.guiTop + slot.yDisplayPosition;
                     if (mouseX >= screenX && mouseX < screenX + 16 && mouseY >= screenY && mouseY < screenY + 16) {
@@ -1012,6 +1015,18 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             GL11.glPopAttrib();
             this.drawingPanelSlots = false;
         }
+    }
+
+    private void drawPatternCraftableOverlay(Slot slot) {
+        if (!(slot instanceof SlotFakeCraftingMatrix || slot instanceof SlotPatternTerm
+            || slot instanceof SlotPatternFake) || slot.getStack() == null) {
+            return;
+        }
+        PatternSlotOverlay.drawCraftable(
+            this,
+            slot.xDisplayPosition,
+            slot.yDisplayPosition,
+            this.getAEStackView(slot, slot.getStack()));
     }
 
     private void drawItemPanelSlots(int mouseX, int mouseY) {

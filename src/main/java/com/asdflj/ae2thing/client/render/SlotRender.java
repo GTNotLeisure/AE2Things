@@ -14,7 +14,6 @@ public class SlotRender {
     private SlotRender() {
         registerSlotRenderHandler(RenderFluidStack.class, new RenderFluidStack());
         registerSlotRenderHandler(RenderEncodedPattern.class, new RenderEncodedPattern());
-        registerSlotRenderHandler(RenderPatternSlotFake.class, new RenderPatternSlotFake());
         if (Mods.THAUMIC_ENERGISTICS.isModLoaded()) {
             registerSlotRenderHandler(RenderItemPhial.class, new RenderItemPhial());
         }
