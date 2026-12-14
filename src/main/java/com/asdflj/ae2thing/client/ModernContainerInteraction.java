@@ -41,7 +41,7 @@ public final class ModernContainerInteraction {
         if (hand == null) return null;
         if (Keyboard.isKeyDown(Keyboard.KEY_SPACE)) return null;
         final boolean all = GuiScreen.isShiftKeyDown();
-        hovered = Util.toPatternStack(hovered);
+        hovered = Util.toAEStack(hovered);
 
         switch (mouseBtn) {
             case 0 -> {
@@ -64,7 +64,7 @@ public final class ModernContainerInteraction {
 
     @Contract("null, _, _ -> false")
     public static boolean shouldFillFromNetwork(@Nullable IAEStack<?> hovered, @Nullable ItemStack hand, int mouseBtn) {
-        hovered = Util.toPatternStack(hovered);
+        hovered = Util.toAEStack(hovered);
         if (!AE2ThingConfig.modernInteraction) return false;
         if (mouseBtn != 0 || hand != null) return false;
         if (hovered == null || hovered.getStackSize() <= 0) return false;
@@ -100,7 +100,7 @@ public final class ModernContainerInteraction {
 
     private static void addTooltip(List<String> lines, ItemStack hand, @Nullable IAEStack<?> contained,
         ButtonTooltips action) {
-        final IAEStack<?> item = Util.toPatternStack(hand);
+        final IAEStack<?> item = Util.toAEStack(hand);
         if (item != null) {
             lines.add(
                 action.getLocal(
@@ -119,7 +119,7 @@ public final class ModernContainerInteraction {
     }
 
     private static boolean addNetworkTooltip(List<String> lines, @Nullable IAEStack<?> hovered, ItemStack hand) {
-        final IAEStack<?> normalized = Util.toPatternStack(hovered);
+        final IAEStack<?> normalized = Util.toAEStack(hovered);
         final IAEStack<?> contained = Util.fromContainerItem(hand);
         boolean added = false;
 
@@ -127,7 +127,7 @@ public final class ModernContainerInteraction {
             addActionLine(lines, ButtonTooltips.store_action, ButtonTooltips.left_click, normalized.getDisplayName());
             added = true;
         } else if (contained != null) {
-            final IAEStack<?> item = Util.toPatternStack(hand);
+            final IAEStack<?> item = Util.toAEStack(hand);
             if (item != null) {
                 addActionLine(lines, ButtonTooltips.store_action, ButtonTooltips.left_click, item.getDisplayName());
                 added = true;
@@ -152,7 +152,7 @@ public final class ModernContainerInteraction {
         final IPhantomSlotAcceptance acceptance = phantomSlot instanceof IPhantomSlotAcceptance value ? value : null;
         boolean added = false;
 
-        final IAEStack<?> item = Util.toPatternStack(hand);
+        final IAEStack<?> item = Util.toAEStack(hand);
         if (item != null && (acceptance == null || acceptance.ae2t$accepts(AEItemStackType.ITEM_STACK_TYPE, 0))) {
             addActionLine(lines, ButtonTooltips.mark_action, ButtonTooltips.left_click, item.getDisplayName());
             added = true;

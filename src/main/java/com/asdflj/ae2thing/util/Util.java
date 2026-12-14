@@ -263,30 +263,13 @@ public class Util {
 
     public static IAEStack<?> toAEStack(ItemStack is) {
         if (is == null || is.getItem() == null) return null;
-
-        for (IAEStackType<?> type : getTypes()) {
-            final IAEStack<?> converted = toAEStack(type, is);
-            if (converted != null) return converted;
-        }
-        return AEItemStack.create(is);
-    }
-
-    public static IAEStack<?> toAEStack(IAEStackType<?> type, ItemStack is) {
-        if (type == null || is == null || is.getItem() == null) return null;
-
-        final IAEStack<?> converted = type.convertStackFromItem(is);
-        return converted != null ? converted : type.getStackFromContainerItem(is);
-    }
-
-    public static IAEStack<?> toPatternStack(ItemStack is) {
-        if (is == null || is.getItem() == null) return null;
         if (is.getItem() instanceof ItemMEStackPacket) return ItemMEStackPacket.toAEStack(is);
 
         final IAEStack<?> converted = tryConvertDisplayStack(is);
         return converted != null ? converted : AEItemStack.create(is);
     }
 
-    public static IAEStack<?> toPatternStack(IAEStack<?> stack) {
+    public static IAEStack<?> toAEStack(IAEStack<?> stack) {
         if (!(stack instanceof IAEItemStack item)) return stack;
 
         final ItemStack is = item.getItemStack();

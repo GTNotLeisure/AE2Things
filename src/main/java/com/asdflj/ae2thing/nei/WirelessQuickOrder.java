@@ -73,7 +73,7 @@ public final class WirelessQuickOrder {
             return ClickResult.ignored;
         }
 
-        final IAEStack<?> aes = Util.toPatternStack(hovered);
+        final IAEStack<?> aes = Util.toAEStack(hovered);
         if (aes == null) {
             return ClickResult.ignored;
         }

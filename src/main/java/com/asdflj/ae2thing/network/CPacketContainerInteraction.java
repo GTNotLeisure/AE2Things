@@ -67,7 +67,7 @@ public class CPacketContainerInteraction implements IMessage {
             if (player == null || message.target == null) return null;
             final Container container = player.openContainer;
             if (container instanceof IModernContainerPickup pickup) {
-                final IAEStack<?> target = Util.toPatternStack(message.target);
+                final IAEStack<?> target = Util.toAEStack(message.target);
                 if (target == null) {
                     return null;
                 }

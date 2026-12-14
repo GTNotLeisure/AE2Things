@@ -20,7 +20,7 @@ public final class PatternSlotOverlay {
         if (!(displayRepo instanceof ItemRepo repo)) return;
 
         IItemList<IAEStack<?>> list = Ae2ReflectClient.getList(repo);
-        IAEStack<?> lookup = Util.toPatternStack(patternStack);
+        IAEStack<?> lookup = Util.toAEStack(patternStack);
         if (lookup == null) return;
 
         IAEStack<?> networkStack = list.findPrecise(lookup);

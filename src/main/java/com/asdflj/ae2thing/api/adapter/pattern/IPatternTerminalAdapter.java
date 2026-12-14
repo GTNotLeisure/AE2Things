@@ -60,7 +60,7 @@ public interface IPatternTerminalAdapter {
             if (t instanceof IAEStack<?>aes) {
                 ae = aes;
             } else if (t instanceof ItemStack item) {
-                ae = Util.toPatternStack(item.copy());
+                ae = Util.toAEStack(item.copy());
             } else if (supportFluid() && t instanceof FluidStack fluid) {
                 ae = AEFluidStack.create(fluid);
             }

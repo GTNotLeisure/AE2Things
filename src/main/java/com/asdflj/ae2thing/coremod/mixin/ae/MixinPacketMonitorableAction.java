@@ -34,7 +34,7 @@ public abstract class MixinPacketMonitorableAction {
     private void handleAE2ThingContainer(INetworkInfo manager, AppEngPacket packet, EntityPlayer player,
         CallbackInfo ci) {
         if (player.openContainer instanceof AEBaseContainer container) {
-            container.setTargetStack(Util.toPatternStack(container.getTargetStack()));
+            container.setTargetStack(Util.toAEStack(container.getTargetStack()));
         }
 
         if (player.openContainer instanceof ContainerMonitor container) {

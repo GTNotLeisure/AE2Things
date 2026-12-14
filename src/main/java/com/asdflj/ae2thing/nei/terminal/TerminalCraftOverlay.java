@@ -2,6 +2,7 @@ package com.asdflj.ae2thing.nei.terminal;
 
 import java.util.List;
 
+import com.asdflj.ae2thing.util.AE2TLog;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -19,7 +20,6 @@ import appeng.api.storage.data.IAEStack;
 import appeng.api.storage.data.IItemList;
 import appeng.client.gui.AEBaseGui;
 import appeng.container.slot.SlotCraftingTerm;
-import appeng.core.AELog;
 import appeng.core.sync.network.NetworkHandler;
 import appeng.core.sync.packets.PacketInventoryAction;
 import appeng.helpers.IContainerCraftingPacket;
@@ -134,7 +134,7 @@ public class TerminalCraftOverlay implements IOverlayHandler {
             }
             return true;
         } catch (Exception | Error e) {
-            AELog.error(e, "[AE2Thing]: failed to check NEI auto crafting recipe " + recipe.getRecipeName());
+            AE2TLog.error(e, "[AE2Thing]: failed to check NEI auto crafting recipe " + recipe.getRecipeName());
             return false;
         }
     }
@@ -195,7 +195,7 @@ public class TerminalCraftOverlay implements IOverlayHandler {
 
             return crafted;
         } catch (Exception | Error e) {
-            AELog.error(e, "[AE2Thing]: NEI auto crafting failed for recipe " + recipe.getRecipeName());
+            AE2TLog.error(e, "[AE2Thing]: NEI auto crafting failed for recipe " + recipe.getRecipeName());
             return false;
         }
     }

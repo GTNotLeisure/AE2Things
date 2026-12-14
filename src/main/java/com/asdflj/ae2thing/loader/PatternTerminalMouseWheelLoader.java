@@ -99,7 +99,7 @@ public class PatternTerminalMouseWheelLoader implements Runnable {
                     if (out instanceof FluidStack fluidOut) {
                         replacement = AEFluidStack.create(fluidOut.copy());
                     } else if (out instanceof ItemStack itemOut && itemOut.getItem() != null) {
-                        replacement = Util.toPatternStack(itemOut.copy());
+                        replacement = Util.toAEStack(itemOut.copy());
                     } else {
                         return;
                     }

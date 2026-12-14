@@ -201,6 +201,7 @@ public class GTUtil {
         return false;
     }
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public static boolean isIntegratedCircuit(ItemStack stack) {
         if (stack == null || stack.getItem() == null) return false;
         if (!Compat.hasGTIntegratedCircuit()) return false;

@@ -240,7 +240,7 @@ public class ContainerPatternModifier extends AEBaseContainer implements IPatter
     private NBTTagList list2tagList(IAEStack<?>[] list) {
         NBTTagList nbtTagList = new NBTTagList();
         for (final IAEStack<?> is : list) {
-            final IAEStack<?> stack = Util.toPatternStack(is);
+            final IAEStack<?> stack = Util.toAEStack(is);
             nbtTagList.appendTag(stack == null ? new NBTTagCompound() : stack.toNBTGeneric());
         }
         return nbtTagList;

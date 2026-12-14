@@ -17,6 +17,7 @@ import com.asdflj.ae2thing.client.gui.container.IPatternContainer;
 import com.asdflj.ae2thing.client.gui.container.slot.SlotPattern;
 import com.asdflj.ae2thing.inventory.IPatternTerminal;
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
+import com.google.common.primitives.Ints;
 
 import appeng.api.AEApi;
 import appeng.api.storage.ITerminalHost;
@@ -43,20 +44,14 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
     protected SlotPattern patternRefiller;
     protected SlotFake[] craftingSlots;
     protected SlotPatternTerm craftSlot;
-    private static final int CRAFTING_GRID_PAGES = 2;
-    private static final int CRAFTING_GRID_WIDTH = 4;
-    private static final int CRAFTING_GRID_HEIGHT = 4;
-    private static final int CRAFTING_GRID_SLOTS = CRAFTING_GRID_WIDTH * CRAFTING_GRID_HEIGHT;
     protected final AppEngInternalInventory cOut = new AppEngInternalInventory(null, 1);
     private final IPatternTerminal it;
     private final ContainerWirelessDualInterfaceTerminal container;
     private final List<Slot> slots = new ObjectArrayList<>();
-    private final ITerminalHost host;
 
     public PatternContainer(InventoryPlayer ip, ITerminalHost host, ContainerWirelessDualInterfaceTerminal container) {
         this.container = container;
         this.it = (IPatternTerminal) host;
-        this.host = host;
         this.crafting = this.it.getInventoryByName(Constants.CRAFTING);
         this.patternInv = this.it.getInventoryByName(Constants.PATTERN);
         this.craftingSlots = new SlotFakeCraftingMatrix[9];
@@ -95,7 +90,7 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
                 ip.player,
                 this.container.getActionSource(),
                 this.container.getPowerSource(),
-                this.host,
+                host,
                 this.crafting,
                 patternInv,
                 this.cOut,
@@ -151,20 +146,20 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
         }
     }
 
-    public void onUpdate(String field, Object oldValue, Object newValue) {
+    public void onUpdate(String field) {
         if (field.equals("inverted") || field.equals("activePage")) {
             updateOrderOfOutputSlots();
         }
         if (field.equals("craftingMode")) {
-            this.getAndUpdateOutput();
+            this.updateOutput();
             this.updateOrderOfOutputSlots();
         }
     }
 
     private final ItemStack[] recipeCache = new ItemStack[10];
 
-    public ItemStack getAndUpdateOutput() {
-        if (!this.container.isCraftingMode()) return null;
+    public void updateOutput() {
+        if (!this.container.isCraftingMode()) return;
         boolean sameRecipe = true;
         for (int i = 0; i < this.crafting.getSizeInventory(); i++) {
             if (recipeCache[i] == null && this.crafting.getStackInSlot(i) == null) continue;
@@ -187,11 +182,9 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
                 recipeCache[i] = this.crafting.getStackInSlot(i);
             }
             recipeCache[9] = is;
-            return is;
         } else if (recipeCache[9] != null) {
-            return recipeCache[9];
+            this.cOut.setInventorySlotContents(0, recipeCache[9]);
         }
-        return null;
     }
 
     protected void addMESlotToContainer(AppEngSlot newSlot) {
@@ -224,7 +217,7 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
         for (final Slot s : this.craftingSlots) {
             s.putStack(null);
         }
-        this.getAndUpdateOutput();
+        this.updateOutput();
         this.detectAndSendChanges();
     }
 
@@ -278,11 +271,12 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
                     .materials()
                     .blankPattern()
                     .maybeStack(blanksToRefill)
-                    .get());
+                    .orNull());
+            if (request == null) return;
             final IAEItemStack extracted = Platform
                 .poweredExtraction(wt, wt.getItemInventory(), request, wt.getActionSource());
             if (extracted != null) {
-                if (blanks != null) blanks.stackSize += extracted.getStackSize();
+                if (blanks != null) blanks.stackSize += Ints.saturatedCast(extracted.getStackSize());
                 else {
                     blanks = extracted.getItemStack();
                 }

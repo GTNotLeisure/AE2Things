@@ -32,7 +32,7 @@ public record PinHand(ItemStack real, ItemStack ghost) {
         ItemStack hand = effective();
         if (hand == null) return null;
         if (button == 0) {
-            IAEStack<?> key = Util.toPatternStack(hand);
+            IAEStack<?> key = Util.toAEStack(hand);
             return key != null ? key : Util.fromInventoryItem(hand.copy());
         }
         if (button != 1) return null;

@@ -250,13 +250,13 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
     @Override
     public void putStackInSlot(int slot, ItemStack item) {
         super.putStackInSlot(slot, item);
-        this.patternPanel.getAndUpdateOutput();
+        this.patternPanel.updateOutput();
     }
 
     @Override
     public void putStacksInSlots(final ItemStack[] par1ArrayOfItemStack) {
         super.putStacksInSlots(par1ArrayOfItemStack);
-        this.patternPanel.getAndUpdateOutput();
+        this.patternPanel.updateOutput();
     }
 
     public void detectAndSendChanges() {
@@ -308,7 +308,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
     @Override
     public void onUpdate(String field, Object oldValue, Object newValue) {
         super.onUpdate(field, oldValue, newValue);
-        this.patternPanel.onUpdate(field, oldValue, newValue);
+        this.patternPanel.onUpdate(field);
     }
 
     @Override
