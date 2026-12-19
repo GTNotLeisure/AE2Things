@@ -340,8 +340,20 @@ public final class RecipeOutputOverlay {
     private void drawPrimaryOutputPlus() {
         final int x = this.primaryOutputX;
         final int y = this.primaryOutputY;
-        Gui.drawRect(x, y + 2, x + 6, y + 4, 0xFFFFFFFF);
-        Gui.drawRect(x + 2, y, x + 4, y + 6, 0xFFFFFFFF);
+        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+        try {
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthMask(false);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            Gui.drawRect(x, y + 2, x + 6, y + 4, 0xFFFFFFFF);
+            Gui.drawRect(x + 2, y, x + 4, y + 6, 0xFFFFFFFF);
+        } finally {
+            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            GL11.glPopAttrib();
+        }
     }
 
     private List<String> buildOutputTooltip(IAEStack<?> option, boolean selected) {

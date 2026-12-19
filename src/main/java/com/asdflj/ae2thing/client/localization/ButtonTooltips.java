@@ -42,14 +42,9 @@ public enum ButtonTooltips implements Localization {
     pattern_check("dual_interface_terminal"),
     pattern_check_on("dual_interface_terminal"),
     pattern_check_off("dual_interface_terminal"),
-    output_selector("dual_interface_terminal"),
-    output_selector_ready("dual_interface_terminal"),
     output_selector_amount("dual_interface_terminal"),
     output_selector_current("dual_interface_terminal"),
     output_selector_choose("dual_interface_terminal"),
-    output_selector_picker_title("dual_interface_terminal"),
-    output_selector_picker_hint("dual_interface_terminal"),
-    output_selector_picker_page("dual_interface_terminal"),
     output_selector_open("dual_interface_terminal");
 
     private final String key;

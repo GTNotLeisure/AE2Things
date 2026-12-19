@@ -277,17 +277,6 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
         this.publishRecipeOutputSelection();
     }
 
-    public void cycleRecipeOutput(int direction) {
-        final RecipeOutputSelection selection = this.recipeOutputSelection;
-        if (!selection.hasChoices()) return;
-        final int step = direction < 0 ? -1 : 1;
-        this.selectRecipeOutput(
-            Math.floorMod(
-                selection.selectedIndex() + step,
-                selection.outputs()
-                    .size()));
-    }
-
     public void selectRecipeOutput(int index) {
         final RecipeOutputSelection selection = this.recipeOutputSelection;
         if (index < 0 || index >= selection.outputs()
@@ -880,16 +869,27 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
 
     public void overwritePattern(int slot, NBTTagCompound tag) {
         final Pair<World, IInterfaceViewable> result = getWorldAndHost(tag);
-        if (result == null) return;
+        if (result == null) {
+            this.notifyAutoUploadFailure(PlaceResult.NO_INTERFACE);
+            return;
+        }
         final IInventory patterns = result.right()
             .getPatterns();
-        if (slot < 0 || slot >= patterns.getSizeInventory()) return;
+        if (slot < 0 || slot >= patterns.getSizeInventory()) {
+            this.notifyAutoUploadFailure(PlaceResult.INVALID_SLOT);
+            return;
+        }
         final ItemStack targetPattern = patterns.getStackInSlot(slot);
         final RecipeOutputSelection selection = this.recipeOutputSelection;
-        if (!appeng.api.parts.IPatternTerminal.isEncodedPattern(targetPattern)) {
-            this.patternPanel.encode();
+        if (targetPattern == null) {
+            if (!this.patternPanel.encodePattern()) return;
             if (!selection.isEmpty()) this.restoreRecipeOutputSelection(selection);
-            this.tryPlacePattern(slot, tag, true);
+            final PlaceResult placeResult = this.tryPlacePattern(slot, tag, false);
+            if (placeResult != PlaceResult.OK) this.notifyAutoUploadFailure(placeResult);
+            return;
+        }
+        if (!appeng.api.parts.IPatternTerminal.isEncodedPattern(targetPattern)) {
+            this.notifyAutoUploadFailure(PlaceResult.SLOT_OCCUPIED);
             return;
         }
         if (!(this.host instanceof WirelessDualInterfaceTerminalInventory inv)) return;
@@ -901,10 +901,8 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
             this.getPlayerInv().player.getCommandSenderName(),
             result.left());
         if (encoded == null) return;
-        if (this.placePatternStack(slot, tag, true, encoded) != PlaceResult.OK) return;
-        this.patternPanel.getPatternOutputSlot()
-            .putStack(null);
-        if (!selection.isEmpty()) this.restoreRecipeOutputSelection(selection);
+        final PlaceResult placeResult = this.placePatternStack(slot, tag, true, encoded);
+        if (placeResult != PlaceResult.OK) this.notifyAutoUploadFailure(placeResult);
     }
 
     public PlaceResult tryPlacePattern(int slot, NBTTagCompound tag) {

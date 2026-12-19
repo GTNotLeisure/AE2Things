@@ -156,11 +156,6 @@ public class CPacketTerminalBtns implements IMessage {
                         .setInverted(value.equals("1"));
                     case "PatternTerminal.beSubstitute" -> cpt.getPatternTerminal()
                         .setBeSubstitute(value.equals("1"));
-                    case "PatternTerminal.CycleOutput" -> {
-                        if (intValue != null && c instanceof IRecipeOutputSelectionContainer selection) {
-                            selection.cycleRecipeOutput(intValue);
-                        }
-                    }
                     case "PatternTerminal.SelectOutput" -> {
                         if (intValue != null && c instanceof IRecipeOutputSelectionContainer selection) {
                             selection.selectRecipeOutput(intValue);
@@ -170,12 +165,10 @@ public class CPacketTerminalBtns implements IMessage {
                 cpt.getPatternTerminal()
                     .saveSettings();
             }
-            if (name.startsWith("PatternTerminal.") && !(c instanceof IWidgetPatternContainer)
+            if ("PatternTerminal.SelectOutput".equals(name) && !(c instanceof IWidgetPatternContainer)
                 && c instanceof IRecipeOutputSelectionContainer selection) {
                 final Integer intValue = parseInt(value);
-                if ("PatternTerminal.CycleOutput".equals(name) && intValue != null) {
-                    selection.cycleRecipeOutput(intValue);
-                } else if ("PatternTerminal.SelectOutput".equals(name) && intValue != null) {
+                if (intValue != null) {
                     selection.selectRecipeOutput(intValue);
                 }
             }

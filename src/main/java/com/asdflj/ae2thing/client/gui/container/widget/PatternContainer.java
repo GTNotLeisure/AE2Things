@@ -289,17 +289,22 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
 
     @Override
     public void encode() {
+        this.encodePattern();
+    }
+
+    public boolean encodePattern() {
         if (this.hasRefillerUpgrade()) {
             refillBlankPatterns(this.patternSlotIN);
         }
         if (this.it instanceof appeng.api.parts.IPatternTerminal patternTerminal) {
-            patternTerminal.encode(
+            return patternTerminal.encode(
                 this.container.getPowerSource(),
                 this.container.getMonitor(),
                 this.container.getActionSource(),
                 this.container.getPlayerInv().player.getCommandSenderName(),
                 this.container.getPlayerInv().player.worldObj);
         }
+        return false;
     }
 
     @Override

@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.asdflj.ae2thing.client.gui.container.IRecipeOutputSelectionContainer;
+import com.asdflj.ae2thing.client.gui.widget.IRecipeOutputPickerHost;
 import com.asdflj.ae2thing.client.gui.widget.RecipeOutputOverlay;
 import com.asdflj.ae2thing.client.localization.ButtonTooltips;
 
@@ -25,7 +26,7 @@ import appeng.container.implementations.ContainerPatternTermEx;
 
 @SuppressWarnings("UnusedMixin")
 @Mixin(GuiMEMonitorable.class)
-public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui {
+public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui implements IRecipeOutputPickerHost {
 
     @Shadow(remap = false)
     protected int rows;
@@ -74,6 +75,20 @@ public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui {
         if (this.ae2t$recipeOutputOverlay != null && this.ae2t$recipeOutputOverlay.mouseWheel(x, y, wheel)) {
             cir.setReturnValue(true);
             cir.cancel();
+        }
+    }
+
+    @Override
+    public boolean ae2t$isOutputPickerAt(int mouseX, int mouseY) {
+        return this.ae2t$recipeOutputOverlay != null && this.ae2t$recipeOutputOverlay.isPickerAt(mouseX, mouseY);
+    }
+
+    @Inject(method = "handleItemTooltip", at = @At("HEAD"), cancellable = true, remap = false)
+    private void ae2t$suppressPickerItemTooltip(ItemStack stack, int mouseX, int mouseY, List<String> currentToolTip,
+        CallbackInfoReturnable<List<String>> cir) {
+        if (this.ae2t$isOutputPickerAt(mouseX, mouseY)) {
+            currentToolTip.clear();
+            cir.setReturnValue(currentToolTip);
         }
     }
 

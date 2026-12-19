@@ -1871,7 +1871,20 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     }
 
     public boolean overwriteHighlightedPattern() {
-        final InterfaceWirelessEntryWrapper target = ClientProxy.getInterfaceHighlightEntry();
+        final InterfaceWirelessEntryWrapper raw = ClientProxy.getInterfaceHighlightEntry();
+        if (raw == null || raw.entry == null) return false;
+        InterfaceWirelessEntryWrapper target = this.resolveInterfaceHighlightEntry();
+        if (target == null) {
+            if (this.restoreHighlightPending) {
+                target = raw;
+            } else {
+                if (!this.advanceHighlight()) return false;
+                target = this.resolveInterfaceHighlightEntry();
+            }
+        } else if (!this.isHighlightSlotTargetable()) {
+            if (!this.advanceHighlight()) return false;
+            target = this.resolveInterfaceHighlightEntry();
+        }
         if (target == null || target.entry == null) return false;
         AE2Thing.proxy.netHandler.sendToServer(
             new CPacketTerminalBtns(

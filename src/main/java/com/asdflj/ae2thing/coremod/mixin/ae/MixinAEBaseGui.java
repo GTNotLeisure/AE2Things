@@ -27,6 +27,7 @@ import com.asdflj.ae2thing.api.TerminalMenu;
 import com.asdflj.ae2thing.client.ModernContainerInteraction;
 import com.asdflj.ae2thing.client.event.AEGuiCloseEvent;
 import com.asdflj.ae2thing.client.gui.GuiWirelessDualInterfaceTerminal;
+import com.asdflj.ae2thing.client.gui.widget.IRecipeOutputPickerHost;
 import com.asdflj.ae2thing.client.pin.PinHand;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
 import com.asdflj.ae2thing.network.CPacketPlayerPinAction;
@@ -36,6 +37,7 @@ import appeng.client.gui.implementations.GuiMEMonitorable;
 import appeng.client.gui.slots.VirtualMEPhantomSlot;
 import appeng.client.gui.slots.VirtualMESlot;
 import appeng.client.gui.widgets.GuiScrollbar;
+import appeng.client.gui.widgets.ITooltip;
 import appeng.container.slot.SlotPlayerHotBar;
 import appeng.container.slot.SlotPlayerInv;
 import codechicken.nei.recipe.StackInfo;
@@ -58,6 +60,11 @@ public abstract class MixinAEBaseGui extends GuiContainer {
     @Inject(method = "handleItemTooltip", at = @At("HEAD"), cancellable = true, remap = false)
     private void ae2t$hideEntryTooltip(ItemStack stack, int mouseX, int mouseY, List<String> currentToolTip,
         CallbackInfoReturnable<List<String>> cir) {
+        if (this instanceof IRecipeOutputPickerHost host && host.ae2t$isOutputPickerAt(mouseX, mouseY)) {
+            currentToolTip.clear();
+            cir.setReturnValue(currentToolTip);
+            return;
+        }
         final VirtualMESlot hoveredSlot = this.getVirtualMESlotUnderMouse();
         if (!ModernContainerInteraction.shouldReplaceEntryTooltip(hoveredSlot)) {
             return;
@@ -65,6 +72,27 @@ public abstract class MixinAEBaseGui extends GuiContainer {
 
         currentToolTip.clear();
         cir.setReturnValue(currentToolTip);
+    }
+
+    @Inject(method = "handleTooltip", at = @At("HEAD"), cancellable = true, remap = false)
+    private void ae2t$suppressPickerTooltip(int mouseX, int mouseY, ITooltip tooltip, CallbackInfo ci) {
+        if (this instanceof IRecipeOutputPickerHost host && host.ae2t$isOutputPickerAt(mouseX, mouseY)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "drawVirtualSlotTooltips", at = @At("HEAD"), cancellable = true, remap = false)
+    private void ae2t$suppressPickerVirtualSlotTooltip(int mouseX, int mouseY, CallbackInfo ci) {
+        if (this instanceof IRecipeOutputPickerHost host && host.ae2t$isOutputPickerAt(mouseX, mouseY)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderToolTip", at = @At("HEAD"), cancellable = true)
+    private void ae2t$suppressPickerRenderToolTip(ItemStack stack, int x, int y, CallbackInfo ci) {
+        if (this instanceof IRecipeOutputPickerHost host && host.ae2t$isOutputPickerAt(x, y)) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "handleMouseClick", at = @At(value = "HEAD"), cancellable = true)

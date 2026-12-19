@@ -13,8 +13,6 @@ public interface IRecipeOutputSelectionContainer {
 
     ObjectList<OrderStack<?>> applyRecipeOutputFilter(ObjectList<OrderStack<?>> outputs, boolean filter);
 
-    void cycleRecipeOutput(int direction);
-
     void selectRecipeOutput(int index);
 
     void clearRecipeOutputSelection();

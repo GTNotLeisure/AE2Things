@@ -25,6 +25,7 @@ import appeng.container.implementations.ContainerPatternTerm;
 import appeng.container.slot.SlotRestrictedInput;
 import appeng.container.sync.handlers.ObjectSyncHandler;
 import appeng.tile.inventory.IAEStackInventory;
+import appeng.util.Platform;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 
@@ -129,18 +130,6 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer implemen
 
     @SuppressWarnings("AddedMixinMembersNamePattern")
     @Override
-    public void cycleRecipeOutput(int direction) {
-        final RecipeOutputSelection selection = this.ae2t$recipeOutputSelection;
-        if (!selection.hasChoices()) return;
-        this.selectRecipeOutput(
-            Math.floorMod(
-                selection.selectedIndex() + (direction < 0 ? -1 : 1),
-                selection.outputs()
-                    .size()));
-    }
-
-    @SuppressWarnings("AddedMixinMembersNamePattern")
-    @Override
     public void selectRecipeOutput(int index) {
         final RecipeOutputSelection selection = this.ae2t$recipeOutputSelection;
         if (index < 0 || index >= selection.outputs()
@@ -174,12 +163,9 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer implemen
         for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
             inventory.putAEStackInSlot(slot, null);
         }
-        for (OrderStack<?> stack : filtered) {
-            if (stack == null || !(stack.getStack() instanceof IAEStack<?>ae)) continue;
-            final int index = stack.getIndex();
-            if (index >= 0 && index < inventory.getSizeInventory()) {
-                inventory.putAEStackInSlot(index, ae.copy());
-            }
+        final OrderStack<?> kept = filtered.isEmpty() ? null : filtered.getFirst();
+        if (kept != null && kept.getStack() instanceof IAEStack<?>ae && inventory.getSizeInventory() > 0) {
+            inventory.putAEStackInSlot(0, ae.copy());
         }
         // noinspection DataFlowIssue
         ((ContainerPatternTerm) (Object) this).outputsSync.markDirty();
@@ -195,9 +181,21 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer implemen
         this.clearRecipeOutputSelection();
     }
 
+    @Inject(
+        method = "multiplyOrDivideStacks",
+        at = @At(
+            value = "INVOKE",
+            target = "Lappeng/container/implementations/ContainerPatternTerm;multiplyOrDivideStacksInternal(Lappeng/tile/inventory/IAEStackInventory;I)V",
+            ordinal = 1,
+            shift = At.Shift.AFTER),
+        remap = false)
+    private void ae2t$clearSelectionOnMultiply(int multi, CallbackInfo ci) {
+        this.clearRecipeOutputSelection();
+    }
+
     @Inject(method = "onSlotChange", at = @At("TAIL"), remap = false)
     private void ae2t$clearSelectionOnPatternSlotChange(Slot s, CallbackInfo ci) {
-        if (s == this.patternSlotOUT) this.clearRecipeOutputSelection();
+        if (Platform.isServer() && s == this.patternSlotOUT) this.clearRecipeOutputSelection();
     }
 
     @Inject(method = "updateVirtualSlot", at = @At("TAIL"), remap = false)

@@ -43,15 +43,24 @@ public final class InterfaceCircuitSuffix {
     public static int parseNameCircuits(String name) {
         if (name == null || name.isBlank()) return 0;
 
-        Matcher matcher = NAME_CIRCUIT_LIST.matcher(name);
-        if (!matcher.find()) {
-            matcher = NAME_SINGLE_CIRCUIT.matcher(name);
-            if (!matcher.find()) return 0;
-        }
+        final int listMask = parseLastMatch(NAME_CIRCUIT_LIST, name);
+        if (listMask != 0) return listMask;
+        return parseLastMatch(NAME_SINGLE_CIRCUIT, name);
+    }
 
+    private static int parseLastMatch(Pattern pattern, String name) {
+        final Matcher matcher = pattern.matcher(name);
+        int result = 0;
+        while (matcher.find()) {
+            final int mask = parseCircuitGroup(matcher.group(1));
+            if (mask != 0) result = mask;
+        }
+        return result;
+    }
+
+    private static int parseCircuitGroup(String group) {
         int mask = 0;
-        for (String value : matcher.group(1)
-            .split("\\s*[,，]\\s*")) {
+        for (String value : group.split("\\s*[,，]\\s*")) {
             try {
                 final int bit = CircuitMask.of(Integer.parseInt(value));
                 if (bit == 0) return 0;

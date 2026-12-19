@@ -21,10 +21,12 @@ public abstract class MixinPacketNEIPatternRecipeHandler {
     @Inject(method = "onMessage*", at = @At("RETURN"), remap = false)
     private void ae2t$filterByproducts(PacketNEIPatternRecipe message, MessageContext ctx,
         CallbackInfoReturnable<IMessage> cir) {
-        if (!((IByproductFilterPacket) message).ae2t$getByproductFilter()) return;
         final Container container = ctx.getServerHandler().playerEntity.openContainer;
-        if (container instanceof IRecipeOutputSelectionContainer selection) {
+        if (!(container instanceof IRecipeOutputSelectionContainer selection)) return;
+        if (((IByproductFilterPacket) message).ae2t$getByproductFilter()) {
             selection.applyRecipeOutputFilterToCurrentOutputs();
+        } else {
+            selection.clearRecipeOutputSelection();
         }
     }
 }

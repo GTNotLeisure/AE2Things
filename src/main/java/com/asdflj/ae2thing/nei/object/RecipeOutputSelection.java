@@ -93,7 +93,16 @@ public final class RecipeOutputSelection {
     public static boolean valuesEqual(@Nullable RecipeOutputSelection first, @Nullable RecipeOutputSelection second) {
         if (first == second) return true;
         if (first == null || second == null) return false;
-        return writeToNBT(first).equals(writeToNBT(second));
+        if (first.selectedIndex != second.selectedIndex) return false;
+        if (first.outputs.size() != second.outputs.size()) return false;
+        for (int i = 0; i < first.outputs.size(); i++) {
+            final IAEStack<?> a = first.outputs.get(i);
+            final IAEStack<?> b = second.outputs.get(i);
+            if (a == b) continue;
+            if (a == null || b == null) return false;
+            if (!a.isSameType(b) || a.getStackSize() != b.getStackSize()) return false;
+        }
+        return true;
     }
 
     public static NBTTagCompound writeToNBT(@Nullable RecipeOutputSelection selection) {

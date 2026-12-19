@@ -35,6 +35,6 @@ public abstract class MixinPacketNEIPatternRecipe implements IByproductFilterPac
 
     @Inject(method = "fromBytes", at = @At("RETURN"), remap = false)
     private void ae2t$readByproductFilter(ByteBuf buf, CallbackInfo ci) {
-        this.ae2t$filterByproducts = buf.readBoolean();
+        this.ae2t$filterByproducts = buf.isReadable() && buf.readBoolean();
     }
 }
