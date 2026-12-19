@@ -17,7 +17,7 @@ public final class InterfaceCircuitSuffix {
 
     private static final Pattern NAME_CIRCUIT_LIST = Pattern
         .compile("(?<!\\S)([0-9]+(?:\\s*[,，]\\s*[0-9]+)+)(?=\\s|$)");
-    private static final Pattern NAME_SINGLE_CIRCUIT = Pattern.compile("(?<!\\S)([0-9]+)\\s*$");
+    private static final Pattern NAME_SINGLE_CIRCUIT = Pattern.compile("(?<!\\S)([0-9]+)(?=\\s|$)");
 
     private InterfaceCircuitSuffix() {}
 

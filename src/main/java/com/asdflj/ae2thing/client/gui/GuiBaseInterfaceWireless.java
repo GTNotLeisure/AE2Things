@@ -1899,6 +1899,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                 reportedItems = InterfaceNonConsumedItemSuffix
                     .readReportedItems(adjacentSuffix != null ? adjacentSuffix : rawSuffix);
             }
+            if (reportedItems.isEmpty()) return allowUnknown || suggestion.matchesCustomName(rawName);
             return suggestion.matchesItems(reportedItems, allowUnknown);
         }
 

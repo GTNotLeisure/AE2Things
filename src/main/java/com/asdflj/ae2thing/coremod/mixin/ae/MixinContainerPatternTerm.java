@@ -50,8 +50,8 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer implemen
         method = "<init>(Lnet/minecraft/entity/player/InventoryPlayer;Lappeng/api/storage/ITerminalHost;Z)V",
         at = @At("RETURN"),
         remap = false)
-    private void ae2t$initRecipeOutputSelection(InventoryPlayer ip, ITerminalHost monitorable, boolean craftingModeSupport,
-                                                CallbackInfo ci) {
+    private void ae2t$initRecipeOutputSelection(InventoryPlayer ip, ITerminalHost monitorable,
+        boolean craftingModeSupport, CallbackInfo ci) {
         RecipeOutputSelection initial = RecipeOutputSelection.EMPTY;
         final IPatternTerminal terminal = ((ContainerPatternTerm) (Object) this).getPatternTerminal();
         if (terminal instanceof IRecipeOutputSelectionStorage storage) {
@@ -153,7 +153,7 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer implemen
             outputs.putAEStackInSlot(slot, null);
         }
         outputs.putAEStackInSlot(0, selected.copy());
-        //noinspection DataFlowIssue
+        // noinspection DataFlowIssue
         ((ContainerPatternTerm) (Object) this).outputsSync.markDirty();
         selection.select(index);
         this.ae2t$publishRecipeOutputSelection();
@@ -181,7 +181,7 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer implemen
                 inventory.putAEStackInSlot(index, ae.copy());
             }
         }
-        //noinspection DataFlowIssue
+        // noinspection DataFlowIssue
         ((ContainerPatternTerm) (Object) this).outputsSync.markDirty();
     }
 

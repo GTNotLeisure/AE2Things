@@ -38,6 +38,15 @@ public record InterfaceNonConsumedItemSuffix(String text, String query, ObjectIm
         return true;
     }
 
+    public boolean matchesCustomName(String name) {
+        if (this.requiredItems.isEmpty()) return true;
+        if (name == null || this.text == null || this.query == null || !this.text.startsWith(this.query)) return false;
+        final String label = this.text.substring(this.query.length())
+            .trim();
+        if (label.isEmpty()) return false;
+        return SearchTokens.matchesAll(SearchTokens.split(label.toLowerCase()), name.toLowerCase());
+    }
+
     public static List<ItemStack> readReportedItems(String rawSuffix) {
         if (rawSuffix == null || rawSuffix.isEmpty() || !Compat.gtNonConsumedItemsSuffix.isPresent()) return List.of();
         try {

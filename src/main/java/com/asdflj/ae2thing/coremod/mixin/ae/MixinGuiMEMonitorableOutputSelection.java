@@ -1,6 +1,7 @@
 package com.asdflj.ae2thing.coremod.mixin.ae;
 
 import net.minecraft.client.gui.GuiButton;
+
 import org.lwjgl.input.Keyboard;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -35,7 +36,7 @@ public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui {
 
     @Inject(method = "initGui", at = @At("RETURN"), remap = false)
     private void ae2t$initRecipeOutputOverlay(CallbackInfo ci) {
-        //noinspection ConstantValue
+        // noinspection ConstantValue
         if (!((Object) this instanceof GuiPatternTerm gui)) return;
         if (!(gui.inventorySlots instanceof IRecipeOutputSelectionContainer container)) return;
         this.ae2t$recipeOutputOverlay = new RecipeOutputOverlay(
@@ -67,8 +68,8 @@ public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = false)
     private void ae2t$mouseClicked(int xCoord, int yCoord, int btn, CallbackInfo ci) {
-        if (this.ae2t$recipeOutputOverlay != null
-            && this.ae2t$recipeOutputOverlay.mouseClicked(xCoord, yCoord, btn)) ci.cancel();
+        if (this.ae2t$recipeOutputOverlay != null && this.ae2t$recipeOutputOverlay.mouseClicked(xCoord, yCoord, btn))
+            ci.cancel();
     }
 
     @Inject(method = "mouseWheelEvent", at = @At("HEAD"), cancellable = true, remap = false)
@@ -88,7 +89,7 @@ public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui {
     @Unique
     private void ae2t$updateRecipeOutputOverlay() {
         if (this.ae2t$recipeOutputOverlay == null) return;
-        //noinspection DataFlowIssue
+        // noinspection DataFlowIssue
         final GuiPatternTerm gui = (GuiPatternTerm) (Object) this;
         if (!(gui.inventorySlots instanceof ContainerPatternTerm container)) return;
         int x = 95;
