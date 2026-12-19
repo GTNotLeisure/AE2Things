@@ -13,7 +13,10 @@ public enum Mixins implements IMixins {
             "ae.MixinAEBaseContainer",
             "ae.MixinContainerCraftConfirm",
             "ae.MixinContainerMEMonitorable",
+            "ae.MixinContainerPatternTerm",
             "ae.MixinPinsHandler",
+            "ae.MixinPartPatternTerminal",
+            "ae.MixinWirelessPatternTerminalGuiObject",
             "ae.MixinContainerSubGui",
             "ae.MixinCraftingJobV2",
             "ae.MixinGridStorage",
@@ -34,6 +37,7 @@ public enum Mixins implements IMixins {
             "ae.MixinGuiTabButton",
             "ae.MixinGuiMEMonitorableContainerClick",
             "ae.MixinGuiMEMonitorableEntryTooltip",
+            "ae.MixinGuiMEMonitorableOutputSelection",
             "ae.MixinItemRepo",
             "ae.MixinVirtualMEMonitorableSlot",
             "ae.MixinVirtualMEPhantomSlot")
@@ -84,9 +88,11 @@ public enum Mixins implements IMixins {
         .addRequiredMod(Mods.NOT_ENOUGH_ITEMS)
         .setPhase(Phase.LATE)),
 
-    NOT_ENOUGH_ENERGISTICS(new MixinBuilder().addClientMixins("nee.MixinNeeCraftingTerminalHandler")
-        .addRequiredMod(Mods.NOT_ENOUGH_ENERGISTICS)
-        .setPhase(Phase.LATE)),
+    NOT_ENOUGH_ENERGISTICS(
+        new MixinBuilder().addCommonMixins("nee.MixinPacketNEIPatternRecipe", "nee.MixinPacketNEIPatternRecipeHandler")
+            .addClientMixins("nee.MixinNeeCraftingTerminalHandler", "nee.MixinPacketNEIPatternRecipeClient")
+            .addRequiredMod(Mods.NOT_ENOUGH_ENERGISTICS)
+            .setPhase(Phase.LATE)),
 
     THAUMCRAFT(
         new MixinBuilder().addCommonMixins("thaumcraft.MixinTileThaumatorium", "thaumcraft.AccessorArcaneWorkbench")

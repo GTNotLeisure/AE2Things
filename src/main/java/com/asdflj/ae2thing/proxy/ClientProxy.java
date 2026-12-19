@@ -202,7 +202,7 @@ public class ClientProxy extends CommonProxy {
             .getPatternOutputSlot()
             .getHasStack()) return;
 
-        if (!interfaceWireless.isHighlightSlotWritable() && !interfaceWireless.advanceHighlight()) {
+        if (!interfaceWireless.isHighlightSlotTargetable() && !interfaceWireless.advanceHighlight()) {
             EncodeEvent.encode = false;
             return;
         }

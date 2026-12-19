@@ -94,6 +94,10 @@ Auto upload is exclusive to this terminal. Enable it under **NEI Options → AE2
 
 The selected output and the full output list are saved with the terminal, so switching remains available after reopening the screen. When **Filter byproducts** is off, nothing is filtered and all recipe outputs are written as before. A recipe with only one output behaves exactly as if the feature were off, with no output button shown.
 
+The same option and **Adjust output** button are also available on the standard Pattern Terminal and the Extended Pattern Terminal.
+
+After an automatic upload, changing the output and <kbd>Alt</kbd> + left clicking the encode button overwrites the pattern in the highlighted upload slot with the current pattern panel contents.
+
 ### Pattern check
 
 The Dual Interface Terminal has a **Pattern check** sidebar button:

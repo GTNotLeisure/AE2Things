@@ -12,6 +12,7 @@ import com.asdflj.ae2thing.integration.Mods;
 import com.asdflj.ae2thing.inventory.IPatternTerminal;
 import com.asdflj.ae2thing.nei.NEIUtils;
 import com.asdflj.ae2thing.nei.object.OrderStack;
+import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
 import com.asdflj.ae2thing.network.CPacketTransferRecipe;
 
 import appeng.api.storage.StorageName;
@@ -122,8 +123,10 @@ public class PatternTerminalLoader implements Runnable {
 
     private static void handleAutoUpload(CPacketTransferRecipe message, ContainerWirelessDualInterfaceTerminal ciw) {
         if (!message.autoEncode) return;
+        final RecipeOutputSelection selection = ciw.getRecipeOutputSelection();
         ciw.getContainer()
             .encode();
+        ciw.restoreRecipeOutputSelection(selection);
         if (message.target != null) {
             ContainerWirelessDualInterfaceTerminal.PlaceResult result = ciw
                 .tryPlacePattern(message.targetSlot, message.target);

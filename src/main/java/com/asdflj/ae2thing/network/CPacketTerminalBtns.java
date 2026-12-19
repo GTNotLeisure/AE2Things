@@ -11,6 +11,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import com.asdflj.ae2thing.client.gui.container.ContainerWirelessConnectorTerminal;
 import com.asdflj.ae2thing.client.gui.container.ContainerWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.client.gui.container.IPatternContainer;
+import com.asdflj.ae2thing.client.gui.container.IRecipeOutputSelectionContainer;
 import com.asdflj.ae2thing.client.gui.container.widget.IWidgetPatternContainer;
 import com.asdflj.ae2thing.client.localization.Messages;
 import com.asdflj.ae2thing.util.Util;
@@ -127,8 +128,8 @@ public class CPacketTerminalBtns implements IMessage {
                     case "PatternTerminal.CraftMode" -> {
                         cpt.getPatternTerminal()
                             .setCraftingRecipe(value.equals("1"));
-                        if (value.equals("1") && cpt instanceof ContainerWirelessDualInterfaceTerminal dual) {
-                            dual.clearRecipeOutputSelection();
+                        if (value.equals("1") && c instanceof IRecipeOutputSelectionContainer selection) {
+                            selection.clearRecipeOutputSelection();
                         }
                     }
                     case "PatternTerminal.Combine" -> cpt.getPatternTerminal()
@@ -156,18 +157,27 @@ public class CPacketTerminalBtns implements IMessage {
                     case "PatternTerminal.beSubstitute" -> cpt.getPatternTerminal()
                         .setBeSubstitute(value.equals("1"));
                     case "PatternTerminal.CycleOutput" -> {
-                        if (intValue != null && cpt instanceof ContainerWirelessDualInterfaceTerminal dual) {
-                            dual.cycleRecipeOutput(intValue);
+                        if (intValue != null && c instanceof IRecipeOutputSelectionContainer selection) {
+                            selection.cycleRecipeOutput(intValue);
                         }
                     }
                     case "PatternTerminal.SelectOutput" -> {
-                        if (intValue != null && cpt instanceof ContainerWirelessDualInterfaceTerminal dual) {
-                            dual.selectRecipeOutput(intValue);
+                        if (intValue != null && c instanceof IRecipeOutputSelectionContainer selection) {
+                            selection.selectRecipeOutput(intValue);
                         }
                     }
                 }
                 cpt.getPatternTerminal()
                     .saveSettings();
+            }
+            if (name.startsWith("PatternTerminal.") && !(c instanceof IWidgetPatternContainer)
+                && c instanceof IRecipeOutputSelectionContainer selection) {
+                final Integer intValue = parseInt(value);
+                if ("PatternTerminal.CycleOutput".equals(name) && intValue != null) {
+                    selection.cycleRecipeOutput(intValue);
+                } else if ("PatternTerminal.SelectOutput".equals(name) && intValue != null) {
+                    selection.selectRecipeOutput(intValue);
+                }
             }
             if (name.startsWith("InterfaceTerminal.") && c instanceof ContainerWirelessDualInterfaceTerminal ciw) {
                 Integer intValue = parseInt(value);

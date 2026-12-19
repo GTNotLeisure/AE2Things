@@ -1834,13 +1834,12 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         }
     }
 
-    public boolean isHighlightSlotWritable() {
+    public boolean isHighlightSlotTargetable() {
         InterfaceWirelessEntryWrapper current = ClientProxy.getInterfaceHighlightEntry();
         if (current == null || current.entry == null) return false;
         if (recipeSearchApplied && enhancedQuery().isActive()
             && !current.entry.matchesRecipeItems(recipeSuggestion, false)) return false;
         return current.slot >= 0 && current.slot < current.entry.numSlots
-            && current.entry.inv.getStackInSlot(current.slot) == null
             && this.masterList.getVisibleEntryTop(current.entry) >= 0;
     }
 

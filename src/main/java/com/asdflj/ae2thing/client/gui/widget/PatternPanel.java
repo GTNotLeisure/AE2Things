@@ -10,29 +10,23 @@ import java.util.Set;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.init.Blocks;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumChatFormatting;
 import net.minecraftforge.common.MinecraftForge;
 
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
 
 import com.asdflj.ae2thing.AE2Thing;
 import com.asdflj.ae2thing.client.event.EncodeEvent;
-import com.asdflj.ae2thing.client.gui.GuiWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.client.gui.IWidgetGui;
 import com.asdflj.ae2thing.client.gui.container.ContainerWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.client.gui.container.slot.SlotPatternFake;
 import com.asdflj.ae2thing.client.localization.ButtonTooltips;
-import com.asdflj.ae2thing.client.render.PatternSlotOverlay;
 import com.asdflj.ae2thing.nei.ButtonConstants;
 import com.asdflj.ae2thing.nei.NEI_TH_Config;
-import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
 import com.asdflj.ae2thing.network.CPacketTerminalBtns;
 import com.asdflj.ae2thing.util.Ae2ReflectClient;
 import com.asdflj.ae2thing.util.ModAndClassUtil;
@@ -43,7 +37,6 @@ import appeng.api.config.ItemSubstitution;
 import appeng.api.config.PatternBeSubstitution;
 import appeng.api.config.PatternSlotConfig;
 import appeng.api.config.Settings;
-import appeng.api.storage.data.IAEStack;
 import appeng.client.gui.AEBaseGui;
 import appeng.client.gui.widgets.GuiImgButton;
 import appeng.client.gui.widgets.GuiScrollbar;
@@ -60,7 +53,7 @@ import appeng.helpers.InventoryAction;
 import codechicken.nei.NEIClientUtils;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-public class PatternPanel implements IAEBasePanel, OutputSelectionButton.Host {
+public class PatternPanel implements IAEBasePanel {
 
     private final AEBaseGui parent;
     private final IWidgetGui gui;
@@ -77,7 +70,7 @@ public class PatternPanel implements IAEBasePanel, OutputSelectionButton.Host {
     protected GuiImgButton beSubstitutionsDisabledBtn;
     protected GuiFCImgButton combineEnableBtn;
     protected GuiFCImgButton combineDisableBtn;
-    protected OutputSelectionButton outputChoiceBtn;
+    protected RecipeOutputOverlay outputSelectionOverlay;
     protected GuiTabButton tabProcessButton;
     protected GuiTabButton tabCraftButton;
     protected final GuiScrollbar processingScrollBar = new GuiScrollbar();
@@ -97,29 +90,14 @@ public class PatternPanel implements IAEBasePanel, OutputSelectionButton.Host {
     private static final int MODE_TAB_X = 39;
     private static final int MODE_TAB_Y = 93;
     private static final int MODE_TAB_SIZE = 22;
-    private static final int OUTPUT_BUTTON_X = 91;
-    private static final int OUTPUT_BUTTON_Y = 33;
-    private static final int PICKER_COLUMNS = 9;
-    private static final int PICKER_MAX_ROWS = 5;
-    private static final int PICKER_CELL = 18;
-    private static final int PICKER_PADDING = 5;
-    private static final int PICKER_HEADER = 22;
+    private static final int OUTPUT_BUTTON_X = 95;
+    private static final int OUTPUT_BUTTON_Y = 37;
     private final List<PanelSection> sections = new ObjectArrayList<>();
     private final List<SlotLayout> slotLayouts = new ObjectArrayList<>();
     private int absX;
     private int absY;
     private int lastPageCount = -1;
     private boolean initialized;
-    private boolean outputPickerOpen;
-    private int outputPickerPage;
-    private int outputPickerX;
-    private int outputPickerY;
-    private int outputPickerWidth;
-    private int outputPickerHeight;
-    private int outputPickerColumns;
-    private int outputPickerRows;
-    private int outputPickerCapacity;
-    private int outputPickerPageCount;
 
     public PatternPanel(IWidgetGui gui, ContainerWirelessDualInterfaceTerminal container) {
         this.gui = gui;
@@ -282,8 +260,9 @@ public class PatternPanel implements IAEBasePanel, OutputSelectionButton.Host {
         this.captureSlotLayout();
         this.gui.getButtonList()
             .add(this.encodeBtn = new EncodeButton(this.absX + 11, this.absY + 118));
+        this.outputSelectionOverlay = new RecipeOutputOverlay(this.parent, this.container);
         this.gui.getButtonList()
-            .add(this.outputChoiceBtn = new OutputSelectionButton(this));
+            .add(this.outputSelectionOverlay.getButton());
         this.gui.getButtonList()
             .add(
                 this.tabProcessButton = new GuiTabButton(
@@ -416,7 +395,7 @@ public class PatternPanel implements IAEBasePanel, OutputSelectionButton.Host {
             || button == this.beSubstitutionsDisabledBtn
             || button == this.combineEnableBtn
             || button == this.combineDisableBtn
-            || button == this.outputChoiceBtn
+            || this.outputSelectionOverlay != null && button == this.outputSelectionOverlay.getButton()
             || button == this.tabProcessButton
             || button == this.tabCraftButton;
     }
@@ -529,11 +508,7 @@ public class PatternPanel implements IAEBasePanel, OutputSelectionButton.Host {
         } else if (ModAndClassUtil.isBeSubstitutionsButton && beSubstitutionsEnabledBtn == btn) {
             AE2Thing.proxy.netHandler.sendToServer(new CPacketTerminalBtns("PatternTerminal.beSubstitute", 0));
             return true;
-        } else if (this.outputChoiceBtn == btn) {
-            this.outputChoiceBtn.cycle();
-            return true;
-        }
-        return false;
+        } else return this.outputSelectionOverlay != null && this.outputSelectionOverlay.handleAction(btn);
     }
 
     @Override
@@ -702,316 +677,42 @@ public class PatternPanel implements IAEBasePanel, OutputSelectionButton.Host {
     }
 
     private void updateOutputChoiceButton() {
-        if (this.outputChoiceBtn == null) return;
+        if (this.outputSelectionOverlay == null) return;
         final int offset = this.container.inverted ? 18 * -3 : 0;
-        this.outputChoiceBtn.xPosition = this.absX + OUTPUT_BUTTON_X + offset;
-        this.outputChoiceBtn.yPosition = this.absY + OUTPUT_BUTTON_Y;
-        final boolean showButton = !this.container.isCraftingMode() && this.container.getRecipeOutputSelection()
-            .hasChoices();
-        this.outputChoiceBtn.visible = showButton;
-        this.outputChoiceBtn.enabled = showButton;
-        if (!showButton) this.outputPickerOpen = false;
-    }
-
-    @Override
-    public void cycleOutputSelection() {
-        if (this.container.isCraftingMode() || !this.container.getRecipeOutputSelection()
-            .hasChoices()) return;
-        AE2Thing.proxy.netHandler
-            .sendToServer(new CPacketTerminalBtns("PatternTerminal.CycleOutput", isShiftKeyDown() ? -1 : 1));
-    }
-
-    @Override
-    public void toggleOutputPicker() {
-        if (this.outputPickerOpen) {
-            this.outputPickerOpen = false;
-            return;
-        }
-        this.outputPickerOpen = true;
-        if (this.layoutOutputPicker()) {
-            this.outputPickerPage = this.container.getRecipeOutputSelection()
-                .selectedIndex() / this.outputPickerCapacity;
-            this.layoutOutputPicker();
-        }
+        this.outputSelectionOverlay
+            .setButtonPosition(this.absX + OUTPUT_BUTTON_X + offset, this.absY + OUTPUT_BUTTON_Y);
+        this.outputSelectionOverlay.updateVisibility();
     }
 
     public boolean closeOutputPicker() {
-        final boolean wasOpen = this.outputPickerOpen;
-        this.outputPickerOpen = false;
-        return wasOpen;
+        return this.outputSelectionOverlay != null && this.outputSelectionOverlay.closePicker();
     }
 
     public boolean isOutputPickerOpen() {
-        return this.outputPickerOpen;
+        return this.outputSelectionOverlay != null && this.outputSelectionOverlay.isPickerOpen();
     }
 
     public boolean handleOutputPickerClick(int mouseX, int mouseY, int button) {
+        if (this.outputSelectionOverlay == null) return false;
         this.updateOutputChoiceButton();
-        if (button == 1 && this.outputChoiceBtn != null && this.outputChoiceBtn.mouseRightPressed(mouseX, mouseY))
-            return true;
-        if (!this.outputPickerOpen) return false;
-        if (!this.layoutOutputPicker()) {
-            this.outputPickerOpen = false;
-            return false;
-        }
-        if (!this.isOutputPickerAt(mouseX, mouseY)) {
-            this.outputPickerOpen = false;
-            return true;
-        }
-        if (button == 0) {
-            final int index = this.getOutputPickerIndexAt(mouseX, mouseY);
-            if (index >= 0) {
-                final RecipeOutputSelection selection = this.container.getRecipeOutputSelection();
-                if (index != selection.selectedIndex()) {
-                    AE2Thing.proxy.netHandler
-                        .sendToServer(new CPacketTerminalBtns("PatternTerminal.SelectOutput", index));
-                }
-                this.outputPickerOpen = false;
-            }
-        }
-        return true;
+        return this.outputSelectionOverlay.mouseClicked(mouseX, mouseY, button);
     }
 
     public boolean handleOutputPickerWheel(int mouseX, int mouseY, int wheel) {
-        if (!this.outputPickerOpen) return false;
-        if (!this.layoutOutputPicker()) {
-            this.outputPickerOpen = false;
-            return false;
-        }
-        if (!this.isOutputPickerAt(mouseX, mouseY)) return false;
-        if (this.outputPickerPageCount > 1) {
-            final int step = wheel < 0 ? 1 : -1;
-            this.outputPickerPage = Math.floorMod(this.outputPickerPage + step, this.outputPickerPageCount);
-        }
-        return true;
+        return this.outputSelectionOverlay != null && this.outputSelectionOverlay.mouseWheel(mouseX, mouseY, wheel);
     }
 
     public boolean isOutputPickerAt(int mouseX, int mouseY) {
-        return this.outputPickerOpen && mouseX >= this.outputPickerX
-            && mouseX < this.outputPickerX + this.outputPickerWidth
-            && mouseY >= this.outputPickerY
-            && mouseY < this.outputPickerY + this.outputPickerHeight;
-    }
-
-    private boolean layoutOutputPicker() {
-        final RecipeOutputSelection selection = this.container.getRecipeOutputSelection();
-        if (!this.outputPickerOpen || !selection.hasChoices()) return false;
-        final int count = selection.outputs()
-            .size();
-        this.outputPickerColumns = Math.min(PICKER_COLUMNS, count);
-        this.outputPickerRows = Math
-            .clamp((count + this.outputPickerColumns - 1) / this.outputPickerColumns, 1, PICKER_MAX_ROWS);
-        this.outputPickerCapacity = this.outputPickerColumns * this.outputPickerRows;
-        this.outputPickerPageCount = (count + this.outputPickerCapacity - 1) / this.outputPickerCapacity;
-        this.outputPickerPage = Math.clamp(this.outputPickerPage, 0, this.outputPickerPageCount - 1);
-        final FontRenderer font = Minecraft.getMinecraft().fontRenderer;
-        int headerWidth = Math.max(
-            font == null ? 0 : font.getStringWidth(ButtonTooltips.output_selector_picker_title.getLocal()),
-            font == null ? 0 : font.getStringWidth(ButtonTooltips.output_selector_picker_hint.getLocal()));
-        if (font != null && this.outputPickerPageCount > 1) {
-            final String page = ButtonTooltips.output_selector_picker_page
-                .getLocal(this.outputPickerPageCount, this.outputPickerPageCount);
-            headerWidth = Math.max(headerWidth, font.getStringWidth(page) * 2 + 8);
-        }
-        this.outputPickerWidth = Math
-            .max(this.outputPickerColumns * PICKER_CELL + PICKER_PADDING * 2, headerWidth + PICKER_PADDING * 2);
-        this.outputPickerHeight = PICKER_HEADER + this.outputPickerRows * PICKER_CELL + PICKER_PADDING;
-
-        int preferredX = this.absX - this.outputPickerWidth - 5;
-        if (preferredX < 4) preferredX = this.absX + PANEL_WIDTH + 5;
-        final int maxX = Math.max(4, this.parent.width - this.outputPickerWidth - 4);
-        this.outputPickerX = Math.max(4, Math.min(preferredX, maxX));
-        final int maxY = Math.max(4, this.parent.height - this.outputPickerHeight - 4);
-        this.outputPickerY = Math.max(4, Math.min(this.absY + 2, maxY));
-        return true;
-    }
-
-    private int getOutputPickerIndexAt(int mouseX, int mouseY) {
-        final int relX = mouseX - this.outputPickerX - PICKER_PADDING;
-        final int relY = mouseY - this.outputPickerY - PICKER_HEADER;
-        if (relX < 0 || relY < 0) return -1;
-        final int column = relX / PICKER_CELL;
-        final int row = relY / PICKER_CELL;
-        if (column >= this.outputPickerColumns || row >= this.outputPickerRows) return -1;
-        final int index = this.outputPickerPage * this.outputPickerCapacity + row * this.outputPickerColumns + column;
-        return index < this.container.getRecipeOutputSelection()
-            .outputs()
-            .size() ? index : -1;
+        return this.outputSelectionOverlay != null && this.outputSelectionOverlay.isPickerAt(mouseX, mouseY);
     }
 
     public void drawOutputPicker(int mouseX, int mouseY) {
-        if (!this.outputPickerOpen) return;
-        if (!this.layoutOutputPicker()) {
-            this.outputPickerOpen = false;
-            return;
-        }
-        final RecipeOutputSelection selection = this.container.getRecipeOutputSelection();
-        final int hovered = this.getOutputPickerIndexAt(mouseX, mouseY);
-        final Minecraft mc = Minecraft.getMinecraft();
-        final FontRenderer font = mc.fontRenderer;
-        final int x = this.outputPickerX;
-        final int y = this.outputPickerY;
-        final int width = this.outputPickerWidth;
-        final int height = this.outputPickerHeight;
-
-        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
-        GL11.glPushMatrix();
-        try {
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
-            GL11.glDepthMask(false);
-            GL11.glDisable(GL11.GL_LIGHTING);
-            GL11.glEnable(GL11.GL_BLEND);
-            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-
-            Gui.drawRect(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF000000);
-            Gui.drawRect(x, y, x + width, y + height, 0xFFC6C6C6);
-            Gui.drawRect(x, y, x + width, y + 1, 0xFFFFFFFF);
-            Gui.drawRect(x, y, x + 1, y + height, 0xFFFFFFFF);
-            Gui.drawRect(x + width - 1, y + 1, x + width, y + height, 0xFF555555);
-            Gui.drawRect(x + 1, y + height - 1, x + width - 1, y + height, 0xFF555555);
-            font.drawString(
-                ButtonTooltips.output_selector_picker_title.getLocal(),
-                x + PICKER_PADDING,
-                y + 3,
-                0x404040);
-            font.drawString(
-                ButtonTooltips.output_selector_picker_hint.getLocal(),
-                x + PICKER_PADDING,
-                y + 12,
-                0x5A5A5A);
-            if (this.outputPickerPageCount > 1) {
-                final String page = ButtonTooltips.output_selector_picker_page
-                    .getLocal(this.outputPickerPage + 1, this.outputPickerPageCount);
-                font.drawString(page, x + width - PICKER_PADDING - font.getStringWidth(page), y + 3, 0x404040);
-            }
-
-            final int start = this.outputPickerPage * this.outputPickerCapacity;
-            final int end = Math.min(
-                selection.outputs()
-                    .size(),
-                start + this.outputPickerCapacity);
-            for (int index = start; index < end; index++) {
-                final int local = index - start;
-                final int cellX = x + PICKER_PADDING + (local % this.outputPickerColumns) * PICKER_CELL;
-                final int cellY = y + PICKER_HEADER + (local / this.outputPickerColumns) * PICKER_CELL;
-                final boolean selected = index == selection.selectedIndex();
-                final boolean cellHovered = index == hovered;
-                Gui.drawRect(cellX, cellY, cellX + 18, cellY + 18, cellHovered ? 0xFFFFFFFF : 0xFF373737);
-                Gui.drawRect(cellX + 1, cellY + 1, cellX + 17, cellY + 17, cellHovered ? 0xFFB7C6D4 : 0xFF8B8B8B);
-                if (selected) {
-                    final int color = 0xFF55FF55;
-                    Gui.drawRect(cellX + 1, cellY + 1, cellX + 17, cellY + 2, color);
-                    Gui.drawRect(cellX + 1, cellY + 16, cellX + 17, cellY + 17, color);
-                    Gui.drawRect(cellX + 1, cellY + 2, cellX + 2, cellY + 16, color);
-                    Gui.drawRect(cellX + 16, cellY + 2, cellX + 17, cellY + 16, color);
-                }
-            }
-
-            for (int index = start; index < end; index++) {
-                final int local = index - start;
-                final int cellX = x + PICKER_PADDING + (local % this.outputPickerColumns) * PICKER_CELL;
-                final int cellY = y + PICKER_HEADER + (local / this.outputPickerColumns) * PICKER_CELL;
-                final IAEStack<?> option = selection.getOutput(index);
-                if (option != null) {
-                    GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                    option.drawInGui(mc, cellX + 1, cellY + 1);
-                    GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                    PatternSlotOverlay.drawCraftable(this.parent, cellX + 1, cellY + 1, option);
-                }
-            }
-            GL11.glDisable(GL11.GL_LIGHTING);
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-
-            for (int index = start; index < end; index++) {
-                final IAEStack<?> option = selection.getOutput(index);
-                if (option == null || option.getStackSize() <= 1) continue;
-                final long amount = option.getStackSize();
-                final String count = formatPickerCount(amount);
-                final int local = index - start;
-                final int cellX = x + PICKER_PADDING + (local % this.outputPickerColumns) * PICKER_CELL;
-                final int cellY = y + PICKER_HEADER + (local / this.outputPickerColumns) * PICKER_CELL;
-                GL11.glPushMatrix();
-                GL11.glTranslatef(cellX + 17.0F, cellY + 13.0F, 0.0F);
-                GL11.glScalef(0.5F, 0.5F, 1.0F);
-                font.drawStringWithShadow(count, -font.getStringWidth(count), 0, 0xFFFFFF);
-                GL11.glPopMatrix();
-            }
-
-            if (hovered >= 0) {
-                final IAEStack<?> option = selection.getOutput(hovered);
-                if (option != null) {
-                    this.showOutputTooltip(
-                        this.buildOutputTooltip(option, hovered == selection.selectedIndex()),
-                        mouseX,
-                        mouseY);
-                }
-            }
-        } finally {
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-            GL11.glPopMatrix();
-            GL11.glPopAttrib();
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        }
-    }
-
-    private void showOutputTooltip(List<String> lines, int mouseX, int mouseY) {
-        if (this.parent instanceof GuiWirelessDualInterfaceTerminal dualInterfaceTerm) {
-            dualInterfaceTerm.showRecipeOutputTooltip(lines, mouseX + 12, mouseY - 12);
-        }
-    }
-
-    private List<String> buildOutputTooltip(IAEStack<?> option, boolean selected) {
-        final List<String> lines = new ObjectArrayList<>();
-        lines.add(option.getDisplayName());
-        final long amount = option.getStackSize();
-        if (amount > 1) {
-            lines.add(EnumChatFormatting.GRAY + ButtonTooltips.output_selector_amount.getLocal(amount));
-        }
-        if (selected) lines.add(ButtonTooltips.output_selector_current.getLocal());
-        lines.add(ButtonTooltips.output_selector_choose.getLocal());
-        return lines;
-    }
-
-    @Override
-    public String getOutputSelectionTooltip() {
-        final String title = ButtonTooltips.output_selector.getLocal();
-        final RecipeOutputSelection selection = this.container.getRecipeOutputSelection();
-        final IAEStack<?> selected = selection.selectedOutput();
-        final String name = selected == null ? "?" : selected.getDisplayName();
-        return title + "\n"
-            + ButtonTooltips.output_selector_ready.getLocal(
-                name,
-                selection.selectedIndex() + 1,
-                selection.outputs()
-                    .size());
-    }
-
-    @Override
-    public IAEStack<?> getSelectedOutputStack() {
-        final RecipeOutputSelection selection = this.container.getRecipeOutputSelection();
-        final IAEStack<?> selected = selection.selectedOutput();
-        if (selected != null) return selected;
-        if (this.container.outputsSync != null) {
-            return this.container.outputsSync.get()
-                .getAEStackInSlot(0);
-        }
-        return null;
-    }
-
-    @Override
-    public void drawOutputStackOverlay(IAEStack<?> stack, int x, int y) {
-        PatternSlotOverlay.drawCraftable(this.parent, x, y, stack);
-    }
-
-    private static String formatPickerCount(long amount) {
-        return amount > 9999 ? "9999+" : Long.toString(amount);
+        if (this.outputSelectionOverlay != null) this.outputSelectionOverlay.drawPicker(mouseX, mouseY);
     }
 
     @Override
     public void onGuiClosed() {
-        this.outputPickerOpen = false;
+        if (this.outputSelectionOverlay != null) this.outputSelectionOverlay.closePicker();
     }
 
     private record PanelSection(int x, int y, int width, int height, int textureX, int textureY) {
