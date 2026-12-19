@@ -67,6 +67,7 @@ public class ClientProxy extends CommonProxy {
     private static GuiOverlayButton overlayButton = null;
     public static List<MouseWheelHandler> mouseHandlers = new ObjectArrayList<>();
     private static GuiBaseInterfaceWireless.InterfaceWirelessEntryWrapper entryWrapper = null;
+    private static boolean preserveInterfaceHighlightOnClose = false;
 
     @Override
     public void scheduleClientTask(Runnable task) {
@@ -85,6 +86,16 @@ public class ClientProxy extends CommonProxy {
 
     public static GuiBaseInterfaceWireless.InterfaceWirelessEntryWrapper getInterfaceHighlightEntry() {
         return entryWrapper;
+    }
+
+    public static void preserveInterfaceHighlightForSubGui() {
+        preserveInterfaceHighlightOnClose = true;
+    }
+
+    public static boolean consumeInterfaceHighlightPreservation() {
+        final boolean preserve = preserveInterfaceHighlightOnClose;
+        preserveInterfaceHighlightOnClose = false;
+        return preserve;
     }
 
     @Override
@@ -202,9 +213,12 @@ public class ClientProxy extends CommonProxy {
             .getPatternOutputSlot()
             .getHasStack()) return;
 
-        if (!interfaceWireless.isHighlightSlotTargetable() && !interfaceWireless.advanceHighlight()) {
-            EncodeEvent.encode = false;
-            return;
+        if (!interfaceWireless.isHighlightSlotTargetable()) {
+            if (interfaceWireless.isRestoringHighlight()) return;
+            if (!interfaceWireless.advanceHighlight()) {
+                EncodeEvent.encode = false;
+                return;
+            }
         }
 
         GuiBaseInterfaceWireless.InterfaceWirelessEntryWrapper target = getInterfaceHighlightEntry();

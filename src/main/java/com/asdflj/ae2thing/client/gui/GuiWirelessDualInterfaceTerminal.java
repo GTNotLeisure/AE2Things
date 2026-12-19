@@ -91,6 +91,7 @@ import codechicken.nei.PositionedStack;
 import codechicken.nei.item.ItemFluidDisplay;
 import codechicken.nei.recipe.IRecipeHandler;
 import codechicken.nei.recipe.RecipeCatalysts;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -134,6 +135,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     private boolean uploadCraft;
     private InterfaceNonConsumedItemSuffix recipeSuggestion = new InterfaceNonConsumedItemSuffix("");
     private boolean highlightSlotRendered;
+    private boolean restoreHighlightPending;
     private String interfaceSearchStats = "";
     private String interfaceSearchFeedbackKey;
     private String interfaceSearchFeedbackTooltip;
@@ -170,6 +172,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         this.addPanelComponents();
         ((ContainerMonitor) this.inventorySlots).setGui(this);
         this.baseXSize = this.xSize;
+        this.restoreHighlightPending = ClientProxy.getInterfaceHighlightEntry() != null;
     }
 
     private void addPanelComponents() {
@@ -472,6 +475,11 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             && this.patternPanel.handleOutputPickerClick(xCoord, yCoord, btn)) {
             return;
         }
+        if (btn == 2 && (Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU))
+            && this.patternPanel.isEncodeButtonAt(xCoord, yCoord)
+            && this.overwriteHighlightedPattern()) {
+            return;
+        }
         final DualPatternSlot patternVirtualSlot = this.findPatternPanelSlotAt(xCoord, yCoord);
         if (patternVirtualSlot != null) {
             this.pointerPanel = this.patternPanel;
@@ -760,13 +768,6 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         if (this.findPanelButtonAt(mouseX, mouseY) != null
             && (!(tooltip instanceof GuiButton button) || this.isNotPanelButton(button))) return;
         super.handleTooltip(mouseX, mouseY, tooltip);
-    }
-
-    public void showRecipeOutputTooltip(List<String> lines, int x, int y) {
-        this.deferredPanelTooltip = new ObjectArrayList<>(lines);
-        this.deferredPanelTooltipX = x;
-        this.deferredPanelTooltipY = y;
-        this.deferredPanelTooltipFont = this.fontRendererObj;
     }
 
     @Override
@@ -1161,7 +1162,9 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         this.sendPanelPositions();
         super.onGuiClosed();
         this.patternCheckIndex = null;
-        ClientProxy.setInterfaceHighlightEntry(null);
+        if (!ClientProxy.consumeInterfaceHighlightPreservation()) {
+            ClientProxy.setInterfaceHighlightEntry(null);
+        }
         EncodeEvent.encode = false;
         for (IAEBasePanel panel : this.componentTree.getPanels()) {
             panel.onGuiClosed();
@@ -1805,7 +1808,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     public void cycleHighlight(int direction) {
         List<InterfaceWirelessEntryWrapper> candidates = collectUploadCandidates(this.uploadRecipe, this.uploadCraft);
         if (candidates.isEmpty()) return;
-        InterfaceWirelessEntryWrapper current = ClientProxy.getInterfaceHighlightEntry();
+        InterfaceWirelessEntryWrapper current = this.resolveInterfaceHighlightEntry();
         int index = -1;
         if (current != null) {
             for (int i = 0; i < candidates.size(); i++) {
@@ -1820,8 +1823,25 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         scrollHighlightIntoView();
     }
 
-    public void scrollHighlightIntoView() {
+    private InterfaceWirelessEntryWrapper resolveInterfaceHighlightEntry() {
         InterfaceWirelessEntryWrapper current = ClientProxy.getInterfaceHighlightEntry();
+        if (current == null || current.entry == null) return null;
+        final InterfaceWirelessEntry entry = this.getInterfaceEntryAt(
+            current.entry.x,
+            current.entry.y,
+            current.entry.z,
+            current.entry.dim,
+            current.entry.side);
+        if (entry == null) return null;
+        if (entry != current.entry) {
+            current = new InterfaceWirelessEntryWrapper(entry, current.slot);
+            ClientProxy.setInterfaceHighlightEntry(current);
+        }
+        return current;
+    }
+
+    public void scrollHighlightIntoView() {
+        InterfaceWirelessEntryWrapper current = this.resolveInterfaceHighlightEntry();
         if (current == null || current.entry == null) return;
         final int entryTop = this.masterList.getVisibleEntryTop(current.entry);
         if (entryTop < 0) return;
@@ -1835,7 +1855,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     }
 
     public boolean isHighlightSlotTargetable() {
-        InterfaceWirelessEntryWrapper current = ClientProxy.getInterfaceHighlightEntry();
+        InterfaceWirelessEntryWrapper current = this.resolveInterfaceHighlightEntry();
         if (current == null || current.entry == null) return false;
         if (recipeSearchApplied && enhancedQuery().isActive()
             && !current.entry.matchesRecipeItems(recipeSuggestion, false)) return false;
@@ -1843,10 +1863,25 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             && this.masterList.getVisibleEntryTop(current.entry) >= 0;
     }
 
+    public boolean isRestoringHighlight() {
+        return this.restoreHighlightPending;
+    }
+
+    public boolean overwriteHighlightedPattern() {
+        final InterfaceWirelessEntryWrapper target = ClientProxy.getInterfaceHighlightEntry();
+        if (target == null || target.entry == null) return false;
+        AE2Thing.proxy.netHandler.sendToServer(
+            new CPacketTerminalBtns(
+                "InterfaceTerminal.OverwritePattern",
+                target.slot,
+                target.getDimensionalCoordSide()));
+        return true;
+    }
+
     public boolean advanceHighlight() {
         List<InterfaceWirelessEntryWrapper> candidates = collectUploadCandidates(this.uploadRecipe, this.uploadCraft);
         if (candidates.isEmpty()) return false;
-        InterfaceWirelessEntryWrapper current = ClientProxy.getInterfaceHighlightEntry();
+        InterfaceWirelessEntryWrapper current = this.resolveInterfaceHighlightEntry();
         if (current != null) {
             for (InterfaceWirelessEntryWrapper candidate : candidates) {
                 if (candidate.entry == current.entry) {
@@ -1863,8 +1898,14 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     protected boolean drawFirstHighlightSlotBG(InterfaceWirelessEntry entry, int x, int y, int slot) {
-        if (ClientProxy.getInterfaceHighlightEntry() != null && entry == ClientProxy.getInterfaceHighlightEntry().entry
-            && slot == ClientProxy.getInterfaceHighlightEntry().slot) {
+        InterfaceWirelessEntryWrapper current = ClientProxy.getInterfaceHighlightEntry();
+        if (current != null && current.entry != null
+            && entry.x == current.entry.x
+            && entry.y == current.entry.y
+            && entry.z == current.entry.z
+            && entry.dim == current.entry.dim
+            && entry.side == current.entry.side
+            && slot == current.slot) {
             this.highlightSlotRendered = true;
             updateColorAndDrawItemBorder(x, y);
             return true;
@@ -1874,16 +1915,25 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     protected void drawViewport(int relMouseX, int relMouseY) {
+        if (this.restoreHighlightPending) {
+            if (this.resolveInterfaceHighlightEntry() != null) {
+                this.scrollHighlightIntoView();
+            } else if (ClientProxy.getInterfaceHighlightEntry() == null) {
+                this.restoreHighlightPending = false;
+            }
+        }
         this.highlightSlotRendered = false;
         super.drawViewport(relMouseX, relMouseY);
-        if (!this.highlightSlotRendered && ClientProxy.getInterfaceHighlightEntry() != null) {
-            ClientProxy.setInterfaceHighlightEntry(null);
+        if (this.highlightSlotRendered) {
+            this.restoreHighlightPending = false;
+        } else if (!this.restoreHighlightPending) {
+            if (this.resolveInterfaceHighlightEntry() != null) ClientProxy.setInterfaceHighlightEntry(null);
         }
     }
 
-    public void applySearchSuffixes(Map<Long, String> suffixes) {
-        for (Map.Entry<Long, String> entry : suffixes.entrySet()) {
-            InterfaceWirelessEntry interfaceEntry = this.getInterfaceEntry(entry.getKey());
+    public void applySearchSuffixes(Long2ObjectMap<String> suffixes) {
+        for (Long2ObjectMap.Entry<String> entry : suffixes.long2ObjectEntrySet()) {
+            InterfaceWirelessEntry interfaceEntry = this.getInterfaceEntry(entry.getLongKey());
             if (interfaceEntry == null) continue;
 
             final String raw = entry.getValue() == null ? "" : entry.getValue();
@@ -1900,9 +1950,9 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         }
     }
 
-    public void applyInterfaceRecipeMaps(Map<Long, String> recipeMaps) {
-        for (Map.Entry<Long, String> entry : recipeMaps.entrySet()) {
-            final InterfaceWirelessEntry interfaceEntry = this.getInterfaceEntry(entry.getKey());
+    public void applyInterfaceRecipeMaps(Long2ObjectMap<String> recipeMaps) {
+        for (Long2ObjectMap.Entry<String> entry : recipeMaps.long2ObjectEntrySet()) {
+            final InterfaceWirelessEntry interfaceEntry = this.getInterfaceEntry(entry.getLongKey());
             if (interfaceEntry == null) continue;
             final String raw = entry.getValue();
             final String mapId = raw == null || raw.isEmpty() ? null : raw;

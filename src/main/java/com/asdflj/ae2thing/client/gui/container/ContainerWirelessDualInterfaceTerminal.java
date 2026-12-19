@@ -878,6 +878,43 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
         tryPlacePattern(slot, tag, true);
     }
 
+    public void overwritePattern(int slot, NBTTagCompound tag) {
+        final Pair<World, IInterfaceViewable> result = getWorldAndHost(tag);
+        if (result == null) return;
+        final IInventory patterns = result.right()
+            .getPatterns();
+        if (slot < 0 || slot >= patterns.getSizeInventory()) return;
+        final Slot outputSlot = this.patternPanel.getPatternOutputSlot();
+        final ItemStack targetPattern = patterns.getStackInSlot(slot);
+        final boolean reuseTarget = appeng.api.parts.IPatternTerminal.isEncodedPattern(targetPattern);
+        final ItemStack previousOutput = outputSlot.getStack() == null ? null
+            : outputSlot.getStack()
+                .copy();
+        final RecipeOutputSelection selection = this.recipeOutputSelection;
+        boolean placed = false;
+        try {
+            if (reuseTarget) {
+                outputSlot.putStack(targetPattern.copy());
+                if (!((appeng.api.parts.IPatternTerminal) this.it).encode(
+                    this.getPowerSource(),
+                    this.getMonitor(),
+                    this.getActionSource(),
+                    this.getPlayerInv().player.getCommandSenderName(),
+                    result.left())) return;
+            } else {
+                this.patternPanel.encode();
+            }
+            if (!outputSlot.getHasStack()) return;
+            if (!selection.isEmpty()) this.restoreRecipeOutputSelection(selection);
+            placed = this.tryPlacePattern(slot, tag, true) == PlaceResult.OK;
+        } finally {
+            if (!placed) {
+                outputSlot.putStack(previousOutput);
+                if (!selection.isEmpty()) this.restoreRecipeOutputSelection(selection);
+            }
+        }
+    }
+
     public PlaceResult tryPlacePattern(int slot, NBTTagCompound tag) {
         return tryPlacePattern(slot, tag, false);
     }

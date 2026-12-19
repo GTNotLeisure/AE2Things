@@ -21,6 +21,7 @@ import org.lwjgl.input.Mouse;
 
 import com.asdflj.ae2thing.AE2Thing;
 import com.asdflj.ae2thing.client.event.EncodeEvent;
+import com.asdflj.ae2thing.client.gui.GuiWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.client.gui.IWidgetGui;
 import com.asdflj.ae2thing.client.gui.container.ContainerWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.client.gui.container.slot.SlotPatternFake;
@@ -404,6 +405,14 @@ public class PatternPanel implements IAEBasePanel {
         return this.encodeBtn.getMouseIn();
     }
 
+    public boolean isEncodeButtonAt(int mouseX, int mouseY) {
+        return this.encodeBtn != null && this.encodeBtn.visible
+            && mouseX >= this.encodeBtn.xPosition
+            && mouseX < this.encodeBtn.xPosition + this.encodeBtn.width
+            && mouseY >= this.encodeBtn.yPosition
+            && mouseY < this.encodeBtn.yPosition + this.encodeBtn.height;
+    }
+
     @Override
     public boolean hideItemPanelSlot(int tx, int ty, int tw, int th) {
         if (tw <= 0 || th <= 0) {
@@ -470,6 +479,11 @@ public class PatternPanel implements IAEBasePanel {
             return true;
         } else if (this.encodeBtn == btn) {
             int value = (isCtrlKeyDown() ? 1 : 0) << 1 | (isShiftKeyDown() ? 1 : 0);
+            if (value == 0 && NEIClientUtils.altKey()
+                && this.parent instanceof GuiWirelessDualInterfaceTerminal dual
+                && dual.overwriteHighlightedPattern()) {
+                return true;
+            }
             AE2Thing.proxy.netHandler.sendToServer(new CPacketTerminalBtns("PatternTerminal.Encode", value));
             if (value == 0 && NEIClientUtils.altKey()) {
                 MinecraftForge.EVENT_BUS.post(new EncodeEvent(true));

@@ -49,7 +49,6 @@ import com.asdflj.ae2thing.util.DimensionalCoordSide;
 import com.asdflj.ae2thing.util.GTUtil;
 import com.asdflj.ae2thing.util.ModAndClassUtil;
 import com.asdflj.ae2thing.util.NeCharUtil;
-import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfaceNonConsumedItemSuffix;
 import com.asdflj.ae2thing.util.enhancedsearch.SearchTokens;
@@ -1399,8 +1398,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             return false;
         }
         if (onlyBrokenRecipes && !entry.hasBrokenSlot()) return false;
-        if (onlySubstitute && !entry.hasUseSubstitute()) return false;
-        return true;
+        return !onlySubstitute || entry.hasUseSubstitute();
     }
 
     final boolean passesEntryDisplayFilters(InterfaceWirelessEntry entry) {
@@ -1509,6 +1507,13 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
 
     public InterfaceWirelessEntry getInterfaceEntry(long id) {
         return this.masterList.list.get(id);
+    }
+
+    public InterfaceWirelessEntry getInterfaceEntryAt(int x, int y, int z, int dim, int side) {
+        for (InterfaceWirelessEntry entry : this.masterList.list.values()) {
+            if (entry.x == x && entry.y == y && entry.z == z && entry.dim == dim && entry.side == side) return entry;
+        }
+        return null;
     }
 
     public static class InterfaceWirelessEntryWrapper {
@@ -1851,7 +1856,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         /** Should recipe be filtered out/grayed out? */
         boolean[] filteredRecipes;
         private int hoveredSlotIdx = -1;
-        int circuitMask = CircuitMask.ZERO;
+        int circuitMask;
 
         InterfaceWirelessEntry(long id, String name, String suffix, int rows, int rowSize, int numSlots, boolean online,
             boolean p2pOutput, IAEStackType<?>[] supportedStackTypes, int priority) {
@@ -1956,14 +1961,10 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             return changed;
         }
 
-        public void fullItemUpdate(NBTTagList items, int ignoredSize) {
-            this.fullItemUpdate(items);
-        }
-
         boolean resize(int rows, int rowSize, int numSlots) {
             rows = Math.max(0, rows);
             rowSize = Math.max(1, rowSize);
-            numSlots = Math.max(0, Math.min(numSlots, rows * rowSize));
+            numSlots = Math.clamp(numSlots, 0, rows * rowSize);
             if (this.rows == rows && this.rowSize == rowSize && this.numSlots == numSlots) return false;
             this.clearPatternSearchCache();
             this.rows = rows;

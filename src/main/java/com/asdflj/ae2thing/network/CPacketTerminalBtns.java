@@ -197,6 +197,9 @@ public class CPacketTerminalBtns implements IMessage {
                     case "InterfaceTerminal.PlacePattern" -> {
                         if (intValue != null && tag != null) ciw.PlacePattern(intValue, tag);
                     }
+                    case "InterfaceTerminal.OverwritePattern" -> {
+                        if (intValue != null && tag != null) ciw.overwritePattern(intValue, tag);
+                    }
                 }
 
             }
