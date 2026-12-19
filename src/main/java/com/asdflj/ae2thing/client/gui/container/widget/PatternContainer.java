@@ -217,6 +217,7 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
         for (final Slot s : this.craftingSlots) {
             s.putStack(null);
         }
+        this.container.clearRecipeOutputSelection();
         this.updateOutput();
         this.detectAndSendChanges();
     }
@@ -233,6 +234,7 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
         if (canDouble(inputs, multi) && canDouble(outputs, multi)) {
             doubleStacksInternal(inputs, multi);
             doubleStacksInternal(outputs, multi);
+            this.container.clearRecipeOutputSelection();
         }
         this.detectAndSendChanges();
     }

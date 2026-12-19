@@ -8,7 +8,7 @@ categories:
   - ae2things
 author: vcwdfca
 date: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-19
 ---
 
 # Legacy and Reference
@@ -64,7 +64,7 @@ The main config file is `config/ae2thing/ae2thing.cfg`.
 
 The relevant options live under **AE2 Thing** and **AE2 Thing → Dual Interface Terminal**.
 
-- Auto upload pattern, enhanced recipe search and search debug
+- Auto upload pattern, byproduct filtering, enhanced recipe search and search debug
 - Recipe-name filling, including circuit and non-consumed ingredient options
 - Terminal history, pinned crafting bar and inventory state
 - NEI quick order and NEI auto crafting inside AE terminals

@@ -14,6 +14,7 @@ public interface ButtonConstants {
     String DUAL_INTERFACE_TERMINAL_APPEND_CIRCUIT_DAMAGE = "ae2thing.dual_interface_terminal.append_circuit_damage";
     String DUAL_INTERFACE_TERMINAL_APPEND_NON_CONSUMED_ITEMS = "ae2thing.dual_interface_terminal.append_non_consumed_items";
     String DUAL_INTERFACE_TERMINAL_AUTO_UPLOAD = "ae2thing.dual_interface_terminal.auto_upload";
+    String DUAL_INTERFACE_TERMINAL_FILTER_BYPRODUCTS = "ae2thing.dual_interface_terminal.filter_byproducts";
     String DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH = "ae2thing.dual_interface_terminal.enhanced_search";
     String DUAL_INTERFACE_TERMINAL_INCLUDE_NON_CONSUMED = "ae2thing.dual_interface_terminal.include_non_consumed";
     String DUAL_INTERFACE_TERMINAL_NO_MERGE = "ae2thing.dual_interface_terminal.no_merge_identifiers";

@@ -76,6 +76,7 @@ public class NEI_TH_Config implements IConfigureNEI {
         }
         addOption(new BaseTextField(ButtonConstants.DUAL_INTERFACE_TERMINAL_NO_MERGE));
         addOption(new BaseToggleButton(ButtonConstants.DUAL_INTERFACE_TERMINAL_AUTO_UPLOAD, false));
+        addOption(new BaseToggleButton(ButtonConstants.DUAL_INTERFACE_TERMINAL_FILTER_BYPRODUCTS));
         addOption(new BaseToggleButton(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH, false));
         addOption(new BaseToggleButton(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH_DEBUG, false));
         addOption(new BaseToggleButton(ButtonConstants.HIDE_ENCODE_BUTTON_TOOLTIP, false));

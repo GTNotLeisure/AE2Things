@@ -42,6 +42,8 @@ import com.asdflj.ae2thing.inventory.item.INetworkTerminal;
 import com.asdflj.ae2thing.inventory.item.PatternModifierInventory;
 import com.asdflj.ae2thing.inventory.item.WirelessDualInterfaceTerminalInventory;
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
+import com.asdflj.ae2thing.nei.object.OrderStack;
+import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
 import com.asdflj.ae2thing.network.SPacketInterfaceRecipeMapUpdate;
 import com.asdflj.ae2thing.network.SPacketInterfaceSuffixUpdate;
 import com.asdflj.ae2thing.util.Ae2Reflect;
@@ -83,6 +85,7 @@ import appeng.container.sync.SyncRegistrar;
 import appeng.container.sync.handlers.AEStackInventorySyncHandler;
 import appeng.container.sync.handlers.BooleanSyncHandler;
 import appeng.container.sync.handlers.IntSyncHandler;
+import appeng.container.sync.handlers.ObjectSyncHandler;
 import appeng.core.AELog;
 import appeng.core.sync.network.NetworkHandler;
 import appeng.core.sync.packets.PacketInterfaceTerminalUpdate;
@@ -106,6 +109,8 @@ import codechicken.nei.recipe.StackInfo;
 import it.unimi.dsi.fastutil.Pair;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair;
 
 public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
@@ -137,6 +142,8 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
     private final BooleanSyncHandler invertedSync;
     private final IntSyncHandler activePageSync;
     private final BooleanSyncHandler prioritizeSync;
+    private final ObjectSyncHandler<RecipeOutputSelection> recipeOutputSelectionSync;
+    private RecipeOutputSelection recipeOutputSelection;
 
     private final IPatternTerminal it;
 
@@ -158,6 +165,20 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
             this.inputsSync = null;
             this.outputsSync = null;
         }
+        RecipeOutputSelection initialOutputSelection = RecipeOutputSelection.EMPTY;
+        if (this.host instanceof WirelessDualInterfaceTerminalInventory inv) {
+            final RecipeOutputSelection stored = inv.getRecipeOutputSelection();
+            if (!stored.isEmpty() && matchesSelectedOutput(stored, inv.getOutputExInventory())) {
+                initialOutputSelection = stored;
+            }
+        }
+        this.recipeOutputSelection = initialOutputSelection;
+        this.recipeOutputSelectionSync = sync
+            .objectS2C("recipeOutputSelection", RecipeOutputSelection.CODEC, initialOutputSelection)
+            .onClientChange((o, n) -> {
+                this.recipeOutputSelection = n == null ? RecipeOutputSelection.EMPTY : n;
+                this.onUpdate("recipeOutputSelection", o, n);
+            });
         this.craftingModeSync = sync.booleanS2C("craftingMode")
             .onClientChange((o, n) -> {
                 this.craftingMode = n;
@@ -200,6 +221,82 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
         this.setMonitor();
         this.lockSlot();
         this.bindPlayerInventory(ip, 14, 0);
+    }
+
+    private static boolean matchesSelectedOutput(RecipeOutputSelection selection, IAEStackInventory inventory) {
+        if (selection == null || selection.isEmpty() || inventory == null) return false;
+        IAEStack<?> stored = null;
+        for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
+            final IAEStack<?> stack = inventory.getAEStackInSlot(slot);
+            if (stack == null) continue;
+            if (stored != null) return false;
+            stored = stack;
+        }
+        if (stored == null) return false;
+        final IAEStack<?> expected = selection.selectedOutput();
+        return expected != null && stored.isSameType(expected) && stored.getStackSize() == expected.getStackSize();
+    }
+
+    public RecipeOutputSelection getRecipeOutputSelection() {
+        return this.recipeOutputSelection;
+    }
+
+    private void publishRecipeOutputSelection() {
+        this.recipeOutputSelectionSync.set(this.recipeOutputSelection);
+        if (this.host instanceof WirelessDualInterfaceTerminalInventory inv) {
+            inv.setRecipeOutputSelection(this.recipeOutputSelection);
+        }
+    }
+
+    public void clearRecipeOutputSelection() {
+        if (this.recipeOutputSelection.isEmpty()) return;
+        this.recipeOutputSelection = RecipeOutputSelection.EMPTY;
+        this.publishRecipeOutputSelection();
+    }
+
+    public ObjectList<OrderStack<?>> applyRecipeOutputFilter(ObjectList<OrderStack<?>> outputs, boolean filter) {
+        if (!filter || outputs == null || outputs.size() <= 1) {
+            this.clearRecipeOutputSelection();
+            return outputs;
+        }
+        final RecipeOutputSelection selection = RecipeOutputSelection.of(outputs);
+        if (!selection.hasChoices()) {
+            this.clearRecipeOutputSelection();
+            return outputs;
+        }
+        this.recipeOutputSelection = selection;
+        this.publishRecipeOutputSelection();
+        final ObjectList<OrderStack<?>> filtered = new ObjectArrayList<>(1);
+        filtered.add(outputs.getFirst());
+        return filtered;
+    }
+
+    public void cycleRecipeOutput(int direction) {
+        final RecipeOutputSelection selection = this.recipeOutputSelection;
+        if (!selection.hasChoices()) return;
+        final int step = direction < 0 ? -1 : 1;
+        this.selectRecipeOutput(
+            Math.floorMod(
+                selection.selectedIndex() + step,
+                selection.outputs()
+                    .size()));
+    }
+
+    public void selectRecipeOutput(int index) {
+        final RecipeOutputSelection selection = this.recipeOutputSelection;
+        if (index < 0 || index >= selection.outputs()
+            .size()) return;
+        final IAEStack<?> selected = selection.getOutput(index);
+        if (selected == null) return;
+        final IAEStackInventory outputs = this.outputsSync == null ? null : this.outputsSync.get();
+        if (outputs == null || outputs.getSizeInventory() == 0) return;
+        for (int slot = 0; slot < outputs.getSizeInventory(); slot++) {
+            outputs.putAEStackInSlot(slot, null);
+        }
+        outputs.putAEStackInSlot(0, selected.copy());
+        this.outputsSync.markDirty();
+        selection.select(index);
+        this.publishRecipeOutputSelection();
     }
 
     @Override
@@ -295,6 +392,9 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
     public void onSlotChange(final Slot s) {
         if (this.patternPanel != null) {
             this.patternPanel.onSlotChange(s);
+            if (Platform.isServer() && s == this.patternPanel.getPatternOutputSlot()) {
+                this.clearRecipeOutputSelection();
+            }
         } else {
             AELog.warn("patternPanel is null!");
         }
@@ -833,6 +933,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor
                 if (this.outputsSync != null) {
                     this.outputsSync.markDirty();
                 }
+                this.clearRecipeOutputSelection();
             }
             default -> {}
         }

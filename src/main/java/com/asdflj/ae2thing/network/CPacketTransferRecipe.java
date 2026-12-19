@@ -35,6 +35,7 @@ public class CPacketTransferRecipe implements IMessage {
     public int multiplier = 1;
     public String realIdentifier = "";
     public boolean mergeStacks = true;
+    public boolean filterByproducts = false;
 
     @SuppressWarnings("unused")
     public CPacketTransferRecipe() {}
@@ -77,6 +78,11 @@ public class CPacketTransferRecipe implements IMessage {
         return this;
     }
 
+    public CPacketTransferRecipe withByproductFilter(boolean filterByproducts) {
+        this.filterByproducts = filterByproducts;
+        return this;
+    }
+
     // TODO: this should use GZIP to compress the message
     // NBT to ByteBuf has a compress stream
     @Override
@@ -105,6 +111,7 @@ public class CPacketTransferRecipe implements IMessage {
         buf.writeInt(this.multiplier);
         ByteBufUtils.writeUTF8String(buf, this.realIdentifier == null ? "" : this.realIdentifier);
         buf.writeBoolean(this.mergeStacks);
+        buf.writeBoolean(this.filterByproducts);
     }
 
     @Override
@@ -123,6 +130,7 @@ public class CPacketTransferRecipe implements IMessage {
         multiplier = buf.readInt();
         realIdentifier = ByteBufUtils.readUTF8String(buf);
         mergeStacks = buf.readBoolean();
+        filterByproducts = buf.readBoolean();
     }
 
     private static ObjectList<OrderStack<?>> readStacks(NBTTagCompound tag) {

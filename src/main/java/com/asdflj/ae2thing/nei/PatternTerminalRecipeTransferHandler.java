@@ -209,7 +209,9 @@ public class PatternTerminalRecipeTransferHandler implements IOverlayHandler {
                     autoEncode,
                     target,
                     targetSlot).withMultiplier(craft ? DEFAULT_MULTIPLIER : multiplier)
-                        .withRealRecipe(realIdentifier, mergeStacks));
+                        .withRealRecipe(realIdentifier, mergeStacks)
+                        .withByproductFilter(
+                            !craft && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_FILTER_BYPRODUCTS)));
 
             if (!in.isEmpty() || !out.isEmpty()) {
                 return multiplier;

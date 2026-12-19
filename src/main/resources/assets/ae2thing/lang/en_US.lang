@@ -84,6 +84,14 @@ ae2thing.gui.button.replan=Replan
 ae2thing.gui.dual_interface_terminal.pattern_check=Filter patterns by byproducts or shared primary outputs
 ae2thing.gui.dual_interface_terminal.pattern_check_on=§aOnly show interfaces with patterns that have byproducts or share a primary output§r
 ae2thing.gui.dual_interface_terminal.pattern_check_off=§7Show all interfaces§r
+ae2thing.gui.dual_interface_terminal.output_selector=Adjust output
+ae2thing.gui.dual_interface_terminal.output_selector_ready=§7Current output: §f%s§7 (§e%s§7/§e%s§7)\n§6Left click§7: cycle outputs\n§6Right click§7: open the all-outputs panel for this recipe§r
+ae2thing.gui.dual_interface_terminal.output_selector_amount=Amount: %s
+ae2thing.gui.dual_interface_terminal.output_selector_current=§aCurrently selected output§r
+ae2thing.gui.dual_interface_terminal.output_selector_choose=§eLeft click to choose this output§r
+ae2thing.gui.dual_interface_terminal.output_selector_picker_title=Choose output
+ae2thing.gui.dual_interface_terminal.output_selector_picker_hint=Left click the output to keep
+ae2thing.gui.dual_interface_terminal.output_selector_picker_page=%s/%s
 
 ae2thing.gui.encode_auto_upload.desc_short=§7For more information, please check nei configs - AE2 Thing - Dual Interface Terminal
 ae2thing.gui.encode_auto_upload.title=§7[AE2Things]§r Auto upload pattern(AUP)
@@ -213,6 +221,10 @@ nei.options.ae2thing.dual_interface_terminal.append_non_consumed_items.true=Yes
 nei.options.ae2thing.dual_interface_terminal.auto_upload=Auto upload pattern
 nei.options.ae2thing.dual_interface_terminal.auto_upload.false=No
 nei.options.ae2thing.dual_interface_terminal.auto_upload.true=Yes
+
+nei.options.ae2thing.dual_interface_terminal.filter_byproducts=Filter byproducts (keep one output)
+nei.options.ae2thing.dual_interface_terminal.filter_byproducts.false=No
+nei.options.ae2thing.dual_interface_terminal.filter_byproducts.true=Yes
 
 nei.options.ae2thing.dual_interface_terminal.encode_auto_upload=§7[AE2Things]§r Auto upload pattern(AUP)
 nei.options.ae2thing.dual_interface_terminal.encode_auto_upload.desc=§7With "AUP" on, NEI recipe transfer will automatically encode the pattern.

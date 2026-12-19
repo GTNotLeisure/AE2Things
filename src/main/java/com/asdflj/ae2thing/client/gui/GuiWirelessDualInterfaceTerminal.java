@@ -451,6 +451,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             super.drawScreen(mouseX, mouseY, btn);
             this.clearOccludedHoveredSlot(mouseX, mouseY);
         }
+        this.patternPanel.drawOutputPicker(mouseX, mouseY);
         this.drawDeferredTooltips();
     }
 
@@ -466,6 +467,11 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     protected void mouseClicked(int xCoord, int yCoord, int btn) {
         this.lastMouseX = xCoord;
         this.lastMouseY = yCoord;
+        if ((this.patternPanel.isOutputPickerOpen()
+            || this.componentTree.findTopPanel(xCoord, yCoord) == this.patternPanel)
+            && this.patternPanel.handleOutputPickerClick(xCoord, yCoord, btn)) {
+            return;
+        }
         final DualPatternSlot patternVirtualSlot = this.findPatternPanelSlotAt(xCoord, yCoord);
         if (patternVirtualSlot != null) {
             this.pointerPanel = this.patternPanel;
@@ -575,6 +581,9 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     protected boolean mouseWheelEvent(int mouseX, int mouseY, int wheel) {
+        if (this.patternPanel.handleOutputPickerWheel(mouseX, mouseY, wheel)) {
+            return true;
+        }
         if (wheel != 0 && this.patternPanel.isMouseOverEncodeButton()
             && (Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU))) {
             this.cycleHighlight(wheel > 0 ? -1 : 1);
@@ -598,6 +607,9 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     @Override
     protected void keyTyped(char character, int key) {
         this.xSize = baseXSize;
+        if (key == Keyboard.KEY_ESCAPE && this.patternPanel.closeOutputPicker()) {
+            return;
+        }
         IAEBasePanel focusedPanel = this.componentTree.getKeyboardFocusedPanel();
         if (key == Keyboard.KEY_ESCAPE) {
             if (focusedPanel != null) focusedPanel.keyTyped(character, key);
@@ -633,6 +645,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     public List<String> handleItemTooltip(ItemStack stack, int mouseX, int mouseY, List<String> lines) {
+        if (this.patternPanel.isOutputPickerAt(mouseX, mouseY)) return lines;
         final Slot blankSlot = this.getBlankPatternSlot(mouseX, mouseY);
         IAEBasePanel panel = this.componentTree.findTopPanel(mouseX, mouseY);
         Slot hoveredSlot = super.getSlot(mouseX, mouseY);
@@ -698,6 +711,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     public void renderToolTip(ItemStack stack, int mouseX, int mouseY) {
+        if (this.patternPanel.isOutputPickerAt(mouseX, mouseY)) return;
         if (this.getBlankPatternSlot(mouseX, mouseY) != null) {
             super.renderToolTip(stack, mouseX, mouseY);
             return;
@@ -713,6 +727,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     public void drawHoveringText(List<String> textLines, int x, int y, FontRenderer font) {
+        if (this.patternPanel.isOutputPickerAt(this.lastMouseX, this.lastMouseY)) return;
         if (this.renderingDeferredButtonTooltip || this.getBlankPatternSlot(this.lastMouseX, this.lastMouseY) != null) {
             super.drawHoveringText(textLines, x, y, font);
             return;
@@ -741,9 +756,17 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     @Override
     protected void handleTooltip(int mouseX, int mouseY, ITooltip tooltip) {
+        if (this.patternPanel.isOutputPickerAt(mouseX, mouseY)) return;
         if (this.findPanelButtonAt(mouseX, mouseY) != null
             && (!(tooltip instanceof GuiButton button) || this.isNotPanelButton(button))) return;
         super.handleTooltip(mouseX, mouseY, tooltip);
+    }
+
+    public void showRecipeOutputTooltip(List<String> lines, int x, int y) {
+        this.deferredPanelTooltip = new ObjectArrayList<>(lines);
+        this.deferredPanelTooltipX = x;
+        this.deferredPanelTooltipY = y;
+        this.deferredPanelTooltipFont = this.fontRendererObj;
     }
 
     @Override

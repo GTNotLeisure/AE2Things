@@ -84,6 +84,14 @@ ae2thing.gui.button.replan=重新规划合成任务
 ae2thing.gui.dual_interface_terminal.pattern_check=按副产物或相同主产物筛选样板
 ae2thing.gui.dual_interface_terminal.pattern_check_on=§a仅显示含有副产物样板或相同主产物样板的接口§r
 ae2thing.gui.dual_interface_terminal.pattern_check_off=§7显示所有接口§r
+ae2thing.gui.dual_interface_terminal.output_selector=调整产物
+ae2thing.gui.dual_interface_terminal.output_selector_ready=§7当前产物：§f%s§7（§e%s§7/§e%s§7）\n§6左键§7：循环选择产物\n§6右键§7：打开该配方的所有产物面板§r
+ae2thing.gui.dual_interface_terminal.output_selector_amount=数量：%s
+ae2thing.gui.dual_interface_terminal.output_selector_current=§a当前选中的产物§r
+ae2thing.gui.dual_interface_terminal.output_selector_choose=§e左键选择此产物§r
+ae2thing.gui.dual_interface_terminal.output_selector_picker_title=选择产物
+ae2thing.gui.dual_interface_terminal.output_selector_picker_hint=左键点击要保留的产物
+ae2thing.gui.dual_interface_terminal.output_selector_picker_page=%s/%s
 
 ae2thing.gui.encode_auto_upload.desc_short=§7详细信息请查看 nei configs - AE2 Thing - 二合一接口终端
 ae2thing.gui.encode_auto_upload.title=§7[AE2Things]§r 自动上传样板
@@ -213,6 +221,10 @@ nei.options.ae2thing.dual_interface_terminal.append_non_consumed_items.true=是
 nei.options.ae2thing.dual_interface_terminal.auto_upload=自动上传样板
 nei.options.ae2thing.dual_interface_terminal.auto_upload.false=否
 nei.options.ae2thing.dual_interface_terminal.auto_upload.true=是
+
+nei.options.ae2thing.dual_interface_terminal.filter_byproducts=过滤副产物（只保留一个产物）
+nei.options.ae2thing.dual_interface_terminal.filter_byproducts.false=否
+nei.options.ae2thing.dual_interface_terminal.filter_byproducts.true=是
 
 nei.options.ae2thing.dual_interface_terminal.encode_auto_upload=§7[AE2Things]§r 自动上传样板
 nei.options.ae2thing.dual_interface_terminal.encode_auto_upload.desc=§7开启「自动上传样板」后，NEI 配方转移后将自动编码样板。

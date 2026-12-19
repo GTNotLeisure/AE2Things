@@ -29,6 +29,7 @@ public class PatternTerminalLoader implements Runnable {
                     boolean combine = ciw.combine;
                     ciw.setCraftingMode(message.isCraft);
                     ciw.setCrafting(message.isCraft);
+                    if (message.isCraft) ciw.clearRecipeOutputSelection();
                     IPatternTerminal pt = ciw.getContainer()
                         .getPatternTerminal();
                     if (!message.isCraft) {
@@ -50,6 +51,7 @@ public class PatternTerminalLoader implements Runnable {
                         outputs = NEIUtils.multiply(outputs, message.multiplier);
                         inputs = NEIUtils.clearNull(inputs);
                         outputs = NEIUtils.clearNull(outputs);
+                        outputs = ciw.applyRecipeOutputFilter(outputs, message.filterByproducts);
                         adapter.transferPackAE(inputs, inputsInv);
                         adapter.transferPackAE(outputs, outputsInv);
                         ciw.saveChanges();

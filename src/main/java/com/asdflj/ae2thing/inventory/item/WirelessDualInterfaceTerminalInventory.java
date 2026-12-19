@@ -25,6 +25,7 @@ import com.asdflj.ae2thing.inventory.ItemBiggerAppEngInventory;
 import com.asdflj.ae2thing.inventory.ItemPatternRefillInventory;
 import com.asdflj.ae2thing.inventory.ItemPatternsInventory;
 import com.asdflj.ae2thing.inventory.SlotBackedAEStackInventory;
+import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
 import com.asdflj.ae2thing.util.DimensionalCoordSide;
 import com.asdflj.ae2thing.util.InvUtil;
 import com.asdflj.ae2thing.util.ItemStackNBT;
@@ -70,6 +71,7 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
     IClickableInTerminal, IAEAppEngInventory, IInterfaceTerminal, ITerminalTypeFilterProvider {
 
     private static final String PANEL_POSITIONS_TAG = "ae2thingPanelPositions";
+    private static final String RECIPE_OUTPUT_SELECTION_TAG = "ae2thingRecipeOutputSelection";
     private static final int MIN_PANEL_POSITION = -10000;
     private static final int MAX_PANEL_POSITION = 10000;
     private static final long INTERFACE_SCAN_INTERVAL = 1000L;
@@ -337,6 +339,22 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
         copyPanelPosition(positions, stored, "itemY");
         ItemStackNBT data = ItemStackNBT.of(this.nbtSource());
         data.setTag(PANEL_POSITIONS_TAG, stored);
+        this.saveSettings();
+    }
+
+    public RecipeOutputSelection getRecipeOutputSelection() {
+        final NBTTagCompound stored = ItemStackNBT.of(this.nbtSource())
+            .getCompoundTag(RECIPE_OUTPUT_SELECTION_TAG);
+        return RecipeOutputSelection.readFromNBT(stored);
+    }
+
+    public void setRecipeOutputSelection(RecipeOutputSelection selection) {
+        final ItemStackNBT data = ItemStackNBT.of(this.nbtSource());
+        if (selection == null || selection.isEmpty()) {
+            data.removeTag(RECIPE_OUTPUT_SELECTION_TAG);
+        } else {
+            data.setTag(RECIPE_OUTPUT_SELECTION_TAG, RecipeOutputSelection.writeToNBT(selection));
+        }
         this.saveSettings();
     }
 

@@ -124,8 +124,13 @@ public class CPacketTerminalBtns implements IMessage {
                             case "3" -> cpt.encodeAllItemAndMoveToInventory();
                         }
                     }
-                    case "PatternTerminal.CraftMode" -> cpt.getPatternTerminal()
-                        .setCraftingRecipe(value.equals("1"));
+                    case "PatternTerminal.CraftMode" -> {
+                        cpt.getPatternTerminal()
+                            .setCraftingRecipe(value.equals("1"));
+                        if (value.equals("1") && cpt instanceof ContainerWirelessDualInterfaceTerminal dual) {
+                            dual.clearRecipeOutputSelection();
+                        }
+                    }
                     case "PatternTerminal.Combine" -> cpt.getPatternTerminal()
                         .setCombineMode(value.equals("1"));
                     case "PatternTerminal.Clear" -> cpt.clear();
@@ -150,6 +155,16 @@ public class CPacketTerminalBtns implements IMessage {
                         .setInverted(value.equals("1"));
                     case "PatternTerminal.beSubstitute" -> cpt.getPatternTerminal()
                         .setBeSubstitute(value.equals("1"));
+                    case "PatternTerminal.CycleOutput" -> {
+                        if (intValue != null && cpt instanceof ContainerWirelessDualInterfaceTerminal dual) {
+                            dual.cycleRecipeOutput(intValue);
+                        }
+                    }
+                    case "PatternTerminal.SelectOutput" -> {
+                        if (intValue != null && cpt instanceof ContainerWirelessDualInterfaceTerminal dual) {
+                            dual.selectRecipeOutput(intValue);
+                        }
+                    }
                 }
                 cpt.getPatternTerminal()
                     .saveSettings();

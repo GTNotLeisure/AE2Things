@@ -60,6 +60,7 @@ import appeng.items.misc.ItemMEStackPacket;
 import appeng.me.cache.CraftingGridCache;
 import appeng.util.Platform;
 import appeng.util.item.AEItemStack;
+import codechicken.nei.item.ItemFluidDisplay;
 import codechicken.nei.recipe.StackInfo;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModContainer;
@@ -277,6 +278,15 @@ public class Util {
 
         final IAEStack<?> converted = tryConvertDisplayStack(is);
         return converted != null ? converted : stack;
+    }
+
+    public static IAEStack<?> toAEStack(Object stack) {
+        if (stack instanceof IAEStack<?>ae) return toAEStack(ae);
+        if (stack instanceof ItemStack item) return toAEStack(item);
+        if (stack instanceof FluidStack fluid) {
+            return toAEStack(ItemFluidDisplay.createStack(fluid.getFluid(), fluid.amount));
+        }
+        return null;
     }
 
     private static IAEStack<?> tryConvertDisplayStack(ItemStack is) {
