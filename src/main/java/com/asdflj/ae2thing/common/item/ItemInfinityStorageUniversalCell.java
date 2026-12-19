@@ -92,25 +92,31 @@ public class ItemInfinityStorageUniversalCell extends BaseInfinityCellItem<ItemI
             if (only != null) lines.add(GuiText.Contains.getLocal() + ": " + only.getDisplayName());
         }
 
-        final IAEStackInventory config = this.getConfigAEInventory(stack);
-        final List<String> filters = new ArrayList<>();
-        for (int i = 0; i < config.getSizeInventory(); i++) {
-            final IAEStack<?> aes = config.getAEStackInSlot(i);
-            if (aes != null) filters.add(aes.getDisplayName());
-        }
-
-        if (!filters.isEmpty()) {
-            final IInventory upgrades = this.getUpgradesInventory(stack);
-            final String include = hasUpgrade(upgrades, Upgrades.INVERTER) ? GuiText.Excluded.getLocal()
-                : GuiText.Included.getLocal();
-            final String match = hasUpgrade(upgrades, Upgrades.FUZZY) ? GuiText.Fuzzy.getLocal()
-                : GuiText.Precise.getLocal();
-            lines.add(GuiText.Partitioned.getLocal() + " - " + include + ' ' + match);
-            if (GuiScreen.isShiftKeyDown()) {
-                lines.add(GuiText.Filter.getLocal() + ": ");
-                lines.addAll(filters);
-            }
+        final IInventory upgrades = this.getUpgradesInventory(stack);
+        final String oreFilter = hasUpgrade(upgrades, Upgrades.ORE_FILTER) ? this.getOreFilter(stack) : "";
+        if (!oreFilter.isEmpty()) {
+            lines.add(GuiText.PartitionedOre.getLocal() + " : " + oreFilter);
             if (hasUpgrade(upgrades, Upgrades.STICKY)) lines.add(GuiText.Sticky.getLocal());
+        } else {
+            final IAEStackInventory config = this.getConfigAEInventory(stack);
+            final List<String> filters = new ArrayList<>();
+            for (int i = 0; i < config.getSizeInventory(); i++) {
+                final IAEStack<?> aes = config.getAEStackInSlot(i);
+                if (aes != null) filters.add(aes.getDisplayName());
+            }
+
+            if (!filters.isEmpty()) {
+                final String include = hasUpgrade(upgrades, Upgrades.INVERTER) ? GuiText.Excluded.getLocal()
+                    : GuiText.Included.getLocal();
+                final String match = hasUpgrade(upgrades, Upgrades.FUZZY) ? GuiText.Fuzzy.getLocal()
+                    : GuiText.Precise.getLocal();
+                lines.add(GuiText.Partitioned.getLocal() + " - " + include + ' ' + match);
+                if (GuiScreen.isShiftKeyDown()) {
+                    lines.add(GuiText.Filter.getLocal() + ": ");
+                    lines.addAll(filters);
+                }
+                if (hasUpgrade(upgrades, Upgrades.STICKY)) lines.add(GuiText.Sticky.getLocal());
+            }
         }
 
         if (GuiScreen.isShiftKeyDown()) {

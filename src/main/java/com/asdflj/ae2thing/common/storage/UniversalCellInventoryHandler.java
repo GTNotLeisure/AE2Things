@@ -1,5 +1,7 @@
 package com.asdflj.ae2thing.common.storage;
 
+import java.util.Collections;
+
 import appeng.api.config.FuzzyMode;
 import appeng.api.storage.IMEInventory;
 import appeng.api.storage.StorageChannel;
@@ -9,7 +11,10 @@ import appeng.api.storage.data.IItemList;
 import appeng.me.storage.CellInventoryHandler;
 import appeng.tile.inventory.IAEStackInventory;
 import appeng.util.item.AEFluidStackType;
+import appeng.util.item.AEItemStackType;
 import appeng.util.prioitylist.FuzzyPriorityList;
+import appeng.util.prioitylist.IPartitionList;
+import appeng.util.prioitylist.OreFilteredList;
 import appeng.util.prioitylist.PrecisePriorityList;
 
 public class UniversalCellInventoryHandler<T extends IAEStack<T>> extends CellInventoryHandler<T> {
@@ -27,6 +32,36 @@ public class UniversalCellInventoryHandler<T extends IAEStack<T>> extends CellIn
     public IItemList<T> getStoredList() {
         final IMEInventory<T> inventory = this.getInternal();
         return inventory instanceof UniversalCellInventory<T>cell ? cell.getCellItems() : null;
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    protected void setOreFilteredList(String filter) {
+        if (filter == null || filter.isEmpty()) return;
+        final OreFilteredList oreList = new OreFilteredList(filter);
+        if (oreList.isEmpty()) return;
+        if (this.getCellInv()
+            .getStackType() == AEItemStackType.ITEM_STACK_TYPE) {
+            this.setPartitionList((IPartitionList<T>) oreList);
+        } else {
+            this.setPartitionList(new IPartitionList<>() {
+
+                @Override
+                public boolean isListed(T input) {
+                    return false;
+                }
+
+                @Override
+                public boolean isEmpty() {
+                    return false;
+                }
+
+                @Override
+                public Iterable<T> getItems() {
+                    return Collections.emptyList();
+                }
+            });
+        }
     }
 
     @SuppressWarnings("unchecked")

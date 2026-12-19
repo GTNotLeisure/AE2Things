@@ -120,6 +120,21 @@ public abstract class BaseInfinityCellItem<T extends BaseInfinityCellItem<T>> ex
     }
 
     @Override
+    public String getOreFilter(ItemStack is) {
+        return ItemStackNBT.getString(is, "OreFilter");
+    }
+
+    @Override
+    public void setOreFilter(ItemStack is, String filter) {
+        if (filter == null || filter.isEmpty()) {
+            ItemStackNBT.of(is)
+                .removeTag("OreFilter");
+        } else {
+            ItemStackNBT.setString(is, "OreFilter", filter);
+        }
+    }
+
+    @Override
     public IMEInventoryHandler<?> getInventoryHandler(ItemStack o, ISaveProvider container, EntityPlayer player)
         throws AppEngException {
         return null;
