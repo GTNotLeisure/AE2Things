@@ -5,10 +5,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.EnumChatFormatting;
-import net.minecraft.util.ResourceLocation;
 
 import org.lwjgl.opengl.GL11;
 
@@ -21,33 +18,33 @@ import com.asdflj.ae2thing.network.CPacketTerminalBtns;
 
 import appeng.api.storage.data.IAEStack;
 import appeng.client.gui.AEBaseGui;
-import appeng.client.gui.widgets.ITooltip;
+import appeng.client.render.StackSizeRenderer;
+import appeng.core.AEConfig;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public final class RecipeOutputOverlay {
 
-    private static final int BUTTON_SIZE = 8;
     private static final int CELL_SIZE = 18;
     private static final int PADDING = 4;
-    private static final int BUTTON_GAP = 2;
+    private static final int PICKER_GAP = 2;
     private static final int OUTPUTS_PER_PAGE = 34;
     private static final int BACKGROUND_COLOR = 0xAA000000;
     private static final int HOVER_COLOR = 0xFF00FF00;
     private static final int SELECTED_COLOR = 0xFF4E8F46;
     private static final int TEXT_COLOR = 0xFFFFFFFF;
-    private static final ResourceLocation CYCLE_ICON = new ResourceLocation(
-        AE2Thing.MODID,
-        "textures/gui/output_cycle.png");
 
     private final AEBaseGui parent;
     private final IRecipeOutputSelectionContainer container;
-    private final Button button;
     private final int boundLeft;
     private final int boundTop;
     private final int boundRight;
     private final int boundBottom;
 
     private boolean pickerOpen;
+    private boolean available;
+    private boolean primaryOutputVisible;
+    private int primaryOutputX;
+    private int primaryOutputY;
     private int pickerPage;
     private int pickerX;
     private int pickerY;
@@ -70,36 +67,27 @@ public final class RecipeOutputOverlay {
         this.boundTop = top;
         this.boundRight = right;
         this.boundBottom = bottom;
-        this.button = new Button();
-        this.button.visible = false;
-        this.button.enabled = false;
     }
 
-    public GuiButton getButton() {
-        return this.button;
+    public void setPrimaryOutputPosition(int x, int y) {
+        this.primaryOutputX = x;
+        this.primaryOutputY = y;
     }
 
-    public void setButtonPosition(int x, int y) {
-        this.button.xPosition = x;
-        this.button.yPosition = y;
+    public void setPrimaryOutputVisible(boolean visible) {
+        this.primaryOutputVisible = visible;
     }
 
     public void updateVisibility() {
-        final boolean show = !this.container.isCraftingMode() && this.container.getRecipeOutputSelection()
-            .hasChoices();
-        this.button.visible = show;
-        this.button.enabled = show;
+        final boolean show = this.primaryOutputVisible && !this.container.isCraftingMode()
+            && this.container.getRecipeOutputSelection()
+                .hasChoices();
+        this.available = show;
         if (!show) this.pickerOpen = false;
     }
 
-    public boolean handleAction(GuiButton clicked) {
-        if (clicked != this.button) return false;
-        if (this.button.enabled) this.cycleOutputSelection();
-        return true;
-    }
-
     public boolean mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        if (mouseButton == 1 && this.isButtonAt(mouseX, mouseY)) {
+        if (mouseButton == 1 && this.isOutputSelectionAt(mouseX, mouseY)) {
             this.toggleOutputPicker();
             return true;
         }
@@ -166,13 +154,6 @@ public final class RecipeOutputOverlay {
             && mouseY < this.pickerY + this.pickerHeight;
     }
 
-    public void cycleOutputSelection() {
-        if (this.container.isCraftingMode() || !this.container.getRecipeOutputSelection()
-            .hasChoices()) return;
-        AE2Thing.proxy.netHandler
-            .sendToServer(new CPacketTerminalBtns("PatternTerminal.CycleOutput", GuiScreen.isShiftKeyDown() ? -1 : 1));
-    }
-
     private void toggleOutputPicker() {
         if (this.pickerOpen) {
             this.pickerOpen = false;
@@ -201,23 +182,22 @@ public final class RecipeOutputOverlay {
         this.pickerWidth = this.pickerColumns * CELL_SIZE + PADDING * 2;
         this.pickerHeight = this.pickerRows * CELL_SIZE + PADDING * 2;
 
-        final int buttonCenterX = this.button.xPosition + BUTTON_SIZE / 2;
-        int preferredX = buttonCenterX < (this.boundLeft + this.boundRight) / 2
-            ? this.button.xPosition + BUTTON_SIZE + BUTTON_GAP
-            : this.button.xPosition - this.pickerWidth - BUTTON_GAP;
+        final int primaryCenterX = this.primaryOutputX + CELL_SIZE / 2;
+        int preferredX = primaryCenterX < (this.boundLeft + this.boundRight) / 2
+            ? this.primaryOutputX + CELL_SIZE + PICKER_GAP
+            : this.primaryOutputX - this.pickerWidth - PICKER_GAP;
         this.pickerX = Math
             .clamp(preferredX, this.boundLeft, Math.max(this.boundLeft, this.boundRight - this.pickerWidth));
         this.pickerY = Math
-            .clamp(this.button.yPosition, this.boundTop, Math.max(this.boundTop, this.boundBottom - this.pickerHeight));
+            .clamp(this.primaryOutputY, this.boundTop, Math.max(this.boundTop, this.boundBottom - this.pickerHeight));
         return true;
     }
 
-    private boolean isButtonAt(int mouseX, int mouseY) {
-        return this.button.visible && this.button.enabled
-            && mouseX >= this.button.xPosition
-            && mouseY >= this.button.yPosition
-            && mouseX < this.button.xPosition + BUTTON_SIZE
-            && mouseY < this.button.yPosition + BUTTON_SIZE;
+    public boolean isOutputSelectionAt(int mouseX, int mouseY) {
+        return this.available && mouseX >= this.primaryOutputX
+            && mouseY >= this.primaryOutputY
+            && mouseX < this.primaryOutputX + CELL_SIZE
+            && mouseY < this.primaryOutputY + CELL_SIZE;
     }
 
     private int getPickerEntryCount() {
@@ -266,6 +246,7 @@ public final class RecipeOutputOverlay {
     }
 
     public void drawPicker(int mouseX, int mouseY) {
+        if (this.available) this.drawPrimaryOutputPlus();
         if (!this.pickerOpen) return;
         if (!this.layoutPicker()) {
             this.pickerOpen = false;
@@ -329,7 +310,8 @@ public final class RecipeOutputOverlay {
                 if (local < 0 || local >= this.getPickerOutputCount()) continue;
                 final IAEStack<?> option = selection.getOutput(this.pickerPage * OUTPUTS_PER_PAGE + local);
                 if (option == null || option.getStackSize() <= 1) continue;
-                final String count = option.getStackSize() > 9999 ? "9999+" : Long.toString(option.getStackSize());
+                final String count = StackSizeRenderer
+                    .getToBeRenderedStackSize(option.getStackSize(), AEConfig.instance.getTerminalFontSize());
                 final int cellX = x + PADDING + entry % this.pickerColumns * CELL_SIZE;
                 final int cellY = y + PADDING + entry / this.pickerColumns * CELL_SIZE;
                 GL11.glPushMatrix();
@@ -353,6 +335,13 @@ public final class RecipeOutputOverlay {
             GL11.glPopAttrib();
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         }
+    }
+
+    private void drawPrimaryOutputPlus() {
+        final int x = this.primaryOutputX;
+        final int y = this.primaryOutputY;
+        Gui.drawRect(x, y + 2, x + 6, y + 4, 0xFFFFFFFF);
+        Gui.drawRect(x + 2, y, x + 4, y + 6, 0xFFFFFFFF);
     }
 
     private List<String> buildOutputTooltip(IAEStack<?> option, boolean selected) {
@@ -399,104 +388,4 @@ public final class RecipeOutputOverlay {
         }
     }
 
-    private String getOutputSelectionTooltip() {
-        final String title = ButtonTooltips.output_selector.getLocal();
-        final RecipeOutputSelection selection = this.container.getRecipeOutputSelection();
-        final IAEStack<?> selected = selection.selectedOutput();
-        final String name = selected == null ? "?" : selected.getDisplayName();
-        return title + "\n"
-            + ButtonTooltips.output_selector_ready.getLocal(
-                name,
-                selection.selectedIndex() + 1,
-                selection.outputs()
-                    .size());
-    }
-
-    private final class Button extends GuiButton implements ITooltip {
-
-        private Button() {
-            super(0, 0, 0, BUTTON_SIZE, BUTTON_SIZE, "");
-        }
-
-        @Override
-        public void drawButton(Minecraft mc, int mouseX, int mouseY) {
-            if (!this.visible) return;
-            final boolean hovered = this.enabled && this.isMouseOver(mouseX, mouseY);
-            GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
-            try {
-                GL11.glDisable(GL11.GL_LIGHTING);
-                GL11.glEnable(GL11.GL_BLEND);
-                GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                GL11.glColor4f(1.0F, 1.0F, 1.0F, this.enabled ? 1.0F : 0.4F);
-                mc.getTextureManager()
-                    .bindTexture(CYCLE_ICON);
-                this.drawTexturedModalRect(this.xPosition, this.yPosition, 0, 0, BUTTON_SIZE, BUTTON_SIZE);
-                if (hovered) {
-                    Gui.drawRect(
-                        this.xPosition,
-                        this.yPosition,
-                        this.xPosition + BUTTON_SIZE,
-                        this.yPosition + 1,
-                        0x80FFFFFF);
-                    Gui.drawRect(
-                        this.xPosition,
-                        this.yPosition + BUTTON_SIZE - 1,
-                        this.xPosition + BUTTON_SIZE,
-                        this.yPosition + BUTTON_SIZE,
-                        0x80FFFFFF);
-                    Gui.drawRect(
-                        this.xPosition,
-                        this.yPosition + 1,
-                        this.xPosition + 1,
-                        this.yPosition + BUTTON_SIZE - 1,
-                        0x80FFFFFF);
-                    Gui.drawRect(
-                        this.xPosition + BUTTON_SIZE - 1,
-                        this.yPosition + 1,
-                        this.xPosition + BUTTON_SIZE,
-                        this.yPosition + BUTTON_SIZE - 1,
-                        0x80FFFFFF);
-                }
-            } finally {
-                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                GL11.glPopAttrib();
-            }
-        }
-
-        @Override
-        public String getMessage() {
-            return RecipeOutputOverlay.this.getOutputSelectionTooltip();
-        }
-
-        @Override
-        public int xPos() {
-            return this.xPosition;
-        }
-
-        @Override
-        public int yPos() {
-            return this.yPosition;
-        }
-
-        @Override
-        public int getWidth() {
-            return this.width;
-        }
-
-        @Override
-        public int getHeight() {
-            return this.height;
-        }
-
-        @Override
-        public boolean isVisible() {
-            return this.visible;
-        }
-
-        private boolean isMouseOver(int mouseX, int mouseY) {
-            return mouseX >= this.xPosition && mouseY >= this.yPosition
-                && mouseX < this.xPosition + this.width
-                && mouseY < this.yPosition + this.height;
-        }
-    }
 }

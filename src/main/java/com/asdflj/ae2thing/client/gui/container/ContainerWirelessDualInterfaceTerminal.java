@@ -884,35 +884,27 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
         final IInventory patterns = result.right()
             .getPatterns();
         if (slot < 0 || slot >= patterns.getSizeInventory()) return;
-        final Slot outputSlot = this.patternPanel.getPatternOutputSlot();
         final ItemStack targetPattern = patterns.getStackInSlot(slot);
-        final boolean reuseTarget = appeng.api.parts.IPatternTerminal.isEncodedPattern(targetPattern);
-        final ItemStack previousOutput = outputSlot.getStack() == null ? null
-            : outputSlot.getStack()
-                .copy();
         final RecipeOutputSelection selection = this.recipeOutputSelection;
-        boolean placed = false;
-        try {
-            if (reuseTarget) {
-                outputSlot.putStack(targetPattern.copy());
-                if (!((appeng.api.parts.IPatternTerminal) this.it).encode(
-                    this.getPowerSource(),
-                    this.getMonitor(),
-                    this.getActionSource(),
-                    this.getPlayerInv().player.getCommandSenderName(),
-                    result.left())) return;
-            } else {
-                this.patternPanel.encode();
-            }
-            if (!outputSlot.getHasStack()) return;
+        if (!appeng.api.parts.IPatternTerminal.isEncodedPattern(targetPattern)) {
+            this.patternPanel.encode();
             if (!selection.isEmpty()) this.restoreRecipeOutputSelection(selection);
-            placed = this.tryPlacePattern(slot, tag, true) == PlaceResult.OK;
-        } finally {
-            if (!placed) {
-                outputSlot.putStack(previousOutput);
-                if (!selection.isEmpty()) this.restoreRecipeOutputSelection(selection);
-            }
+            this.tryPlacePattern(slot, tag, true);
+            return;
         }
+        if (!(this.host instanceof WirelessDualInterfaceTerminalInventory inv)) return;
+        final ItemStack encoded = inv.encodeWithTemplate(
+            targetPattern,
+            this.getPowerSource(),
+            this.getMonitor(),
+            this.getActionSource(),
+            this.getPlayerInv().player.getCommandSenderName(),
+            result.left());
+        if (encoded == null) return;
+        if (this.placePatternStack(slot, tag, true, encoded) != PlaceResult.OK) return;
+        this.patternPanel.getPatternOutputSlot()
+            .putStack(null);
+        if (!selection.isEmpty()) this.restoreRecipeOutputSelection(selection);
     }
 
     public PlaceResult tryPlacePattern(int slot, NBTTagCompound tag) {
@@ -921,6 +913,19 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
 
     private PlaceResult tryPlacePattern(int slot, NBTTagCompound tag, boolean overwrite) {
         final RecipeOutputSelection selection = this.recipeOutputSelection;
+        final ItemStack pattern = this.getContainer()
+            .getPatternOutputSlot()
+            .getStack();
+        final PlaceResult result = this.placePatternStack(slot, tag, overwrite, pattern);
+        if (result != PlaceResult.OK) return result;
+        this.getContainer()
+            .getPatternOutputSlot()
+            .putStack(null);
+        if (!selection.isEmpty()) this.restoreRecipeOutputSelection(selection);
+        return result;
+    }
+
+    private PlaceResult placePatternStack(int slot, NBTTagCompound tag, boolean overwrite, ItemStack pattern) {
         Pair<World, IInterfaceViewable> result = getWorldAndHost(tag);
         if (result == null) return PlaceResult.NO_INTERFACE;
         IInventory patterns = result.right()
@@ -928,12 +933,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
         if (slot < 0 || slot >= patterns.getSizeInventory()) return PlaceResult.INVALID_SLOT;
         ItemStack item = patterns.getStackInSlot(slot);
         if (item != null && !overwrite) return PlaceResult.SLOT_OCCUPIED;
-        if (!this.getContainer()
-            .getPatternOutputSlot()
-            .getHasStack()) return PlaceResult.NO_PATTERN;
-        ItemStack pattern = this.getContainer()
-            .getPatternOutputSlot()
-            .getStack();
+        if (pattern == null) return PlaceResult.NO_PATTERN;
         for (int i = 0; i < patterns.getSizeInventory(); i++) {
             if (overwrite && i == slot) continue;
             ItemStack slotStack = patterns.getStackInSlot(i);
@@ -942,10 +942,6 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
             }
         }
         patterns.setInventorySlotContents(slot, pattern);
-        this.getContainer()
-            .getPatternOutputSlot()
-            .putStack(null);
-        if (!selection.isEmpty()) this.restoreRecipeOutputSelection(selection);
         this.sendToClient(result.right());
         return PlaceResult.OK;
     }

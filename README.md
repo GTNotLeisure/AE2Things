@@ -82,7 +82,7 @@ Support encode pattern
 ![pattern_rename.gif](blob/pattern_rename.gif)
 **Auto Upload Pattern**</br>
 ![dual_interface_terminal_auto_upload.gif](blob/dual_interface_terminal_auto_upload.gif)
-`Alt + left click` to upload manually</br>
+`Alt + left click` to upload manually or modify target pattern</br>
 `Alt + scroll` to select interface</br>
 **Infusion Pattern Terminal**</br>
 Support infusion recipe and distillation recipe,Can order fluid and essentia

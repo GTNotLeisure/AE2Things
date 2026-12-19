@@ -1,6 +1,8 @@
 package com.asdflj.ae2thing.coremod.mixin.ae;
 
-import net.minecraft.client.gui.GuiButton;
+import java.util.List;
+
+import net.minecraft.item.ItemStack;
 
 import org.lwjgl.input.Keyboard;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.asdflj.ae2thing.client.gui.container.IRecipeOutputSelectionContainer;
 import com.asdflj.ae2thing.client.gui.widget.RecipeOutputOverlay;
+import com.asdflj.ae2thing.client.localization.ButtonTooltips;
 
 import appeng.client.gui.AEBaseGui;
 import appeng.client.gui.implementations.GuiMEMonitorable;
@@ -34,7 +37,7 @@ public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui {
         super(container);
     }
 
-    @Inject(method = "initGui", at = @At("RETURN"), remap = false)
+    @Inject(method = "initGui", at = @At("RETURN"))
     private void ae2t$initRecipeOutputOverlay(CallbackInfo ci) {
         // noinspection ConstantValue
         if (!((Object) this instanceof GuiPatternTerm gui)) return;
@@ -46,27 +49,21 @@ public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui {
             this.guiTop,
             this.guiLeft + this.xSize,
             this.guiTop + this.ySize);
-        this.buttonList.add(this.ae2t$recipeOutputOverlay.getButton());
     }
 
-    @Inject(method = "drawScreen", at = @At("HEAD"), remap = false)
+    @Inject(method = "drawScreen", at = @At("HEAD"))
     private void ae2t$positionRecipeOutputOverlay(int mouseX, int mouseY, float btn, CallbackInfo ci) {
         this.ae2t$updateRecipeOutputOverlay();
     }
 
-    @Inject(method = "drawScreen", at = @At("RETURN"), remap = false)
+    @Inject(method = "drawScreen", at = @At("RETURN"))
     private void ae2t$drawRecipeOutputPicker(int mouseX, int mouseY, float btn, CallbackInfo ci) {
         if (this.ae2t$recipeOutputOverlay != null) {
             this.ae2t$recipeOutputOverlay.drawPicker(mouseX, mouseY);
         }
     }
 
-    @Inject(method = "actionPerformed", at = @At("HEAD"), cancellable = true, remap = false)
-    private void ae2t$actionPerformed(GuiButton btn, CallbackInfo ci) {
-        if (this.ae2t$recipeOutputOverlay != null && this.ae2t$recipeOutputOverlay.handleAction(btn)) ci.cancel();
-    }
-
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void ae2t$mouseClicked(int xCoord, int yCoord, int btn, CallbackInfo ci) {
         if (this.ae2t$recipeOutputOverlay != null && this.ae2t$recipeOutputOverlay.mouseClicked(xCoord, yCoord, btn))
             ci.cancel();
@@ -80,7 +77,17 @@ public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui {
         }
     }
 
-    @Inject(method = "keyTyped", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "handleItemTooltip", at = @At("RETURN"), remap = false)
+    private void ae2t$outputSelectionTooltip(ItemStack stack, int mouseX, int mouseY, List<String> currentToolTip,
+        CallbackInfoReturnable<List<String>> cir) {
+        if (this.ae2t$recipeOutputOverlay != null
+            && this.ae2t$recipeOutputOverlay.isOutputSelectionAt(mouseX, mouseY)) {
+            final List<String> tooltip = cir.getReturnValue();
+            if (tooltip != null) tooltip.add(ButtonTooltips.output_selector_open.getLocal());
+        }
+    }
+
+    @Inject(method = "keyTyped", at = @At("HEAD"), cancellable = true)
     private void ae2t$keyTyped(char character, int key, CallbackInfo ci) {
         if (key == Keyboard.KEY_ESCAPE && this.ae2t$recipeOutputOverlay != null
             && this.ae2t$recipeOutputOverlay.closePicker()) ci.cancel();
@@ -92,13 +99,16 @@ public abstract class MixinGuiMEMonitorableOutputSelection extends AEBaseGui {
         // noinspection DataFlowIssue
         final GuiPatternTerm gui = (GuiPatternTerm) (Object) this;
         if (!(gui.inventorySlots instanceof ContainerPatternTerm container)) return;
-        int x = 95;
-        int y = 43;
+        int x = 110;
+        int y = 39;
+        boolean primaryOutputVisible = true;
         if (container instanceof ContainerPatternTermEx extended) {
-            y = 36;
-            if (extended.invertedSync.get()) x = 139;
+            x = extended.invertedSync.get() ? 58 : 112;
+            y = 32;
+            primaryOutputVisible = extended.activePageSync.get() == 0;
         }
-        this.ae2t$recipeOutputOverlay.setButtonPosition(this.guiLeft + x, this.guiTop + this.rows * 18 + y);
+        this.ae2t$recipeOutputOverlay.setPrimaryOutputPosition(this.guiLeft + x, this.guiTop + this.rows * 18 + y);
+        this.ae2t$recipeOutputOverlay.setPrimaryOutputVisible(primaryOutputVisible);
         this.ae2t$recipeOutputOverlay.updateVisibility();
     }
 }

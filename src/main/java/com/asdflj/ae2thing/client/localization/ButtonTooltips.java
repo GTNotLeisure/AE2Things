@@ -49,7 +49,8 @@ public enum ButtonTooltips implements Localization {
     output_selector_choose("dual_interface_terminal"),
     output_selector_picker_title("dual_interface_terminal"),
     output_selector_picker_hint("dual_interface_terminal"),
-    output_selector_picker_page("dual_interface_terminal");
+    output_selector_picker_page("dual_interface_terminal"),
+    output_selector_open("dual_interface_terminal");
 
     private final String key;
 

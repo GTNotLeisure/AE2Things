@@ -97,6 +97,7 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
     private final TerminalSettings terminalSettings = new TerminalSettings();
     private final IInventory viewCells = new AppEngInternalInventory(null, 5);
     private final IAEStackInventory craftingView;
+    private AppEngInternalInventory patternEncodeWorkspace;
     private final Set<PatternEncodeListener> encodeListeners = Collections.newSetFromMap(new WeakHashMap<>());
 
     public WirelessDualInterfaceTerminalInventory(WirelessObject obj) {
@@ -198,7 +199,7 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
     public IInventory getInventoryByName(String name) {
         return switch (name) {
             case Constants.CRAFTING -> this.crafting;
-            case Constants.PATTERN -> this.pattern;
+            case Constants.PATTERN -> this.patternEncodeWorkspace == null ? this.pattern : this.patternEncodeWorkspace;
             case Constants.UPGRADES -> this.upgrades;
             default -> null;
         };
@@ -443,6 +444,21 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
     public boolean encode(IEnergySource powerSource, IMEMonitor<IAEItemStack> itemMonitor,
         BaseActionSource actionSource, String auther, World world) {
         return PatternEncodingHelper.encode(this, powerSource, itemMonitor, actionSource, auther, world);
+    }
+
+    public ItemStack encodeWithTemplate(ItemStack template, IEnergySource powerSource,
+        IMEMonitor<IAEItemStack> itemMonitor, BaseActionSource actionSource, String auther, World world) {
+        if (template == null) return null;
+        final AppEngInternalInventory workspace = new AppEngInternalInventory(null, 2);
+        workspace.setInventorySlotContents(1, template.copy());
+        this.patternEncodeWorkspace = workspace;
+        try {
+            return PatternEncodingHelper.encode(this, powerSource, itemMonitor, actionSource, auther, world)
+                ? workspace.getStackInSlot(1)
+                : null;
+        } finally {
+            this.patternEncodeWorkspace = null;
+        }
     }
 
     @Override

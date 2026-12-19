@@ -87,14 +87,13 @@ Auto upload is exclusive to this terminal. Enable it under **NEI Options → AE2
 
 ### Filter byproducts
 
-**Filter byproducts (keep one output)** is enabled by default under **NEI Options → AE2 Thing → Dual Interface Terminal**. When it is on and a multi-output processing recipe is transferred from NEI, only its first output is written to the pattern. The other outputs are not lost; use the **Adjust output** button in the pattern panel to switch:
+**Filter byproducts (keep one output)** is enabled by default under **NEI Options → AE2 Thing → Dual Interface Terminal**. When it is on and a multi-output processing recipe is transferred from NEI, only its first output is written to the pattern. The other outputs are not lost; when alternative outputs are available, a plus sign is shown in the top-left corner of the primary output slot:
 
-- **Left click** the output button to cycle through the recipe outputs; hold <kbd>Shift</kbd> to cycle backwards.
-- **Right click** the output button to open a panel with every output of the recipe, then left click the output you want to keep.
+- **Right click** the primary output slot to open a panel with every output of the recipe, then left click the output you want to keep.
 
-The selected output and the full output list are saved with the terminal, so switching remains available after reopening the screen. When **Filter byproducts** is off, nothing is filtered and all recipe outputs are written as before. A recipe with only one output behaves exactly as if the feature were off, with no output button shown.
+The selected output and the full output list are saved with the terminal, so switching remains available after reopening the screen. When **Filter byproducts** is off, nothing is filtered and all recipe outputs are written as before. A recipe with only one output behaves exactly as if the feature were off, with no plus sign shown.
 
-The same option and **Adjust output** button are also available on the standard Pattern Terminal and the Extended Pattern Terminal.
+The same option is also available on the standard Pattern Terminal and the Extended Pattern Terminal; right click the primary output slot to open the output panel.
 
 After an automatic upload, changing the output and <kbd>Alt</kbd> + left clicking the encode button overwrites the pattern in the highlighted upload slot with the current pattern panel contents.
 

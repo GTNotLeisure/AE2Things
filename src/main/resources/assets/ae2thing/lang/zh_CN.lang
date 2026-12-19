@@ -92,6 +92,7 @@ ae2thing.gui.dual_interface_terminal.output_selector_choose=§e左键选择此�
 ae2thing.gui.dual_interface_terminal.output_selector_picker_title=选择产物
 ae2thing.gui.dual_interface_terminal.output_selector_picker_hint=左键点击要保留的产物
 ae2thing.gui.dual_interface_terminal.output_selector_picker_page=%s/%s
+ae2thing.gui.dual_interface_terminal.output_selector_open=§6右键§7：打开可选产物
 
 ae2thing.gui.encode_auto_upload.desc_short=§7详细信息请查看 nei configs - AE2 Thing - 二合一接口终端
 ae2thing.gui.encode_auto_upload.title=§7[AE2Things]§r 自动上传样板

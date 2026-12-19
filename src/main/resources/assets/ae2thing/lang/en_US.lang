@@ -92,6 +92,7 @@ ae2thing.gui.dual_interface_terminal.output_selector_choose=§eLeft click to cho
 ae2thing.gui.dual_interface_terminal.output_selector_picker_title=Choose output
 ae2thing.gui.dual_interface_terminal.output_selector_picker_hint=Left click the output to keep
 ae2thing.gui.dual_interface_terminal.output_selector_picker_page=%s/%s
+ae2thing.gui.dual_interface_terminal.output_selector_open=§6Right click§7: open output selection
 
 ae2thing.gui.encode_auto_upload.desc_short=§7For more information, please check nei configs - AE2 Thing - Dual Interface Terminal
 ae2thing.gui.encode_auto_upload.title=§7[AE2Things]§r Auto upload pattern(AUP)

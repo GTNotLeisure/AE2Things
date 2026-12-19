@@ -91,8 +91,6 @@ public class PatternPanel implements IAEBasePanel {
     private static final int MODE_TAB_X = 39;
     private static final int MODE_TAB_Y = 93;
     private static final int MODE_TAB_SIZE = 22;
-    private static final int OUTPUT_BUTTON_X = 95;
-    private static final int OUTPUT_BUTTON_Y = 37;
     private final List<PanelSection> sections = new ObjectArrayList<>();
     private final List<SlotLayout> slotLayouts = new ObjectArrayList<>();
     private int absX;
@@ -263,8 +261,6 @@ public class PatternPanel implements IAEBasePanel {
             .add(this.encodeBtn = new EncodeButton(this.absX + 11, this.absY + 118));
         this.outputSelectionOverlay = new RecipeOutputOverlay(this.parent, this.container);
         this.gui.getButtonList()
-            .add(this.outputSelectionOverlay.getButton());
-        this.gui.getButtonList()
             .add(
                 this.tabProcessButton = new GuiTabButton(
                     this.absX + MODE_TAB_X,
@@ -396,7 +392,6 @@ public class PatternPanel implements IAEBasePanel {
             || button == this.beSubstitutionsDisabledBtn
             || button == this.combineEnableBtn
             || button == this.combineDisableBtn
-            || this.outputSelectionOverlay != null && button == this.outputSelectionOverlay.getButton()
             || button == this.tabProcessButton
             || button == this.tabCraftButton;
     }
@@ -522,7 +517,8 @@ public class PatternPanel implements IAEBasePanel {
         } else if (ModAndClassUtil.isBeSubstitutionsButton && beSubstitutionsEnabledBtn == btn) {
             AE2Thing.proxy.netHandler.sendToServer(new CPacketTerminalBtns("PatternTerminal.beSubstitute", 0));
             return true;
-        } else return this.outputSelectionOverlay != null && this.outputSelectionOverlay.handleAction(btn);
+        }
+        return false;
     }
 
     @Override
@@ -608,6 +604,7 @@ public class PatternPanel implements IAEBasePanel {
             slot.xDisplayPosition = panelX + layout.x + hiddenOffset;
         }
         this.updateVirtualSlotPositions(panelX, panelY);
+        this.updateOutputChoiceButton();
     }
 
     public void setVirtualSlots(DualPatternSlot[] inputs, DualPatternSlot[] outputs) {
@@ -692,9 +689,15 @@ public class PatternPanel implements IAEBasePanel {
 
     private void updateOutputChoiceButton() {
         if (this.outputSelectionOverlay == null) return;
-        final int offset = this.container.inverted ? 18 * -3 : 0;
-        this.outputSelectionOverlay
-            .setButtonPosition(this.absX + OUTPUT_BUTTON_X + offset, this.absY + OUTPUT_BUTTON_Y);
+        if (this.virtualOutputSlots != null && this.virtualOutputSlots.length > 0) {
+            final DualPatternSlot primaryOutput = this.virtualOutputSlots[0];
+            this.outputSelectionOverlay.setPrimaryOutputPosition(
+                this.parent.getGuiLeft() + primaryOutput.getX(),
+                this.parent.getGuiTop() + primaryOutput.getY());
+            this.outputSelectionOverlay.setPrimaryOutputVisible(!primaryOutput.isHidden());
+        } else {
+            this.outputSelectionOverlay.setPrimaryOutputVisible(false);
+        }
         this.outputSelectionOverlay.updateVisibility();
     }
 
@@ -714,6 +717,10 @@ public class PatternPanel implements IAEBasePanel {
 
     public boolean handleOutputPickerWheel(int mouseX, int mouseY, int wheel) {
         return this.outputSelectionOverlay != null && this.outputSelectionOverlay.mouseWheel(mouseX, mouseY, wheel);
+    }
+
+    public boolean isOutputSelectionAt(int mouseX, int mouseY) {
+        return this.outputSelectionOverlay != null && this.outputSelectionOverlay.isOutputSelectionAt(mouseX, mouseY);
     }
 
     public boolean isOutputPickerAt(int mouseX, int mouseY) {

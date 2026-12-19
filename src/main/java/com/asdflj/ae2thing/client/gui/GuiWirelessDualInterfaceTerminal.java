@@ -681,6 +681,9 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
                 lines.add(ButtonToolTips.RenameItem.getLocal());
             }
         }
+        if (this.patternPanel.isOutputSelectionAt(mouseX, mouseY)) {
+            lines.add(ButtonTooltips.output_selector_open.getLocal());
+        }
         if (blankSlot != null) {
             lines.add(GuiText.BlankPatternInNetwork.getLocal());
             lines.add(
@@ -1926,8 +1929,6 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         super.drawViewport(relMouseX, relMouseY);
         if (this.highlightSlotRendered) {
             this.restoreHighlightPending = false;
-        } else if (!this.restoreHighlightPending) {
-            if (this.resolveInterfaceHighlightEntry() != null) ClientProxy.setInterfaceHighlightEntry(null);
         }
     }
 
