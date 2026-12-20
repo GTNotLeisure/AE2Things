@@ -55,7 +55,7 @@ public final class InterfacePoolResolver {
 
     public static PoolState classify(ItemStack rep, String activeMapId, List<String> poolIds) {
         final PoolInfo info = poolInfoOf(rep);
-        if (activeMapId != null && info.hasAnyPool()) {
+        if (activeMapId != null) {
             final Boolean verdict = GTRecipeUtil.mapVerdict(activeMapId, info.maps(), poolIds);
             if (verdict != null) {
                 return verdict ? PoolState.MATCH : PoolState.NO_MATCH;

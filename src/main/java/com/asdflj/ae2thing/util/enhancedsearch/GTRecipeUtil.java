@@ -195,9 +195,8 @@ public final class GTRecipeUtil {
             boolean owned = false;
             for (String id : poolIds) {
                 if (id == null || id.isEmpty() || !isPoolId(id)) continue;
-                if (!matchesAny(machineMaps, id)) continue;
-                owned = true;
                 if (matchesMap(active, id)) return Boolean.TRUE;
+                if (matchesAny(machineMaps, id)) owned = true;
             }
             return owned ? Boolean.FALSE : null;
         }
