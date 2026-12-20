@@ -16,8 +16,8 @@ import gregtech.crossmod.ae2.ChatComponentGhostCircuitSuffix;
 public final class InterfaceCircuitSuffix {
 
     private static final Pattern NAME_CIRCUIT_LIST = Pattern
-        .compile("(?<!\\S)([0-9]+(?:\\s*[,，]\\s*[0-9]+)+)(?=\\s|$)");
-    private static final Pattern NAME_SINGLE_CIRCUIT = Pattern.compile("(?<!\\S)([0-9]+)(?=\\s|$)");
+        .compile("(?<![^\\s\\[])([0-9]+(?:\\s*[,，]\\s*[0-9]+)+)(?=\\s|]|$)");
+    private static final Pattern NAME_SINGLE_CIRCUIT = Pattern.compile("(?<![^\\s\\[])([0-9]+)(?=\\s|]|$)");
 
     private InterfaceCircuitSuffix() {}
 
@@ -74,12 +74,11 @@ public final class InterfaceCircuitSuffix {
 
     private static int collect(IChatComponent component) {
         if (component == null || !Compat.gtGhostCircuitSuffix.isPresent()) return 0;
-        if (component instanceof ChatComponentGhostCircuitSuffix suffix && suffix.circuitNumbers != null) {
+        if (component instanceof ChatComponentGhostCircuitSuffix suffix) {
+            if (suffix.circuitNumbers == null) return 0;
             int mask = 0;
             for (final int number : suffix.circuitNumbers) {
-                if (number > 0 && number <= CircuitMask.MAX_CIRCUIT) {
-                    mask |= 1 << number;
-                }
+                mask |= CircuitMask.of(number);
             }
             return mask;
         }
