@@ -10,7 +10,7 @@ This mod adds a new type of cell the DISK: Deep Item Storage disk. This cell has
 | 2.8.0 | 1.2.8  | [![1.2.8](https://img.shields.io/badge/release-v1.2.8-orange)](https://github.com/asdflj/AE2Things/releases/v1.2.8)                        |     ❌️      |
 | 2.8.4 | 1.2.15 | [![1.2.15](https://img.shields.io/badge/release-v1.2.15-orange)](https://github.com/asdflj/AE2Things/releases/v1.2.15)                     |     ❌      |
 | 2.9.0 | 1.3.7  | [![1.3.7](https://img.shields.io/badge/release-v1.3.7-orange)](https://github.com/GTNotLeisure/AE2Things/releases/v1.3.7)                  |     ❌      |
-| 2.9.1 | 1.4.0  | [![Latest](https://img.shields.io/github/v/release/GTNotLeisure/AE2Things)](https://github.com/GTNotLeisure/AE2Things/releases/latest)     |     ✔      |
+| 2.9.0 ~ 2.9.3 | 1.4.2  | [![Latest](https://img.shields.io/github/v/release/GTNotLeisure/AE2Things)](https://github.com/GTNotLeisure/AE2Things/releases/latest)     |     ✔      |
 
 ## License & Copyright
 
