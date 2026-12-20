@@ -37,6 +37,7 @@ public class TileFluixPool extends TilePool implements IGridHost, IGridBlock, IA
     private int mirroredMana;
     private int mirroredCapacity;
     private final BaseActionSource source = new MachineSource(this);
+    private final GridMachine gridMachine = new GridMachine(this);
 
     public TileFluixPool() {
         this.manaCap = TilePool.MAX_MANA;
@@ -118,7 +119,7 @@ public class TileFluixPool extends TilePool implements IGridHost, IGridBlock, IA
 
     @Override
     public IGridHost getMachine() {
-        return this;
+        return this.gridMachine;
     }
 
     @Override
@@ -197,7 +198,7 @@ public class TileFluixPool extends TilePool implements IGridHost, IGridBlock, IA
     public void updateEntity() {
         super.updateEntity();
         if (this.worldObj == null || this.worldObj.isRemote) return;
-        if (this.node != null) this.node.updateState();
+
         final int mana = this.getCurrentMana();
         if (mana != this.mirroredMana) {
             this.mirroredMana = mana;
@@ -223,5 +224,28 @@ public class TileFluixPool extends TilePool implements IGridHost, IGridBlock, IA
         super.readCustomNBT(cmp);
         if (cmp.hasKey(TAG_MANA)) this.mirroredMana = cmp.getInteger(TAG_MANA);
         if (cmp.hasKey(TAG_MANA_CAP)) this.mirroredCapacity = cmp.getInteger(TAG_MANA_CAP);
+    }
+
+    public record GridMachine(TileFluixPool owner) implements IActionHost {
+
+        @Override
+        public IGridNode getActionableNode() {
+            return this.owner.getActionableNode();
+        }
+
+        @Override
+        public IGridNode getGridNode(ForgeDirection dir) {
+            return this.owner.getGridNode(dir);
+        }
+
+        @Override
+        public AECableType getCableConnectionType(ForgeDirection dir) {
+            return this.owner.getCableConnectionType(dir);
+        }
+
+        @Override
+        public void securityBreak() {
+            this.owner.securityBreak();
+        }
     }
 }
