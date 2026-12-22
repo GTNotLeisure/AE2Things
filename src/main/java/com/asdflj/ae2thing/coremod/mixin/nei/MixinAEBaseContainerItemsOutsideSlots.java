@@ -22,7 +22,7 @@ public abstract class MixinAEBaseContainerItemsOutsideSlots implements IItemsOut
 
     @Override
     public List<ItemStack> getItemsOutsideSlots() {
-        //noinspection ConstantValue
+        // noinspection ConstantValue
         if (!(Minecraft.getMinecraft().currentScreen instanceof GuiContainer gui) || gui.inventorySlots != (Object) this
             || !TerminalCraftOverlay.isSupportedTerminal(gui)) {
             return Collections.emptyList();

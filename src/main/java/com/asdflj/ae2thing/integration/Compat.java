@@ -11,8 +11,7 @@ public enum Compat {
     gtNonConsumedItemsSuffix("gregtech.crossmod.ae2.ChatComponentNonConsumedItemsSuffix"),
     gtIntegratedCircuit("gregtech.api.util.GTUtility", "isAnyIntegratedCircuit", ItemStack.class),
     gtNonConsumedDisplay("gregtech.api.interfaces.INonConsumedItemDisplay"),
-    gtRecipeMap("gregtech.api.recipe.RecipeMap"),
-    ;
+    gtRecipeMap("gregtech.api.recipe.RecipeMap"),;
 
     private final String className;
     private final String method;
