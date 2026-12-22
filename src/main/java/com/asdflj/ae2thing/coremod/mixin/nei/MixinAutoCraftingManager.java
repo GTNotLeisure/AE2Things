@@ -17,7 +17,7 @@ import codechicken.nei.recipe.AutoCraftingManager;
 @Mixin(AutoCraftingManager.class)
 public class MixinAutoCraftingManager {
 
-    @Inject(method = "getInventoryItems", at = @At(value = "RETURN"), remap = false)
+    @Inject(method = "getInventoryItems", at = @At(value = "RETURN"), remap = false, require = 0)
     private static void ae2thing$addTerminalStock(GuiContainer guiContainer,
         CallbackInfoReturnable<ItemStackAmount> cir) {
         if (!TerminalCraftOverlay.isSupportedTerminal(guiContainer)) return;

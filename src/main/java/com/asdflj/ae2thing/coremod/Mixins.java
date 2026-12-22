@@ -2,6 +2,7 @@ package com.asdflj.ae2thing.coremod;
 
 import javax.annotation.Nonnull;
 
+import com.asdflj.ae2thing.integration.Compat;
 import com.asdflj.ae2thing.integration.Mods;
 import com.gtnewhorizon.gtnhmixins.builders.IMixins;
 import com.gtnewhorizon.gtnhmixins.builders.MixinBuilder;
@@ -77,7 +78,6 @@ public enum Mixins implements IMixins {
         .addClientMixins(
             "ae.MixinNEICellViewHandler",
             "nei.MixinAbstractSubpanel",
-            "nei.MixinAutoCraftingManager",
             "nei.MixinBookmarkContainerInfo",
             "nei.MixinGuiContainerManager",
             "nei.MixinGuiOverlayButton",
@@ -86,6 +86,17 @@ public enum Mixins implements IMixins {
             "nei.MixinRecipeInfo",
             "nei.MixinRecipeItemInputHandler")
         .addRequiredMod(Mods.NOT_ENOUGH_ITEMS)
+        .setPhase(Phase.LATE)),
+
+    NEI_OUTSIDE_SLOTS(new MixinBuilder().addClientMixins("nei.MixinAEBaseContainerItemsOutsideSlots")
+        .addRequiredMod(Mods.NOT_ENOUGH_ITEMS)
+        .addRequiredMod(Mods.AE2)
+        .setApplyIf(Compat::hasNeiItemsOutsideSlots)
+        .setPhase(Phase.LATE)),
+
+    NEI_LEGACY_AUTO_CRAFT(new MixinBuilder().addClientMixins("nei.MixinAutoCraftingManager")
+        .addRequiredMod(Mods.NOT_ENOUGH_ITEMS)
+        .setApplyIf(() -> !Compat.hasNeiItemsOutsideSlots())
         .setPhase(Phase.LATE)),
 
     NOT_ENOUGH_ENERGISTICS(

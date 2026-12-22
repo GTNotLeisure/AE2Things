@@ -5,12 +5,14 @@ import net.minecraft.item.ItemStack;
 public enum Compat {
 
     ae2TypeFilter("appeng.core.features.registries.ItemDisplayRegistry"),
+    neiItemsOutsideSlots("codechicken.nei.api.IItemsOutsideSlots"),
     gtAvailableRecipeMaps("gregtech.api.interfaces.tileentity.RecipeMapWorkable", "getAvailableRecipeMaps"),
     gtGhostCircuitSuffix("gregtech.crossmod.ae2.ChatComponentGhostCircuitSuffix"),
     gtNonConsumedItemsSuffix("gregtech.crossmod.ae2.ChatComponentNonConsumedItemsSuffix"),
     gtIntegratedCircuit("gregtech.api.util.GTUtility", "isAnyIntegratedCircuit", ItemStack.class),
     gtNonConsumedDisplay("gregtech.api.interfaces.INonConsumedItemDisplay"),
-    gtRecipeMap("gregtech.api.recipe.RecipeMap");
+    gtRecipeMap("gregtech.api.recipe.RecipeMap"),
+    ;
 
     private final String className;
     private final String method;
@@ -60,5 +62,9 @@ public enum Compat {
 
     public static boolean hasGTRecipeMap() {
         return gtRecipeMap.isPresent();
+    }
+
+    public static boolean hasNeiItemsOutsideSlots() {
+        return neiItemsOutsideSlots.isPresent();
     }
 }
