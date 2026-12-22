@@ -24,12 +24,7 @@ public class NEIUtils {
         final ObjectList<OrderStack<?>> comp = new ObjectArrayList<>();
         for (OrderStack<?> orderStack : list) {
             if (orderStack == null) continue;
-            if (orderStack.getStack() instanceof FluidStack) {
-                comp.add(orderStack);
-                continue;
-            }
-            final ItemStack currentStack = (ItemStack) orderStack.getStack();
-            if (currentStack.stackSize == 0) {
+            if (!(orderStack.getStack() instanceof ItemStack currentStack) || currentStack.stackSize == 0) {
                 comp.add(orderStack);
                 continue;
             }
@@ -38,10 +33,11 @@ public class NEIUtils {
                 if (storedStack == null || !(storedStack.getStack() instanceof ItemStack firstStack)) continue;
                 boolean areItemStackEqual = firstStack.isItemEqual(currentStack)
                     && ItemStack.areItemStackTagsEqual(firstStack, currentStack);
-                if (areItemStackEqual
-                    && (firstStack.stackSize + currentStack.stackSize) <= firstStack.getMaxStackSize()) {
+                final long mergedSize = (long) firstStack.stackSize + currentStack.stackSize;
+                if (areItemStackEqual) {
                     find = true;
-                    ((ItemStack) storedStack.getStack()).stackSize = firstStack.stackSize + currentStack.stackSize;
+                    firstStack.stackSize = (int) Math.min(Integer.MAX_VALUE, mergedSize);
+                    break;
                 }
             }
             if (!find) {
