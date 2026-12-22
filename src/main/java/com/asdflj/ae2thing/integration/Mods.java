@@ -30,6 +30,7 @@ public enum Mods implements IMod, ITargetMod {
     FIND_IT("findit"),
     FORESTRY("Forestry"),
     GREGTECH("gregtech"),
+    GTSWN("gtswn"),
     GT_NEVER_RESET("gtneverreset"),
     HBM_AE_ADDON("hbmaeaddon"),
     HODGEPODGE("hodgepodge"),

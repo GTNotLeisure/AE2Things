@@ -63,6 +63,7 @@ dependencies {
     compileOnly(files("libs/hbmaeaddon-1.4-dev.jar"))
     compileOnlyApi(files("libs/programmablehatches-0.1.3p50-dev.jar"))
     compileOnly(files("libs/sciencenotleisure-0.2.7-rc2.1-dev.jar"))
+    compileOnly(files("libs/gtswn-v2.2.12-dev.jar"))
 
     //region deprecation
     compileOnlyApi("com.github.GTNewHorizons:ae2stuff:0.10.19-GTNH:dev") // Deprecated
@@ -70,7 +71,7 @@ dependencies {
     //endregion
 
     //region optional runtime dependencies.
-    /*runtimeOnlyNonPublishable(files("libs/sciencenotleisure-0.2.7-rc2.1-dev.jar", "libs/gtnllib-1.1.1-dev.jar"))
+    /*
 
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:Botania:1.13.44-GTNH:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:Avaritia:1.100:dev")

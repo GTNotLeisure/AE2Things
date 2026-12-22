@@ -47,6 +47,7 @@ import com.asdflj.ae2thing.client.gui.widget.THGuiTextField;
 import com.asdflj.ae2thing.client.localization.ButtonTooltips;
 import com.asdflj.ae2thing.client.me.AdvItemRepo;
 import com.asdflj.ae2thing.client.render.PatternSlotOverlay;
+import com.asdflj.ae2thing.integration.gtswn.GTSWNIntegration;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
 import com.asdflj.ae2thing.nei.ButtonConstants;
 import com.asdflj.ae2thing.network.CPacketInterfaceRecipeMapRequest;
@@ -1251,6 +1252,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
         final PatternCheckIndex.Builder builder = new PatternCheckIndex.Builder();
         for (InterfaceWirelessEntry entry : this.masterList.allEntries()) {
+            if (GTSWNIntegration.isSharedMatrixAlias(entry.selfRep, entry.terminalVisible)) continue;
             for (int slot = 0; slot < entry.numSlots; slot++) {
                 final ItemStack stack = entry.inv.getStackInSlot(slot);
                 if (stack == null || !(stack.getItem() instanceof ICraftingPatternItem patternItem)) continue;

@@ -1280,7 +1280,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                     visibilityChanged = true;
                 }
                 if (patternsChanged || visibilityChanged) masterList.markEntryDirty(entry);
-                yield patternsChanged;
+                yield patternsChanged || visibilityChanged;
             }
             case PacketInterfaceTerminalUpdate.PacketRename renameCmd -> {
                 InterfaceWirelessEntry entry = masterList.list.get(id);
