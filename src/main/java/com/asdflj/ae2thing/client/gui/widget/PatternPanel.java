@@ -67,6 +67,7 @@ public class PatternPanel implements IAEBasePanel {
     protected GuiImgButton doubleBtn;
     protected GuiImgButton beSubstitutionsEnabledBtn;
     protected GuiImgButton beSubstitutionsDisabledBtn;
+    protected FluidSubstitutionButton fluidSubstitutionBtn;
     protected GuiFCImgButton combineEnableBtn;
     protected GuiFCImgButton combineDisableBtn;
     protected RecipeOutputOverlay outputSelectionOverlay;
@@ -137,6 +138,10 @@ public class PatternPanel implements IAEBasePanel {
         updateButton(this.combineDisableBtn, !this.container.combine);
         updateButton(this.beSubstitutionsEnabledBtn, this.container.beSubstitute);
         updateButton(this.beSubstitutionsDisabledBtn, !this.container.beSubstitute);
+        updateButton(this.fluidSubstitutionBtn, this.container.isCraftingMode());
+        if (this.fluidSubstitutionBtn != null) {
+            this.fluidSubstitutionBtn.setState(this.container.substituteFluids);
+        }
         updateButton(this.fluidPrioritizedEnabledBtn, this.container.prioritize);
         updateButton(this.fluidPrioritizedDisabledBtn, !this.container.prioritize);
         updateButton(this.tabCraftButton, this.container.isCraftingMode());
@@ -183,6 +188,11 @@ public class PatternPanel implements IAEBasePanel {
                 beSubstitutionsDisabledBtn.yPosition = this.absY + 24;
             }
 
+            if (fluidSubstitutionBtn != null) {
+                fluidSubstitutionBtn.xPosition = this.absX + 82;
+                fluidSubstitutionBtn.yPosition = this.absY + 34;
+            }
+
             fluidPrioritizedEnabledBtn.xPosition = -9000;
             fluidPrioritizedEnabledBtn.yPosition = -9000;
 
@@ -219,6 +229,11 @@ public class PatternPanel implements IAEBasePanel {
                 beSubstitutionsEnabledBtn.yPosition = this.absY + 69;
                 beSubstitutionsDisabledBtn.xPosition = this.absX + 97 + offset;
                 beSubstitutionsDisabledBtn.yPosition = this.absY + 69;
+            }
+
+            if (fluidSubstitutionBtn != null) {
+                fluidSubstitutionBtn.xPosition = -9000;
+                fluidSubstitutionBtn.yPosition = -9000;
             }
 
             fluidPrioritizedEnabledBtn.xPosition = this.absX + 97 + offset;
@@ -351,6 +366,9 @@ public class PatternPanel implements IAEBasePanel {
             this.gui.getButtonList()
                 .add(this.beSubstitutionsDisabledBtn);
         }
+        this.fluidSubstitutionBtn = new FluidSubstitutionButton(this.absX + 82, this.absY + 34);
+        this.gui.getButtonList()
+            .add(this.fluidSubstitutionBtn);
         this.updateScrollBarPosition();
         this.updateFixedButtonPositions();
         this.updateOutputChoiceButton();
@@ -388,6 +406,7 @@ public class PatternPanel implements IAEBasePanel {
             || button == this.doubleBtn
             || button == this.beSubstitutionsEnabledBtn
             || button == this.beSubstitutionsDisabledBtn
+            || button == this.fluidSubstitutionBtn
             || button == this.combineEnableBtn
             || button == this.combineDisableBtn
             || button == this.tabProcessButton
@@ -511,6 +530,14 @@ public class PatternPanel implements IAEBasePanel {
             return true;
         } else if (ModAndClassUtil.isBeSubstitutionsButton && beSubstitutionsEnabledBtn == btn) {
             AE2Thing.proxy.netHandler.sendToServer(new CPacketTerminalBtns("PatternTerminal.beSubstitute", 0));
+            return true;
+        } else if (this.fluidSubstitutionBtn == btn) {
+            if (this.container.isCraftingMode()) {
+                AE2Thing.proxy.netHandler.sendToServer(
+                    new CPacketTerminalBtns(
+                        "PatternTerminal.SubstituteFluids",
+                        this.container.substituteFluids ? 0 : 1));
+            }
             return true;
         }
         return false;

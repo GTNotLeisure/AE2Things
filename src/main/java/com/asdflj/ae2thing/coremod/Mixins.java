@@ -15,8 +15,12 @@ public enum Mixins implements IMixins {
             "ae.MixinContainerCraftConfirm",
             "ae.MixinContainerMEMonitorable",
             "ae.MixinContainerPatternTerm",
+            "ae.MixinCraftingContext",
+            "ae.MixinDualityInterface",
             "ae.MixinPinsHandler",
             "ae.MixinPartPatternTerminal",
+            "ae.MixinPatternEncodingHelper",
+            "ae.MixinPatternHelper",
             "ae.MixinWirelessPatternTerminalGuiObject",
             "ae.MixinContainerSubGui",
             "ae.MixinCraftingJobV2",
@@ -24,6 +28,7 @@ public enum Mixins implements IMixins {
             "ae.MixinGridStorageCache",
             "ae.MixinPacketMonitorableAction",
             "ae.MixinTileChest",
+            "ae.MixinTileMolecularAssembler",
             "ae.MixinTileDrive",
             "ae.MixinTileIOPort",
             "ae.MixinContainerCraftAmount")
@@ -39,6 +44,7 @@ public enum Mixins implements IMixins {
             "ae.MixinGuiMEMonitorableContainerClick",
             "ae.MixinGuiMEMonitorableEntryTooltip",
             "ae.MixinGuiMEMonitorableOutputSelection",
+            "ae.MixinGuiPatternTerm",
             "ae.MixinItemRepo",
             "ae.MixinVirtualMEMonitorableSlot",
             "ae.MixinVirtualMEPhantomSlot")

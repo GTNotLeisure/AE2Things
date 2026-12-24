@@ -11,7 +11,7 @@ categories:
   - ae2things
 author: vcwdfca
 date: 2026-11-27
-updated: 2026-12-19
+updated: 2026-12-24
 ---
 
 # Terminals
@@ -76,6 +76,18 @@ It follows normal AE2 wireless terminal rules: link it to a network, keep it pow
 | Inverted mode | Swaps input and output capacities |
 
 Lowering the page count can leave extra pages on existing patterns, so only reduce it when those recipes are no longer needed.
+
+### Fluid substitution
+
+The standard Pattern Terminal (including Extended and Wireless Pattern Terminals) and the crafting-pattern page of the Dual Interface Terminal have a droplet-icon **Fluid Substitution** toggle. Its state is saved with the terminal:
+
+- Enabled (blue droplet): crafting patterns encoded with bucket ingredients draw the matching fluid directly from the ME network. Each ingredient consumes the fluid held by one bucket (usually 1000 mB); empty buckets are neither required nor returned.
+- Disabled (grey droplet): the encoded bucket ingredients are used as before, and empty buckets are returned normally.
+- Only crafting patterns are affected. The button is hidden in processing mode and the setting is not written to processing patterns. Only bucket-like containers whose crafting remainder is exactly one empty bucket are substituted; other fluid containers are left unchanged.
+
+The Molecular Assembler is the first machine connected through the generic crafting-machine adapter extension point: it receives the original bucket crafting grid for normal recipe matching and crafting events, and substituted slots do not return empty buckets after crafting.
+
+The toggle is stored in the encoded pattern. Existing patterns without the field are treated as disabled, and loading an encoded pattern restores the toggle state from the pattern.
 
 ### Auto upload
 

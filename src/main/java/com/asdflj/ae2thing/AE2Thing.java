@@ -9,6 +9,7 @@ import com.asdflj.ae2thing.crossmod.waila.WailaInit;
 import com.asdflj.ae2thing.integration.Mods;
 import com.asdflj.ae2thing.inventory.InventoryHandler;
 import com.asdflj.ae2thing.loader.ChannelLoader;
+import com.asdflj.ae2thing.loader.FluidCraftingMachineLoader;
 import com.asdflj.ae2thing.loader.ItemAndBlockHolder;
 import com.asdflj.ae2thing.loader.RecipeLoader;
 import com.asdflj.ae2thing.proxy.CommonProxy;
@@ -51,6 +52,7 @@ public class AE2Thing {
         AE2ThingConfig.run();
         ChannelLoader.INSTANCE.run();
         proxy.preInit(event);
+        FluidCraftingMachineLoader.INSTANCE.run();
         ItemAndBlockHolder.INSTANCE.run();
     }
 

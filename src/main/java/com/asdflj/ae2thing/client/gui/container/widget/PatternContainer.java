@@ -15,6 +15,7 @@ import com.asdflj.ae2thing.api.Constants;
 import com.asdflj.ae2thing.client.gui.container.ContainerWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.client.gui.container.IPatternContainer;
 import com.asdflj.ae2thing.client.gui.container.slot.SlotPattern;
+import com.asdflj.ae2thing.inventory.IFluidSubstitutionPatternTerminal;
 import com.asdflj.ae2thing.inventory.IPatternTerminal;
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
 import com.google.common.primitives.Ints;
@@ -118,6 +119,8 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
             this.container.substitute = this.it.isSubstitution();
             this.container.combine = this.it.shouldCombine();
             this.container.beSubstitute = this.it.canBeSubstitute();
+            this.container.substituteFluids = this.it instanceof IFluidSubstitutionPatternTerminal fluidTerminal
+                && fluidTerminal.isFluidSubstitution();
             this.container.prioritize = this.it.isPrioritize();
             this.container.craftingMode = this.it.isCraftingRecipe();
             if (container.inverted != it.isInverted() || container.activePage != it.getActivePage()) {

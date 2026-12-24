@@ -11,7 +11,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.asdflj.ae2thing.api.pattern.IFluidSubstitutionContainer;
 import com.asdflj.ae2thing.client.gui.container.IRecipeOutputSelectionContainer;
+import com.asdflj.ae2thing.inventory.IFluidSubstitutionPatternTerminal;
 import com.asdflj.ae2thing.inventory.IRecipeOutputSelectionStorage;
 import com.asdflj.ae2thing.nei.object.OrderStack;
 import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
@@ -23,6 +25,7 @@ import appeng.api.storage.data.IAEStack;
 import appeng.container.AEBaseContainer;
 import appeng.container.implementations.ContainerPatternTerm;
 import appeng.container.slot.SlotRestrictedInput;
+import appeng.container.sync.handlers.BooleanSyncHandler;
 import appeng.container.sync.handlers.ObjectSyncHandler;
 import appeng.tile.inventory.IAEStackInventory;
 import appeng.util.Platform;
@@ -31,7 +34,8 @@ import it.unimi.dsi.fastutil.objects.ObjectList;
 
 @SuppressWarnings("UnusedMixin")
 @Mixin(ContainerPatternTerm.class)
-public abstract class MixinContainerPatternTerm extends AEBaseContainer implements IRecipeOutputSelectionContainer {
+public abstract class MixinContainerPatternTerm extends AEBaseContainer
+    implements IRecipeOutputSelectionContainer, IFluidSubstitutionContainer {
 
     @Shadow(remap = false)
     @Final
@@ -42,6 +46,9 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer implemen
 
     @Unique
     private RecipeOutputSelection ae2t$recipeOutputSelection = RecipeOutputSelection.EMPTY;
+
+    @Unique
+    private BooleanSyncHandler ae2t$fluidSubstitutionSync;
 
     protected MixinContainerPatternTerm(InventoryPlayer player, Object anchor) {
         super(player, anchor);
@@ -65,6 +72,34 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer implemen
             .onClientChange(
                 (_, newValue) -> this.ae2t$recipeOutputSelection = newValue == null ? RecipeOutputSelection.EMPTY
                     : newValue);
+        this.ae2t$fluidSubstitutionSync = syncRegistrar().booleanSync("substituteFluids")
+            .onServerChange((oldValue, newValue) -> {
+                if (terminal instanceof IFluidSubstitutionPatternTerminal fluidTerminal) {
+                    fluidTerminal.setFluidSubstitution(newValue);
+                }
+            });
+        this.ae2t$fluidSubstitutionSync.setLocalValue(
+            terminal instanceof IFluidSubstitutionPatternTerminal fluidTerminal && fluidTerminal.isFluidSubstitution());
+    }
+
+    @Override
+    public boolean isFluidSubstitutionEnabled() {
+        return this.ae2t$fluidSubstitutionSync != null && this.ae2t$fluidSubstitutionSync.get();
+    }
+
+    @Override
+    public void toggleFluidSubstitution() {
+        if (this.ae2t$fluidSubstitutionSync == null) return;
+        if (!((ContainerPatternTerm) (Object) this).isCraftingMode()) return;
+        this.ae2t$fluidSubstitutionSync.set(!this.ae2t$fluidSubstitutionSync.get());
+    }
+
+    @Inject(method = "detectAndSendChanges", at = @At("HEAD"), remap = false)
+    private void ae2t$syncFluidSubstitution(CallbackInfo ci) {
+        if (!Platform.isServer() || this.ae2t$fluidSubstitutionSync == null) return;
+        final IPatternTerminal terminal = ((ContainerPatternTerm) (Object) this).getPatternTerminal();
+        this.ae2t$fluidSubstitutionSync.set(
+            terminal instanceof IFluidSubstitutionPatternTerminal fluidTerminal && fluidTerminal.isFluidSubstitution());
     }
 
     @Unique

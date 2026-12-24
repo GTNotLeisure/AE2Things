@@ -1,5 +1,7 @@
 package com.asdflj.ae2thing.coremod.mixin.ae;
 
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
 import org.spongepowered.asm.mixin.Final;
@@ -10,14 +12,20 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.asdflj.ae2thing.inventory.IFluidSubstitutionPatternTerminal;
 import com.asdflj.ae2thing.inventory.IRecipeOutputSelectionStorage;
 import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
+import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 
 import appeng.items.contents.WirelessPatternTerminalGuiObject;
+import appeng.items.misc.ItemEncodedPattern;
+import appeng.tile.inventory.AppEngInternalInventory;
+import appeng.tile.inventory.InvOperation;
 
 @SuppressWarnings("UnusedMixin")
 @Mixin(WirelessPatternTerminalGuiObject.class)
-public abstract class MixinWirelessPatternTerminalGuiObject implements IRecipeOutputSelectionStorage {
+public abstract class MixinWirelessPatternTerminalGuiObject
+    implements IRecipeOutputSelectionStorage, IFluidSubstitutionPatternTerminal {
 
     @Unique
     private static final String AE2T_RECIPE_OUTPUT_SELECTION_TAG = "ae2thingRecipeOutputSelection";
@@ -26,8 +34,15 @@ public abstract class MixinWirelessPatternTerminalGuiObject implements IRecipeOu
     @Shadow(remap = false)
     private String nbtPrefix;
 
+    @Final
+    @Shadow(remap = false)
+    private AppEngInternalInventory pattern;
+
     @Unique
     private RecipeOutputSelection ae2t$recipeOutputSelection = RecipeOutputSelection.EMPTY;
+
+    @Unique
+    private boolean ae2t$fluidSubstitution = true;
 
     @Override
     public RecipeOutputSelection ae2t$getRecipeOutputSelection() {
@@ -39,15 +54,39 @@ public abstract class MixinWirelessPatternTerminalGuiObject implements IRecipeOu
         this.ae2t$recipeOutputSelection = selection == null ? RecipeOutputSelection.EMPTY : selection;
     }
 
+    @Override
+    public boolean isFluidSubstitution() {
+        return this.ae2t$fluidSubstitution;
+    }
+
+    @Override
+    public void setFluidSubstitution(boolean enabled) {
+        this.ae2t$fluidSubstitution = enabled;
+        ((WirelessPatternTerminalGuiObject) (Object) this).writeInventory();
+    }
+
+    @Inject(method = "onChangeInventory", at = @At("TAIL"), remap = false)
+    private void ae2t$loadFluidSubstitution(IInventory inv, int slot, InvOperation operation, ItemStack removed,
+        ItemStack added, CallbackInfo ci) {
+        if (inv == this.pattern && slot == 1) {
+            final ItemStack stack = this.pattern.getStackInSlot(1);
+            if (stack != null && stack.getItem() instanceof ItemEncodedPattern) {
+                this.ae2t$fluidSubstitution = FluidSubstitutionHelper.isEnabled(stack.getTagCompound());
+            }
+        }
+    }
+
     @Inject(method = "readInventory", at = @At("RETURN"), remap = false)
     private void ae2t$readRecipeOutputSelection(CallbackInfo ci) {
         final NBTTagCompound root = ((WirelessPatternTerminalGuiObject) (Object) this).getItemStack()
             .getTagCompound();
         if (root == null) {
             this.ae2t$recipeOutputSelection = RecipeOutputSelection.EMPTY;
+            this.ae2t$fluidSubstitution = true;
             return;
         }
         final NBTTagCompound tag = root.getCompoundTag(this.nbtPrefix);
+        this.ae2t$fluidSubstitution = FluidSubstitutionHelper.readEnabled(tag, true);
         this.ae2t$recipeOutputSelection = RecipeOutputSelection
             .readFromNBT(tag.getCompoundTag(AE2T_RECIPE_OUTPUT_SELECTION_TAG));
     }
@@ -58,6 +97,7 @@ public abstract class MixinWirelessPatternTerminalGuiObject implements IRecipeOu
             .getTagCompound();
         if (root == null) return;
         final NBTTagCompound tag = root.getCompoundTag(this.nbtPrefix);
+        tag.setBoolean(FluidSubstitutionHelper.NBT_KEY, this.ae2t$fluidSubstitution);
         if (this.ae2t$recipeOutputSelection.isEmpty()) {
             tag.removeTag(AE2T_RECIPE_OUTPUT_SELECTION_TAG);
         } else {

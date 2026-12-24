@@ -14,6 +14,7 @@ import com.asdflj.ae2thing.client.gui.container.IPatternContainer;
 import com.asdflj.ae2thing.client.gui.container.IRecipeOutputSelectionContainer;
 import com.asdflj.ae2thing.client.gui.container.widget.IWidgetPatternContainer;
 import com.asdflj.ae2thing.client.localization.Messages;
+import com.asdflj.ae2thing.inventory.IFluidSubstitutionPatternTerminal;
 import com.asdflj.ae2thing.util.Util;
 
 import appeng.container.implementations.ContainerCraftConfirm;
@@ -156,6 +157,11 @@ public class CPacketTerminalBtns implements IMessage {
                         .setInverted(value.equals("1"));
                     case "PatternTerminal.beSubstitute" -> cpt.getPatternTerminal()
                         .setBeSubstitute(value.equals("1"));
+                    case "PatternTerminal.SubstituteFluids" -> {
+                        if (cpt.getPatternTerminal() instanceof IFluidSubstitutionPatternTerminal fluidTerminal) {
+                            fluidTerminal.setFluidSubstitution(value.equals("1"));
+                        }
+                    }
                     case "PatternTerminal.SelectOutput" -> {
                         if (intValue != null && c instanceof IRecipeOutputSelectionContainer selection) {
                             selection.selectRecipeOutput(intValue);

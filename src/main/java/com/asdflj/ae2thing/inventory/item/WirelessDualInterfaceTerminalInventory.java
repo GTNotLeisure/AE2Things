@@ -21,12 +21,14 @@ import com.asdflj.ae2thing.api.WirelessObject;
 import com.asdflj.ae2thing.client.localization.Messages;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
 import com.asdflj.ae2thing.inventory.AEStackItemInventory;
+import com.asdflj.ae2thing.inventory.IFluidSubstitutionPatternTerminal;
 import com.asdflj.ae2thing.inventory.ItemBiggerAppEngInventory;
 import com.asdflj.ae2thing.inventory.ItemPatternRefillInventory;
 import com.asdflj.ae2thing.inventory.ItemPatternsInventory;
 import com.asdflj.ae2thing.inventory.SlotBackedAEStackInventory;
 import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
 import com.asdflj.ae2thing.util.DimensionalCoordSide;
+import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 import com.asdflj.ae2thing.util.InvUtil;
 import com.asdflj.ae2thing.util.ItemStackNBT;
 import com.asdflj.ae2thing.util.Util;
@@ -68,7 +70,8 @@ import it.unimi.dsi.fastutil.objects.Reference2BooleanMap;
 
 public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
     implements IGridHost, com.asdflj.ae2thing.inventory.IPatternTerminal, appeng.api.parts.IPatternTerminal,
-    IClickableInTerminal, IAEAppEngInventory, IInterfaceTerminal, ITerminalTypeFilterProvider {
+    IFluidSubstitutionPatternTerminal, IClickableInTerminal, IAEAppEngInventory, IInterfaceTerminal,
+    ITerminalTypeFilterProvider {
 
     private static final String PANEL_POSITIONS_TAG = "ae2thingPanelPositions";
     private static final String RECIPE_OUTPUT_SELECTION_TAG = "ae2thingRecipeOutputSelection";
@@ -91,6 +94,7 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
     protected boolean prioritize = false;
     protected boolean inverted = false;
     protected boolean beSubstitute = false;
+    protected boolean substituteFluids = true;
     protected int activePage = 0;
     private DimensionalCoordSide tile;
     private long nextInterfaceScan;
@@ -140,6 +144,10 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
         final ItemStack is = this.obj.getItemStack();
         final ItemStackNBT data = ItemStackNBT.of(is);
         this.setSubstitution(data.getBoolean("substitute"));
+        final boolean hasFluidSubstitution = data.hasKey(FluidSubstitutionHelper.NBT_KEY, NBT.TAG_BYTE)
+            || data.hasKey(FluidSubstitutionHelper.LEGACY_NBT_KEY, NBT.TAG_BYTE);
+        this.substituteFluids = !hasFluidSubstitution || data.getBoolean(FluidSubstitutionHelper.NBT_KEY)
+            || data.getBoolean(FluidSubstitutionHelper.LEGACY_NBT_KEY);
         this.setCombineMode(data.getBoolean("combine"));
         this.setBeSubstitute(data.getBoolean("beSubstitute"));
         this.setPrioritization(data.getBoolean("priorization"));
@@ -245,6 +253,16 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
     @Override
     public void setSubstitution(boolean canSubstitute) {
         this.substitute = canSubstitute;
+    }
+
+    @Override
+    public boolean isFluidSubstitution() {
+        return this.substituteFluids;
+    }
+
+    @Override
+    public void setFluidSubstitution(boolean enabled) {
+        this.substituteFluids = enabled;
     }
 
     @Override
@@ -485,7 +503,8 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
                         details.getAEOutputs(),
                         details.isCraftable(),
                         details.canSubstitute(),
-                        newStack != null && details.canBeSubstitute());
+                        newStack != null && details.canBeSubstitute(),
+                        FluidSubstitutionHelper.isFluidSubstitutionEnabled(details));
                 }
             }
         }
@@ -495,7 +514,7 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
     }
 
     private void applyPatternContents(IAEStack<?>[] inItems, IAEStack<?>[] outItems, boolean craftable,
-        boolean canSubstitute, boolean canBeSubstitute) {
+        boolean canSubstitute, boolean canBeSubstitute, boolean substituteFluids) {
         final int inputCount = Util.countNotNull(inItems);
         final int outputCount = Util.countNotNull(outItems);
         final int smallCapacity = SMALL_PATTERN_PAGE_SLOTS * this.getPatternPageCount();
@@ -515,6 +534,7 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
         this.setCraftingRecipe(craftable);
         this.setSubstitution(canSubstitute);
         this.setBeSubstitute(canBeSubstitute);
+        this.setFluidSubstitution(substituteFluids);
         this.setInverted(newInverted);
         this.setActivePage(0);
 
@@ -551,7 +571,8 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
             outItems == null ? new IAEStack<?>[0] : outItems,
             encoded.getBoolean("crafting"),
             encoded.getBoolean("substitute"),
-            encoded.getBoolean("beSubstitute"));
+            encoded.getBoolean("beSubstitute"),
+            FluidSubstitutionHelper.isEnabled(encoded));
         return true;
     }
 
@@ -584,6 +605,7 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
         ItemStackNBT data = ItemStackNBT.of(is);
         data.setBoolean("craftingMode", this.craftingMode);
         data.setBoolean("substitute", this.substitute);
+        data.setBoolean(FluidSubstitutionHelper.NBT_KEY, this.substituteFluids);
         data.setBoolean("combine", this.combine);
         data.setBoolean("beSubstitute", this.beSubstitute);
         data.setBoolean("priorization", this.prioritize);

@@ -129,6 +129,8 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
 
     public boolean beSubstitute = false;
 
+    public boolean substituteFluids = true;
+
     public boolean inverted;
 
     public int activePage = 0;
@@ -139,6 +141,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
     private final BooleanSyncHandler substituteSync;
     private final BooleanSyncHandler combineSync;
     private final BooleanSyncHandler beSubstituteSync;
+    private final BooleanSyncHandler substituteFluidsSync;
     private final BooleanSyncHandler invertedSync;
     private final IntSyncHandler activePageSync;
     private final BooleanSyncHandler prioritizeSync;
@@ -198,6 +201,11 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
             .onClientChange((o, n) -> {
                 this.beSubstitute = n;
                 this.onUpdate("beSubstitute", o, n);
+            });
+        this.substituteFluidsSync = sync.booleanS2C("substituteFluids")
+            .onClientChange((o, n) -> {
+                this.substituteFluids = n;
+                this.onUpdate("substituteFluids", o, n);
             });
         this.invertedSync = sync.booleanS2C("inverted")
             .onClientChange((o, n) -> {
@@ -378,6 +386,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
         this.substituteSync.set(this.substitute);
         this.combineSync.set(this.combine);
         this.beSubstituteSync.set(this.beSubstitute);
+        this.substituteFluidsSync.set(this.substituteFluids);
         this.invertedSync.set(this.inverted);
         this.activePageSync.set(this.activePage);
         this.prioritizeSync.set(this.prioritize);
