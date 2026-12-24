@@ -76,6 +76,11 @@ public enum Mixins implements IMixins {
         .addRequiredMod(Mods.FORESTRY)
         .setPhase(Phase.LATE)),
 
+    GREG_TECH(new MixinBuilder()
+        .addCommonMixins("gregtech.MixinMTELargeMolecularAssembler", "gregtech.MTELargeMolecularAssemblerInvoker")
+        .addRequiredMod(Mods.GREGTECH)
+        .setPhase(Phase.LATE)),
+
     MUI2(new MixinBuilder().addCommonMixins("mui2.MixinGuiManager")
         .addRequiredMod(Mods.MODULAR_UI2)
         .setPhase(Phase.LATE)),

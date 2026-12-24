@@ -85,9 +85,7 @@ The standard Pattern Terminal (including Extended and Wireless Pattern Terminals
 - Disabled (grey droplet): the encoded bucket ingredients are used as before, and empty buckets are returned normally.
 - Only crafting patterns are affected. The button is hidden in processing mode and the setting is not written to processing patterns. Only bucket-like containers whose crafting remainder is exactly one empty bucket are substituted; other fluid containers are left unchanged.
 
-The Molecular Assembler receives the original bucket crafting grid for normal recipe matching and crafting events, and substituted slots do not return empty buckets after crafting.
-
-NeoEcoAE's extensible crafting subsystem is also supported: when it builds a native crafting grid it temporarily restores the original buckets to match the recipe, consumes the ME fluid required by the pattern, and does not return empty buckets for substituted slots. This compatibility is active only when NeoEcoAE is installed.
+Currently supported: Molecular Assembler (requires the Duality Interface), GT's Large Molecular Assembler (only when GT is installed), and Neo ECO AE Extension's extensible crafting subsystem (only when Neo ECO AE Extension is installed).
 
 The toggle is stored in the encoded pattern. Existing patterns without the field are treated as disabled, and loading an encoded pattern restores the toggle state from the pattern.
 
