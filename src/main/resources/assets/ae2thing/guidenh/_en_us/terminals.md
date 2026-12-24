@@ -85,7 +85,7 @@ The standard Pattern Terminal (including Extended and Wireless Pattern Terminals
 - Disabled (grey droplet): the encoded bucket ingredients are used as before, and empty buckets are returned normally.
 - Only crafting patterns are affected. The button is hidden in processing mode and the setting is not written to processing patterns. Only bucket-like containers whose crafting remainder is exactly one empty bucket are substituted; other fluid containers are left unchanged.
 
-Currently supported: Molecular Assembler (requires the Duality Interface), GT's Large Molecular Assembler (only when GT is installed), Twist Space Technology's Extreme Crafting Center (only when Twist Space Technology is installed), ScienceNotLeisure's Assembler Matrix (only when ScienceNotLeisure is installed), and Neo ECO AE Extension's extensible crafting subsystem (only when Neo ECO AE Extension is installed).
+Currently supported: Molecular Assembler (requires the Duality Interface), GT's Large Molecular Assembler (only when GT is installed), Twist Space Technology's Extreme Crafting Center (only when Twist Space Technology is installed), ScienceNotLeisure's Assembler Matrix (only when ScienceNotLeisure is installed), GT-Never-Reset's Assembler Matrix (only when GT-Never-Reset is installed), and Neo ECO AE Extension's extensible crafting subsystem (only when Neo ECO AE Extension is installed).
 
 The toggle is stored in the encoded pattern. Existing patterns without the field are treated as disabled, and loading an encoded pattern restores the toggle state from the pattern.
 

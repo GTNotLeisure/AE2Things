@@ -81,6 +81,10 @@ public enum Mixins implements IMixins {
         .addRequiredMod(Mods.GREGTECH)
         .setPhase(Phase.LATE)),
 
+    GT_NEVER_RESET(new MixinBuilder().addCommonMixins("gtnr.MixinDireCraftingPatternDetails")
+        .addRequiredMod(Mods.GT_NEVER_RESET)
+        .setPhase(Phase.LATE)),
+
     MUI2(new MixinBuilder().addCommonMixins("mui2.MixinGuiManager")
         .addRequiredMod(Mods.MODULAR_UI2)
         .setPhase(Phase.LATE)),

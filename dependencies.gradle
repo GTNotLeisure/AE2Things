@@ -65,6 +65,7 @@ dependencies {
     compileOnly(files("libs/sciencenotleisure-0.2.8-dev.jar"))
     compileOnly(files("libs/gtswn-v2.2.12-dev.jar"))
     compileOnly(files("libs/neoecoae-7.3.18-dev.jar"))
+    compileOnly(files("libs/gtneverreset-0.1.73-dev.jar"))
     compileOnly(files("libs/TwistSpaceTechnology-0.8.7-dev.jar"))
 
     //region deprecation

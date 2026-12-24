@@ -85,7 +85,7 @@ updated: 2026-12-24
 - 关闭（灰色水滴）：仍按编码的桶装材料合成，空桶照常返还。
 - 仅合成样板可用；切到处理模式时按钮隐藏，不会把该设置写入加工样板。只有剩余物恰好是空桶的桶装容器会被替换，其他流体容器保持原样。
 
-目前支持：分子装配室（需要使用二合一接口）、GT的大型分子装配室（仅在安装GT时生效）、Twist Space Technology的梦魇工业合成中心（仅在安装Twist Space Technology时生效）、ScienceNotLeisure的装配矩阵（仅在安装ScienceNotLeisure时生效）、Neo ECO AE Extension的可拓展合成子系统（仅在安装Neo ECO AE Extension时生效）
+目前支持：分子装配室（需要使用二合一接口）、GT的大型分子装配室（仅在安装GT时生效）、Twist Space Technology的梦魇工业合成中心（仅在安装Twist Space Technology时生效）、ScienceNotLeisure的装配矩阵（仅在安装ScienceNotLeisure时生效）、GT-Never-Reset的装配矩阵（仅在安装GT-Never-Reset时生效）、Neo ECO AE Extension的可拓展合成子系统（仅在安装Neo ECO AE Extension时生效）
 
 开关状态会写入样板，旧样板没有该字段时按关闭处理；打开编码终端时也会从已有样板恢复该状态。
 
