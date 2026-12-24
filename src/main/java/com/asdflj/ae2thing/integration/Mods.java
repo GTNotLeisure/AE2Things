@@ -48,6 +48,7 @@ public enum Mods implements IMod, ITargetMod {
     THAUMIC_ENERGISTICS("thaumicenergistics"),
     THAUMIC_EXPLORATION("ThaumicExploration"),
     TINKERS_CONSTRUCT("TConstruct"),
+    TST("TwistSpaceTechnology"),
     WAILA("Waila"),
     WIRELESS_CRAFTING_TERMINAL("ae2wct");
 

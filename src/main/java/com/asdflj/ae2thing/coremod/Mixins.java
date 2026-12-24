@@ -141,6 +141,10 @@ public enum Mixins implements IMixins {
         .addRequiredMod(Mods.TINKERS_CONSTRUCT)
         .setPhase(Phase.LATE)),
 
+    TST(new MixinBuilder().addCommonMixins("tst.MixinTST_MegaCraftingCenterActualPattern")
+        .addRequiredMod(Mods.TST)
+        .setPhase(Phase.LATE)),
+
     WIRELESS_CRAFTING_TERMINAL(new MixinBuilder().addCommonMixins("wct.MixinRandomUtils")
         .addRequiredMod(Mods.WIRELESS_CRAFTING_TERMINAL)
         .setPhase(Phase.LATE)),

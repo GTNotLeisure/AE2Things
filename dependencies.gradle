@@ -65,6 +65,7 @@ dependencies {
     compileOnly(files("libs/sciencenotleisure-0.2.7-rc2.1-dev.jar"))
     compileOnly(files("libs/gtswn-v2.2.12-dev.jar"))
     compileOnly(files("libs/neoecoae-7.3.18-dev.jar"))
+    compileOnly(files("libs/TwistSpaceTechnology-0.8.7-dev.jar"))
 
     //region deprecation
     compileOnlyApi("com.github.GTNewHorizons:ae2stuff:0.10.19-GTNH:dev") // Deprecated
