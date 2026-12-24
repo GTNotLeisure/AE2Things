@@ -38,6 +38,7 @@ public enum Mods implements IMod, ITargetMod {
     MODULAR_UI2("modularui2"),
     NECHAR("nechar"),
     NECH("nech"),
+    NEOECOAE("neoecoae"),
     NOT_ENOUGH_ENERGISTICS("neenergistics"),
     NOT_ENOUGH_ITEMS("NotEnoughItems"),
     OK_BACKPACK("okbackpack"),

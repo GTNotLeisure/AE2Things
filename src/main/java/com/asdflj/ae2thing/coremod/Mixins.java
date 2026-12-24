@@ -105,6 +105,10 @@ public enum Mixins implements IMixins {
         .setApplyIf(() -> !Compat.hasNeiItemsOutsideSlots())
         .setPhase(Phase.LATE)),
 
+    NEOECOAE(new MixinBuilder().addCommonMixins("neoecoae.MixinNativeCraftingPattern")
+        .addRequiredMod(Mods.NEOECOAE)
+        .setPhase(Phase.LATE)),
+
     NOT_ENOUGH_ENERGISTICS(
         new MixinBuilder().addCommonMixins("nee.MixinPacketNEIPatternRecipe", "nee.MixinPacketNEIPatternRecipeHandler")
             .addClientMixins("nee.MixinNeeCraftingTerminalHandler", "nee.MixinPacketNEIPatternRecipeClient")

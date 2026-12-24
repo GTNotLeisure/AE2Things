@@ -87,6 +87,8 @@ The standard Pattern Terminal (including Extended and Wireless Pattern Terminals
 
 The Molecular Assembler is the first machine connected through the generic crafting-machine adapter extension point: it receives the original bucket crafting grid for normal recipe matching and crafting events, and substituted slots do not return empty buckets after crafting.
 
+NeoEcoAE's extensible crafting subsystem is also supported: when it builds a native crafting grid it temporarily restores the original buckets to match the recipe, consumes the ME fluid required by the pattern, and does not return empty buckets for substituted slots. This compatibility is active only when NeoEcoAE is installed.
+
 The toggle is stored in the encoded pattern. Existing patterns without the field are treated as disabled, and loading an encoded pattern restores the toggle state from the pattern.
 
 ### Auto upload
