@@ -7,11 +7,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-import com.asdflj.ae2thing.api.pattern.FluidCraftingMachineAdapters;
+import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 
 import appeng.api.implementations.tiles.ICraftingMachine;
 import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.helpers.DualityInterface;
+import appeng.tile.crafting.TileMolecularAssembler;
 
 @SuppressWarnings("UnusedMixin")
 @Mixin(DualityInterface.class)
@@ -23,8 +24,14 @@ public abstract class MixinDualityInterface {
             value = "INVOKE",
             target = "Lappeng/api/implementations/tiles/ICraftingMachine;pushPattern(Lappeng/api/networking/crafting/ICraftingPatternDetails;Lnet/minecraft/inventory/InventoryCrafting;Lnet/minecraftforge/common/util/ForgeDirection;)Z"),
         remap = false)
-    private boolean ae2t$pushThroughCraftingMachineAdapter(ICraftingMachine machine,
+    private boolean ae2t$pushFluidSubstitutionToMolecularAssembler(ICraftingMachine machine,
         ICraftingPatternDetails patternDetails, InventoryCrafting table, ForgeDirection side) {
-        return FluidCraftingMachineAdapters.pushPattern(machine, patternDetails, table, side);
+        if (machine instanceof TileMolecularAssembler) {
+            return machine.pushPattern(
+                patternDetails,
+                FluidSubstitutionHelper.normalizeCraftingInput(patternDetails, table),
+                side);
+        }
+        return machine.pushPattern(patternDetails, table, side);
     }
 }
