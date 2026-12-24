@@ -7,18 +7,19 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 import com.asdflj.ae2thing.AE2Thing;
+import com.asdflj.ae2thing.client.ClientHelper;
 import com.asdflj.ae2thing.client.localization.ButtonTooltips;
 
+import appeng.client.gui.ScreenColor;
 import appeng.client.gui.widgets.ITooltip;
+import appeng.client.texture.ExtraBlockTextures;
 
 public class FluidSubstitutionButton extends GuiButton implements ITooltip {
 
-    private static final ResourceLocation ENABLED_TEXTURE = new ResourceLocation(
-        AE2Thing.MODID,
-        "textures/gui/widget/fluid_substitution_enabled.png");
-    private static final ResourceLocation DISABLED_TEXTURE = new ResourceLocation(
-        AE2Thing.MODID,
-        "textures/gui/widget/fluid_substitution_disabled.png");
+    private static final ResourceLocation ENABLED = AE2Thing
+        .resource("textures/gui/widget/fluid_substitution_enabled.png");
+    private static final ResourceLocation DISABLED = AE2Thing
+        .resource("textures/gui/widget/fluid_substitution_disabled.png");
 
     private boolean state;
 
@@ -40,12 +41,26 @@ public class FluidSubstitutionButton extends GuiButton implements ITooltip {
         this.field_146123_n = mouseX >= this.xPosition && mouseY >= this.yPosition
             && mouseX < this.xPosition + this.width
             && mouseY < this.yPosition + this.height;
+        if (this.enabled) {
+            ScreenColor.setGuiColor();
+        } else {
+            ScreenColor.setDimmedGuiColor();
+        }
+        mc.renderEngine.bindTexture(ExtraBlockTextures.GuiTexture("guis/states.png"));
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        mc.renderEngine.bindTexture(this.state ? ENABLED_TEXTURE : DISABLED_TEXTURE);
-        this.drawTexturedModalRect(this.xPosition, this.yPosition, 0, 0, 8, 8);
+        GL11.glTranslatef(this.xPosition, this.yPosition, 0.0F);
+        GL11.glScalef(0.5f, 0.5f, 0.5f);
+        this.drawTexturedModalRect(0, 0, 256 - 16, 256 - 16, 16, 16);
+        GL11.glScalef(2.0F, 2.0F, 2.0F);
+        GL11.glTranslatef(-this.xPosition, -this.yPosition, 0.0F);
+        ScreenColor.resetGuiColor();
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        mc.renderEngine.bindTexture(this.state ? ENABLED : DISABLED);
+        ClientHelper.drawIcon(this.xPosition, this.yPosition, 0, 0, 8, 8, this.zLevel);
         GL11.glDisable(GL11.GL_BLEND);
         this.mouseDragged(mc, mouseX, mouseY);
+        ScreenColor.resetGuiColor();
     }
 
     @Override

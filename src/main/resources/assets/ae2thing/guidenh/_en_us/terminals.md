@@ -81,9 +81,9 @@ Lowering the page count can leave extra pages on existing patterns, so only redu
 
 The standard Pattern Terminal (including Extended and Wireless Pattern Terminals) and the crafting-pattern page of the Dual Interface Terminal have a droplet-icon **Fluid Substitution** toggle. Its state is saved with the terminal:
 
-- Enabled (blue droplet): crafting patterns encoded with bucket ingredients draw the matching fluid directly from the ME network. Each ingredient consumes the fluid held by one bucket (usually 1000 mB); empty buckets are neither required nor returned.
-- Disabled (grey droplet): the encoded bucket ingredients are used as before, and empty buckets are returned normally.
-- Only crafting patterns are affected. The button is hidden in processing mode and the setting is not written to processing patterns. Only bucket-like containers whose crafting remainder is exactly one empty bucket are substituted; other fluid containers are left unchanged.
+- Enabled (blue droplet): filled fluid-container ingredients draw the fluid they would consume directly from the ME network. The consumed amount is the fluid in the input minus any of the same fluid left in the container's crafting remainder; the container itself is neither required nor returned. Containers whose crafting remainder leaves the same amount of fluid are not substituted.
+- Disabled (grey droplet): the encoded fluid-container ingredients are used as before, and their crafting remainders are returned normally.
+- Only crafting patterns are affected. The button is hidden in processing mode and the setting is not written to processing patterns. A slot is substituted only when it contains fluid and its item defines a crafting remainder that leaves less of that fluid.
 
 Currently supported: Molecular Assembler (requires the Duality Interface), GT's Large Molecular Assembler (only when GT is installed), Twist Space Technology's Extreme Crafting Center (only when Twist Space Technology is installed), ScienceNotLeisure's Assembler Matrix (only when ScienceNotLeisure is installed), GT-Never-Reset's Assembler Matrix (only when GT-Never-Reset is installed), and Neo ECO AE Extension's extensible crafting subsystem (only when Neo ECO AE Extension is installed).
 

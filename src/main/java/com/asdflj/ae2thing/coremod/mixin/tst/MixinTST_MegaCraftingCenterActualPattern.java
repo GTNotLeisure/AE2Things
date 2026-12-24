@@ -33,10 +33,13 @@ public abstract class MixinTST_MegaCraftingCenterActualPattern implements ICraft
     @Unique
     private IAEStack<?>[] ae2t$fluidInputs;
 
-    @Inject(method = "<init>*", at = @At("RETURN"), remap = false)
+    @Inject(
+        method = "<init>(Lappeng/api/networking/crafting/ICraftingPatternDetails;I)V",
+        at = @At("RETURN"),
+        remap = false)
     private void ae2t$captureFluidInputs(ICraftingPatternDetails origin, int multiplier, CallbackInfo ci) {
         if (!(this.originPattern instanceof IFluidSubstitutionPatternDetails details)
-            || !details.hasFluidSubstitutionInputs()) {
+            || !details.ae2t$hasFluidSubstitutionInputs()) {
             return;
         }
         final IAEStack<?>[] condensed = origin.getCondensedAEInputs();
@@ -45,7 +48,7 @@ public abstract class MixinTST_MegaCraftingCenterActualPattern implements ICraft
             final IAEStack<?> stack = condensed[i];
             if (stack != null) {
                 multiplied[i] = stack.copy()
-                    .setStackSize(stack.getStackSize() * (long) this.multiplier);
+                    .setStackSize(ae2t$multiply(stack.getStackSize(), this.multiplier));
             }
         }
         this.ae2t$fluidInputs = multiplied;
@@ -84,5 +87,12 @@ public abstract class MixinTST_MegaCraftingCenterActualPattern implements ICraft
             }
         }
         return items.toArray(new IAEItemStack[0]);
+    }
+
+    @Unique
+    private static long ae2t$multiply(long stackSize, int multiplier) {
+        if (stackSize <= 0) return stackSize;
+        if (stackSize > Long.MAX_VALUE / multiplier) return Long.MAX_VALUE;
+        return stackSize * multiplier;
     }
 }

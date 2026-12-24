@@ -7,6 +7,7 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 
 import com.asdflj.ae2thing.client.gui.IGuiDrawSlot;
+import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 import com.glodblock.github.common.item.ItemFluidDrop;
 import com.glodblock.github.common.item.ItemFluidPacket;
 
@@ -22,7 +23,8 @@ public class RenderFluidStack implements ISlotRender {
             ItemStack stack = slot.getStack();
             if (stack == null || stack.getItem() == null) return false;
             return stack.getItem() instanceof ItemFluidDrop || stack.getItem() instanceof ItemFluidPacket
-                || StackInfo.getFluid(stack) != null;
+                || StackInfo.getFluid(stack) != null
+                || FluidSubstitutionHelper.getFluidSubstitute(stack) != null;
         };
     }
 

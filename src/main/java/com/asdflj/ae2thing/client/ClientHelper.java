@@ -1,5 +1,6 @@
 package com.asdflj.ae2thing.client;
 
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.common.MinecraftForge;
 
@@ -66,5 +67,17 @@ public class ClientHelper {
         }
 
         CustomPrimaryGuiRenderer.seal();
+    }
+
+    @SuppressWarnings("SameParameterValue")
+    public static void drawIcon(int x, int y, int u, int v, int width, int height, float zLevel) {
+        final float scale = 1.0F / 8.0F;
+        final Tessellator tessellator = Tessellator.instance;
+        tessellator.startDrawingQuads();
+        tessellator.addVertexWithUV(x, y + height, zLevel, u * scale, (v + height) * scale);
+        tessellator.addVertexWithUV(x + width, y + height, zLevel, (u + width) * scale, (v + height) * scale);
+        tessellator.addVertexWithUV(x + width, y, zLevel, (u + width) * scale, v * scale);
+        tessellator.addVertexWithUV(x, y, zLevel, u * scale, v * scale);
+        tessellator.draw();
     }
 }

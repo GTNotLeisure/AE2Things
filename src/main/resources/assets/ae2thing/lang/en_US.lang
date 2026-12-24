@@ -96,8 +96,8 @@ ae2thing.gui.infusion_terminal.crafting_pattern=Infusion & Crucible Pattern
 ae2thing.gui.infusion_terminal.processing_pattern=Distillation Pattern
 
 ae2thing.gui.pattern_terminal.fluid_substitution=Fluid Substitution
-ae2thing.gui.pattern_terminal.fluid_substitution_enabled=§aEnabled§r: crafting patterns use fluids from the ME network instead of filled buckets and do not return empty buckets. Crafting patterns only.
-ae2thing.gui.pattern_terminal.fluid_substitution_disabled=§7Disabled§r: crafting patterns use the encoded bucket ingredients.
+ae2thing.gui.pattern_terminal.fluid_substitution_enabled=Allow crafting patterns to use fluids from the ME network instead of filled fluid containers.
+ae2thing.gui.pattern_terminal.fluid_substitution_disabled=Prevent crafting patterns from substituting fluids.
 
 ae2thing.gui.pattern_modifier.clear=Clear
 ae2thing.gui.pattern_modifier.replace=Replace

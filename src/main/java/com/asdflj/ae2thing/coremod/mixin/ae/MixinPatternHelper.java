@@ -101,21 +101,18 @@ public abstract class MixinPatternHelper implements ICraftingPatternDetails, IFl
         return this.ae2t$condensedFluidInputs == null ? this.condensedInputs : this.ae2t$condensedFluidInputs;
     }
 
-    @SuppressWarnings("AddedMixinMembersNamePattern")
     @Override
-    public boolean canSubstituteFluids() {
+    public boolean ae2t$canSubstituteFluids() {
         return this.ae2t$canSubstituteFluids;
     }
 
-    @SuppressWarnings("AddedMixinMembersNamePattern")
     @Override
-    public boolean hasFluidSubstitutionInputs() {
+    public boolean ae2t$hasFluidSubstitutionInputs() {
         return this.ae2t$hasFluidSubstitutionInputs;
     }
 
-    @SuppressWarnings("AddedMixinMembersNamePattern")
     @Override
-    public ItemStack getOriginalFluidContainer(int slot) {
+    public ItemStack ae2t$getOriginalFluidContainer(int slot) {
         if (this.ae2t$fluidInputs == null || slot < 0
             || slot >= this.ae2t$fluidInputs.length
             || !(this.ae2t$fluidInputs[slot] instanceof IAEFluidStack)) return null;

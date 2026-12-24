@@ -4,11 +4,8 @@ import static appeng.client.gui.AEBaseGui.aeRenderItem;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.IIcon;
-import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 
 import org.lwjgl.opengl.GL11;
@@ -49,13 +46,15 @@ public interface IGuiDrawSlot {
             return null;
         }
 
-        FluidStack neiFluid = StackInfo.getFluid(drawStack);
-        if (neiFluid != null) {
-            IAEFluidStack fluid = AEFluidStack.create(neiFluid);
-            if (drawStack.getItem() instanceof ItemFluidDisplay display) {
-                fluid.setStackSize(Math.max(display.getAmountLong(drawStack), 0));
+        if (StackInfo.isFluidDisplayItem(drawStack)) {
+            FluidStack neiFluid = StackInfo.getFluid(drawStack);
+            if (neiFluid != null) {
+                IAEFluidStack fluid = AEFluidStack.create(neiFluid);
+                if (drawStack.getItem() instanceof ItemFluidDisplay display) {
+                    fluid.setStackSize(Math.max(display.getAmountLong(drawStack), 0));
+                }
+                return fluid;
             }
-            return fluid;
         }
 
         if (drawStack.getItem() instanceof IAEFluidStack fStack) {
@@ -147,29 +146,6 @@ public interface IGuiDrawSlot {
         return Minecraft.getMinecraft().fontRenderer;
     }
 
-    default void drawWidget(int posX, int posY, Fluid fluid) {
-        if (fluid == null) return;
-        IIcon icon = fluid.getIcon();
-        if (icon == null) return;
-
-        Minecraft.getMinecraft().renderEngine.bindTexture(TextureMap.locationBlocksTexture);
-        GL11.glTranslatef(0f, 0f, 100.0f);
-        GL11.glDisable(GL11.GL_LIGHTING);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glColor3f(
-            (fluid.getColor() >> 16 & 0xFF) / 255.0F,
-            (fluid.getColor() >> 8 & 0xFF) / 255.0F,
-            (fluid.getColor() & 0xFF) / 255.0F);
-        getAEBaseGui().drawTexturedModelRectFromIcon(posX, posY, fluid.getIcon(), 16, 16);
-        GL11.glEnable(GL11.GL_LIGHTING);
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glColor3f(1, 1, 1);
-        GL11.glTranslatef(0.0f, 0.0f, -100.0f);
-    }
-
     AEBaseGui getAEBaseGui();
-
-    float getzLevel();
 
 }

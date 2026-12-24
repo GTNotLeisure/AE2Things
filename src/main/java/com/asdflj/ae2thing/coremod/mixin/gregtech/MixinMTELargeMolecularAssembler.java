@@ -34,7 +34,7 @@ public abstract class MixinMTELargeMolecularAssembler {
     private void ae2t$pushFluidSubstitutionPattern(ICraftingPatternDetails patternDetails, InventoryCrafting table,
         CallbackInfoReturnable<Boolean> cir) {
         if (!(patternDetails instanceof IFluidSubstitutionPatternDetails fluidDetails)
-            || !fluidDetails.hasFluidSubstitutionInputs()) {
+            || !fluidDetails.ae2t$hasFluidSubstitutionInputs()) {
             return;
         }
         final MTELargeMolecularAssembler machine = (MTELargeMolecularAssembler) (Object) this;
@@ -49,7 +49,7 @@ public abstract class MixinMTELargeMolecularAssembler {
                 .firePlayerCraftingEvent(Platform.getPlayer((WorldServer) world), mainOutput, normalized);
             final List<ItemStack> leftover = new ArrayList<>();
             for (int slot = 0; slot < normalized.getSizeInventory(); slot++) {
-                if (fluidDetails.getOriginalFluidContainer(slot) != null) continue;
+                if (fluidDetails.ae2t$getOriginalFluidContainer(slot) != null) continue;
                 final ItemStack container = Platform.getContainerItem(normalized.getStackInSlot(slot));
                 if (container != null) leftover.add(container);
             }

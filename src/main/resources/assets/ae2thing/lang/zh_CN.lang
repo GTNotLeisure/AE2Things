@@ -96,8 +96,8 @@ ae2thing.gui.infusion_terminal.crafting_pattern=注魔和坩埚样板
 ae2thing.gui.infusion_terminal.processing_pattern=蒸馏样板
 
 ae2thing.gui.pattern_terminal.fluid_substitution=流体替换
-ae2thing.gui.pattern_terminal.fluid_substitution_enabled=§a已开启§r：合成样板会直接使用 ME 网络中的流体替代桶装流体，不会返还空桶。仅对合成样板生效。
-ae2thing.gui.pattern_terminal.fluid_substitution_disabled=§7已关闭§r：合成样板按编码的桶装流体材料执行。
+ae2thing.gui.pattern_terminal.fluid_substitution_enabled=允许合成样板使用 ME 网络中的流体替代装有流体的容器。
+ae2thing.gui.pattern_terminal.fluid_substitution_disabled=禁止合成样板替换流体。
 
 ae2thing.gui.pattern_modifier.clear=清除
 ae2thing.gui.pattern_modifier.replace=替换

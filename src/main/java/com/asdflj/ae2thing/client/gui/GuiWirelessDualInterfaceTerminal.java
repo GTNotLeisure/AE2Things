@@ -55,6 +55,7 @@ import com.asdflj.ae2thing.network.CPacketSwitchGuis;
 import com.asdflj.ae2thing.network.CPacketTerminalBtns;
 import com.asdflj.ae2thing.proxy.ClientProxy;
 import com.asdflj.ae2thing.util.AE2TLog;
+import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 import com.asdflj.ae2thing.util.Util;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
@@ -348,7 +349,12 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
                 return this.getItemStackForTooltip(virtualSlot.getAEStack());
             }
             Slot slot = super.getSlot(mouseX, mouseY);
-            return this.isPatternSlot(slot) ? slot.getStack() : null;
+            if (!this.isPatternSlot(slot)) return null;
+            if (this.container.isCraftingMode() && this.container.substituteFluids) {
+                final IAEStack<?> stack = this.getAEStackView(slot, slot.getStack());
+                if (stack instanceof IAEFluidStack) return this.getItemStackForTooltip(stack);
+            }
+            return slot.getStack();
         }
         if (panel == this.itemPanel) {
             VirtualMEMonitorableSlot slot = this.findItemPanelSlotAt(mouseX, mouseY);
@@ -377,6 +383,16 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             }
         }
         return stack.getItemStackForNEI();
+    }
+
+    @Override
+    public IAEStack<?> getAEStackView(Slot slot, ItemStack drawStack) {
+        if (slot instanceof SlotFakeCraftingMatrix && this.container.isCraftingMode()
+            && this.container.substituteFluids) {
+            final IAEFluidStack fluid = FluidSubstitutionHelper.getFluidSubstitute(drawStack);
+            if (fluid != null) return fluid;
+        }
+        return IGuiDrawSlot.super.getAEStackView(slot, drawStack);
     }
 
     public boolean isVirtualSlotVisible(VirtualMESlot slot) {
@@ -1477,11 +1493,6 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     }
 
     @Override
-    public float getzLevel() {
-        return this.zLevel;
-    }
-
-    @Override
     public void postStackUpdate(List<? extends IAEStack<?>> list) {
         for (IAEBasePanel panel : this.componentTree.getPanels()) {
             if (panel.isActive() && panel instanceof IGuiMonitor monitor) {
@@ -1859,6 +1870,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         }
     }
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isHighlightSlotTargetable() {
         InterfaceWirelessEntryWrapper current = this.resolveInterfaceHighlightEntry();
         if (current == null || current.entry == null) return false;
@@ -1896,6 +1908,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         return true;
     }
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean advanceHighlight() {
         List<InterfaceWirelessEntryWrapper> candidates = collectUploadCandidates(this.uploadRecipe, this.uploadCraft);
         if (candidates.isEmpty()) return false;

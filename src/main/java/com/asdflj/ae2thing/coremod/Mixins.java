@@ -29,6 +29,7 @@ public enum Mixins implements IMixins {
             "ae.MixinPacketMonitorableAction",
             "ae.MixinTileChest",
             "ae.MixinTileMolecularAssembler",
+            "ae.MixinCraftableItemResolverCraftFromPatternTask",
             "ae.MixinTileDrive",
             "ae.MixinTileIOPort",
             "ae.MixinContainerCraftAmount")
@@ -47,7 +48,8 @@ public enum Mixins implements IMixins {
             "ae.MixinGuiPatternTerm",
             "ae.MixinItemRepo",
             "ae.MixinVirtualMEMonitorableSlot",
-            "ae.MixinVirtualMEPhantomSlot")
+            "ae.MixinVirtualMEPhantomSlot",
+            "ae.MixinVirtualMESlot")
         .addRequiredMod(Mods.AE2)
         .setPhase(Phase.LATE)),
 
@@ -114,9 +116,10 @@ public enum Mixins implements IMixins {
         .setApplyIf(() -> !Compat.hasNeiItemsOutsideSlots())
         .setPhase(Phase.LATE)),
 
-    NEOECOAE(new MixinBuilder().addCommonMixins("neoecoae.MixinNativeCraftingPattern")
-        .addRequiredMod(Mods.NEOECOAE)
-        .setPhase(Phase.LATE)),
+    NEOECOAE(
+        new MixinBuilder().addCommonMixins("neoecoae.MixinECOCraftingThread", "neoecoae.MixinNativeCraftingPattern")
+            .addRequiredMod(Mods.NEOECOAE)
+            .setPhase(Phase.LATE)),
 
     SNL(new MixinBuilder().addCommonMixins("snl.MixinDireCraftingPatternDetails")
         .addRequiredMod(Mods.SNL)

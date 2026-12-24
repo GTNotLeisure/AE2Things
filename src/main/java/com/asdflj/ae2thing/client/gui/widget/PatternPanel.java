@@ -189,8 +189,8 @@ public class PatternPanel implements IAEBasePanel {
             }
 
             if (fluidSubstitutionBtn != null) {
-                fluidSubstitutionBtn.xPosition = this.absX + 82;
-                fluidSubstitutionBtn.yPosition = this.absY + 34;
+                fluidSubstitutionBtn.xPosition = this.absX + 72;
+                fluidSubstitutionBtn.yPosition = this.absY + 24;
             }
 
             fluidPrioritizedEnabledBtn.xPosition = -9000;
@@ -366,7 +366,7 @@ public class PatternPanel implements IAEBasePanel {
             this.gui.getButtonList()
                 .add(this.beSubstitutionsDisabledBtn);
         }
-        this.fluidSubstitutionBtn = new FluidSubstitutionButton(this.absX + 82, this.absY + 34);
+        this.fluidSubstitutionBtn = new FluidSubstitutionButton(this.absX + 72, this.absY + 24);
         this.gui.getButtonList()
             .add(this.fluidSubstitutionBtn);
         this.updateScrollBarPosition();

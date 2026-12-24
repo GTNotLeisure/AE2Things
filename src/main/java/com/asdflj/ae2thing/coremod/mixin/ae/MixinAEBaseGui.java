@@ -26,12 +26,14 @@ import com.asdflj.ae2thing.AE2Thing;
 import com.asdflj.ae2thing.api.TerminalMenu;
 import com.asdflj.ae2thing.client.ModernContainerInteraction;
 import com.asdflj.ae2thing.client.event.AEGuiCloseEvent;
+import com.asdflj.ae2thing.client.gui.FluidSubstitutionDisplay;
 import com.asdflj.ae2thing.client.gui.GuiWirelessDualInterfaceTerminal;
 import com.asdflj.ae2thing.client.gui.widget.IRecipeOutputPickerHost;
 import com.asdflj.ae2thing.client.pin.PinHand;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
 import com.asdflj.ae2thing.network.CPacketPlayerPinAction;
 
+import appeng.api.storage.data.IAEStack;
 import appeng.client.gui.AEBaseGui;
 import appeng.client.gui.implementations.GuiMEMonitorable;
 import appeng.client.gui.slots.VirtualMEPhantomSlot;
@@ -187,5 +189,15 @@ public abstract class MixinAEBaseGui extends GuiContainer {
     private boolean ae2thing$deferDualTerminalVirtualSlots(VirtualMESlot slot, Minecraft mc, int mouseX, int mouseY) {
         if ((Object) this instanceof GuiWirelessDualInterfaceTerminal) return false;
         return slot.drawStackAndOverlay(mc, mouseX, mouseY);
+    }
+
+    @Redirect(
+        method = { "handleItemTooltip", "getHoveredStack" },
+        at = @At(
+            value = "INVOKE",
+            target = "Lappeng/client/gui/slots/VirtualMESlot;getAEStack()Lappeng/api/storage/data/IAEStack;"),
+        remap = false)
+    private IAEStack<?> ae2t$displayFluidTooltipStack(VirtualMESlot slot) {
+        return FluidSubstitutionDisplay.getView(slot);
     }
 }

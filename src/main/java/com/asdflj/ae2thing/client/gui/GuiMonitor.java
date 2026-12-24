@@ -347,7 +347,7 @@ public abstract class GuiMonitor extends BaseMEGui implements IConfigManagerHost
                         18 + y * 18,
                         this.repo,
                         x + y * this.perRow,
-                        type -> true));
+                        _ -> true));
             }
         }
 
@@ -520,11 +520,7 @@ public abstract class GuiMonitor extends BaseMEGui implements IConfigManagerHost
                 return;
             }
             String history = this.findHistoryPrefix(this.searchField.getText());
-            if (history != null) {
-                this.setSuggestion(history);
-            } else {
-                this.setSuggestion("");
-            }
+            this.setSuggestion(Objects.requireNonNullElse(history, ""));
         }
     }
 
@@ -549,11 +545,6 @@ public abstract class GuiMonitor extends BaseMEGui implements IConfigManagerHost
             this.setScrollBar();
         }
         updateSuggestion();
-    }
-
-    public void setSearchString(String memoryText, boolean updateView, int pos) {
-        this.setSearchString(memoryText, updateView);
-        this.searchField.setCursorPosition(pos);
     }
 
     @Override
@@ -735,11 +726,6 @@ public abstract class GuiMonitor extends BaseMEGui implements IConfigManagerHost
     @Override
     public void func_146977_a(final Slot s) {
         if (drawSlot(s, () -> super.func_146977_a(s))) super.func_146977_a(s);
-    }
-
-    @Override
-    public float getzLevel() {
-        return this.zLevel;
     }
 
     public abstract void postStackUpdate(List<? extends IAEStack<?>> list);

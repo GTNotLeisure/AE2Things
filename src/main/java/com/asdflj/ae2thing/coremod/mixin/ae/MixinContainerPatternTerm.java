@@ -2,6 +2,7 @@ package com.asdflj.ae2thing.coremod.mixin.ae;
 
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -9,6 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.asdflj.ae2thing.api.pattern.IFluidSubstitutionContainer;
@@ -17,10 +19,12 @@ import com.asdflj.ae2thing.inventory.IFluidSubstitutionPatternTerminal;
 import com.asdflj.ae2thing.inventory.IRecipeOutputSelectionStorage;
 import com.asdflj.ae2thing.nei.object.OrderStack;
 import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
+import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 
 import appeng.api.parts.IPatternTerminal;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.StorageName;
+import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEStack;
 import appeng.container.AEBaseContainer;
 import appeng.container.implementations.ContainerPatternTerm;
@@ -29,6 +33,7 @@ import appeng.container.sync.handlers.BooleanSyncHandler;
 import appeng.container.sync.handlers.ObjectSyncHandler;
 import appeng.tile.inventory.IAEStackInventory;
 import appeng.util.Platform;
+import appeng.util.item.AEItemStack;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 
@@ -97,7 +102,7 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer
         this.ae2t$fluidSubstitutionSync.set(!this.ae2t$fluidSubstitutionSync.get());
     }
 
-    @Inject(method = "detectAndSendChanges", at = @At("HEAD"), remap = false)
+    @Inject(method = "detectAndSendChanges", at = @At("HEAD"))
     private void ae2t$syncFluidSubstitution(CallbackInfo ci) {
         if (!Platform.isServer() || this.ae2t$fluidSubstitutionSync == null) return;
         final IPatternTerminal terminal = ((ContainerPatternTerm) (Object) this).getPatternTerminal();
@@ -240,5 +245,21 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer
     @Inject(method = "updateVirtualSlot", at = @At("TAIL"), remap = false)
     private void ae2t$clearSelectionOnOutputEdit(StorageName invName, int slotId, IAEStack<?> aes, CallbackInfo ci) {
         if (invName == StorageName.CRAFTING_OUTPUT) this.clearRecipeOutputSelection();
+    }
+
+    @Redirect(
+        method = { "copyToMatrix", "lambda$new$0" },
+        at = @At(
+            value = "INVOKE",
+            target = "Lappeng/tile/inventory/IAEStackInventory;getAEStackInSlot(I)Lappeng/api/storage/data/IAEStack;"),
+        remap = false)
+    private IAEStack<?> ae2t$useFluidContainerForCraftingMatrix(IAEStackInventory inventory, int slot) {
+        final IAEStack<?> stack = inventory.getAEStackInSlot(slot);
+        if (!(stack instanceof IAEFluidStack fluid)) return stack;
+        final ContainerPatternTerm container = (ContainerPatternTerm) (Object) this;
+        if (!FluidSubstitutionHelper.isFluidSubstitutionEnabled(container.getPatternTerminal())) return stack;
+        final ItemStack fluidContainer = FluidSubstitutionHelper
+            .resolveFluidContainerFromPattern(container.getPatternTerminal(), slot, fluid);
+        return fluidContainer == null ? stack : AEItemStack.create(fluidContainer);
     }
 }

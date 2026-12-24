@@ -3,13 +3,13 @@ package com.asdflj.ae2thing.api.pattern;
 import net.minecraft.item.ItemStack;
 
 /**
- * Implemented by crafting patterns that can replace bucket-like ingredients with a fluid stack.
+ * Implemented by crafting patterns that can replace fluid-container ingredients with the fluid they consume.
  */
 public interface IFluidSubstitutionPatternDetails {
 
-    boolean canSubstituteFluids();
+    boolean ae2t$canSubstituteFluids();
 
-    boolean hasFluidSubstitutionInputs();
+    boolean ae2t$hasFluidSubstitutionInputs();
 
-    ItemStack getOriginalFluidContainer(int slot);
+    ItemStack ae2t$getOriginalFluidContainer(int slot);
 }

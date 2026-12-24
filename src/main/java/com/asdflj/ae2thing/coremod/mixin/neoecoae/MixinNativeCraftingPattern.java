@@ -35,7 +35,7 @@ public abstract class MixinNativeCraftingPattern {
         final NativeCraftingPattern pattern = (NativeCraftingPattern) (Object) this;
         final ICraftingPatternDetails nativeDetails = pattern.nativeDetails();
         if (!(nativeDetails instanceof IFluidSubstitutionPatternDetails fluidDetails)
-            || !fluidDetails.hasFluidSubstitutionInputs()) {
+            || !fluidDetails.ae2t$hasFluidSubstitutionInputs()) {
             return;
         }
         final GenericStack[] sparse = pattern.getSparseInputs();
@@ -68,7 +68,7 @@ public abstract class MixinNativeCraftingPattern {
                     break;
                 }
                 if (!(key instanceof AEItemKey) && key.equals(sparseInput.what()) && amount >= sparseInput.amount()) {
-                    final ItemStack container = fluidDetails.getOriginalFluidContainer(slot);
+                    final ItemStack container = fluidDetails.ae2t$getOriginalFluidContainer(slot);
                     if (container == null) {
                         throw new IllegalStateException("Missing original fluid container for native slot " + slot);
                     }
@@ -90,7 +90,7 @@ public abstract class MixinNativeCraftingPattern {
         final NativeCraftingPattern pattern = (NativeCraftingPattern) (Object) this;
         final ICraftingPatternDetails nativeDetails = pattern.nativeDetails();
         if (!(nativeDetails instanceof IFluidSubstitutionPatternDetails fluidDetails)
-            || !fluidDetails.hasFluidSubstitutionInputs()) {
+            || !fluidDetails.ae2t$hasFluidSubstitutionInputs()) {
             return;
         }
         final List<ItemStack> remaining = cir.getReturnValue();
@@ -109,7 +109,7 @@ public abstract class MixinNativeCraftingPattern {
     private static boolean ae2t$isOriginalFluidContainer(IFluidSubstitutionPatternDetails details, ItemStack stack) {
         if (stack == null) return false;
         for (int slot = 0; slot < 9; slot++) {
-            final ItemStack original = details.getOriginalFluidContainer(slot);
+            final ItemStack original = details.ae2t$getOriginalFluidContainer(slot);
             if (original != null && original.getItem() == stack.getItem()
                 && original.getItemDamage() == stack.getItemDamage()
                 && ItemStack.areItemStackTagsEqual(original, stack)) {

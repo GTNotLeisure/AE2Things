@@ -17,9 +17,11 @@ import com.asdflj.ae2thing.inventory.IRecipeOutputSelectionStorage;
 import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
 import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 
+import appeng.api.parts.IPatternTerminal;
 import appeng.items.misc.ItemEncodedPattern;
 import appeng.parts.reporting.PartPatternTerminal;
 import appeng.tile.inventory.AppEngInternalInventory;
+import appeng.tile.inventory.IAEStackInventory;
 import appeng.tile.inventory.InvOperation;
 
 @SuppressWarnings("UnusedMixin")
@@ -33,6 +35,10 @@ public abstract class MixinPartPatternTerminal
     @Shadow(remap = false)
     @Final
     private AppEngInternalInventory pattern;
+
+    @Shadow(remap = false)
+    @Final
+    private IAEStackInventory crafting;
 
     @Unique
     private RecipeOutputSelection ae2t$recipeOutputSelection = RecipeOutputSelection.EMPTY;
@@ -65,9 +71,12 @@ public abstract class MixinPartPatternTerminal
         ItemStack newStack, CallbackInfo ci) {
         if (inv == this.pattern && slot == 1) {
             final ItemStack stack = this.pattern.getStackInSlot(1);
-            if (stack != null && stack.getItem() instanceof ItemEncodedPattern) {
+            if (stack != null && stack.getItem() instanceof ItemEncodedPattern
+                && FluidSubstitutionHelper.isCraftingPattern(stack.getTagCompound())) {
                 this.ae2t$fluidSubstitution = FluidSubstitutionHelper.isEnabled(stack.getTagCompound());
             }
+            FluidSubstitutionHelper.restoreOriginalContainers((IPatternTerminal) this, this.crafting);
+            ((PartPatternTerminal) (Object) this).saveAEStackInv();
         }
     }
 

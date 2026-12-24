@@ -502,7 +502,9 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
                         details.isCraftable(),
                         details.canSubstitute(),
                         newStack != null && details.canBeSubstitute(),
-                        FluidSubstitutionHelper.isFluidSubstitutionEnabled(details));
+                        details.isCraftable()
+                            ? FluidSubstitutionHelper.isFluidSubstitutionEnabled(details)
+                            : this.ae2t$isFluidSubstitution());
                 }
             }
         }
@@ -564,13 +566,14 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
         final IAEStack<?>[] inItems = readGenericStacks(encoded.getTagList("in", NBT.TAG_COMPOUND));
         final IAEStack<?>[] outItems = readGenericStacks(encoded.getTagList("out", NBT.TAG_COMPOUND));
         if (inItems == null && outItems == null) return false;
+        final boolean crafting = encoded.getBoolean("crafting");
         this.applyPatternContents(
             inItems == null ? new IAEStack<?>[0] : inItems,
             outItems == null ? new IAEStack<?>[0] : outItems,
-            encoded.getBoolean("crafting"),
+            crafting,
             encoded.getBoolean("substitute"),
             encoded.getBoolean("beSubstitute"),
-            FluidSubstitutionHelper.isEnabled(encoded));
+            crafting ? FluidSubstitutionHelper.isEnabled(encoded) : this.ae2t$isFluidSubstitution());
         return true;
     }
 
