@@ -46,9 +46,8 @@ public abstract class MixinGuiPatternTerm extends AEBaseGui {
     }
 
     @Inject(method = "actionPerformed", at = @At("HEAD"), remap = false)
-    private void ae2t$toggleFluidSubstitution(GuiButton button, CallbackInfo ci) {
-        if (button == this.ae2t$fluidSubstitutionButton
-            && this.container instanceof IFluidSubstitutionContainer toggle) {
+    private void ae2t$toggleFluidSubstitution(GuiButton btn, CallbackInfo ci) {
+        if (btn == this.ae2t$fluidSubstitutionButton && this.container instanceof IFluidSubstitutionContainer toggle) {
             toggle.toggleFluidSubstitution();
         }
     }

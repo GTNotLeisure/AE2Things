@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.asdflj.ae2thing.api.pattern.IFluidSubstitutionPatternDetails;
 import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 
+import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
@@ -24,7 +25,7 @@ import appeng.helpers.PatternHelper;
 
 @SuppressWarnings("UnusedMixin")
 @Mixin(PatternHelper.class)
-public abstract class MixinPatternHelper implements IFluidSubstitutionPatternDetails {
+public abstract class MixinPatternHelper implements ICraftingPatternDetails, IFluidSubstitutionPatternDetails {
 
     @Shadow(remap = false)
     @Final
@@ -58,8 +59,8 @@ public abstract class MixinPatternHelper implements IFluidSubstitutionPatternDet
         method = "<init>(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;)V",
         at = @At("RETURN"),
         remap = false)
-    private void ae2t$initFluidSubstitution(ItemStack pattern, World world, CallbackInfo ci) {
-        final NBTTagCompound tag = pattern == null ? null : pattern.getTagCompound();
+    private void ae2t$initFluidSubstitution(ItemStack is, World w, CallbackInfo ci) {
+        final NBTTagCompound tag = is == null ? null : is.getTagCompound();
         this.ae2t$canSubstituteFluids = this.isCrafting && FluidSubstitutionHelper.isEnabled(tag);
         if (!this.ae2t$canSubstituteFluids) return;
 
@@ -90,24 +91,29 @@ public abstract class MixinPatternHelper implements IFluidSubstitutionPatternDet
         return FluidSubstitutionHelper.getFluidSubstitute(this.crafting.getStackInSlot(slot));
     }
 
+    @Override
     public IAEStack<?>[] getAEInputs() {
         return this.ae2t$fluidInputs == null ? this.inputs : this.ae2t$fluidInputs;
     }
 
+    @Override
     public IAEStack<?>[] getCondensedAEInputs() {
         return this.ae2t$condensedFluidInputs == null ? this.condensedInputs : this.ae2t$condensedFluidInputs;
     }
 
+    @SuppressWarnings("AddedMixinMembersNamePattern")
     @Override
     public boolean canSubstituteFluids() {
         return this.ae2t$canSubstituteFluids;
     }
 
+    @SuppressWarnings("AddedMixinMembersNamePattern")
     @Override
     public boolean hasFluidSubstitutionInputs() {
         return this.ae2t$hasFluidSubstitutionInputs;
     }
 
+    @SuppressWarnings("AddedMixinMembersNamePattern")
     @Override
     public ItemStack getOriginalFluidContainer(int slot) {
         if (this.ae2t$fluidInputs == null || slot < 0
@@ -122,12 +128,11 @@ public abstract class MixinPatternHelper implements IFluidSubstitutionPatternDet
         at = @At("HEAD"),
         cancellable = true,
         remap = false)
-    private void ae2t$validateFluidInput(int slotIndex, IAEStack<?> stack, World world,
-        CallbackInfoReturnable<Boolean> cir) {
+    private void ae2t$validateFluidInput(int slotIndex, IAEStack<?> i, World w, CallbackInfoReturnable<Boolean> cir) {
         if (this.ae2t$fluidInputs == null || slotIndex < 0 || slotIndex >= this.ae2t$fluidInputs.length) return;
         final IAEStack<?> expected = this.ae2t$fluidInputs[slotIndex];
         if (!(expected instanceof IAEFluidStack expectedFluid)) return;
-        if (stack instanceof IAEFluidStack actual && actual.isSameType(expectedFluid)
+        if (i instanceof IAEFluidStack actual && actual.isSameType(expectedFluid)
             && actual.getStackSize() >= expectedFluid.getStackSize()) {
             cir.setReturnValue(true);
         } else {
@@ -140,11 +145,11 @@ public abstract class MixinPatternHelper implements IFluidSubstitutionPatternDet
         at = @At("HEAD"),
         cancellable = true,
         remap = false)
-    private void ae2t$validateFluidPlaceholder(int slotIndex, ItemStack stack, World world,
+    private void ae2t$validateFluidPlaceholder(int slotIndex, ItemStack i, World w,
         CallbackInfoReturnable<Boolean> cir) {
         final IAEFluidStack expected = this.ae2t$getFluidInput(slotIndex);
-        if (expected == null || stack == null) return;
-        final IAEFluidStack actual = FluidSubstitutionHelper.getFluidFromPlaceholder(stack);
+        if (expected == null || i == null) return;
+        final IAEFluidStack actual = FluidSubstitutionHelper.getFluidFromPlaceholder(i);
         if (actual != null && actual.isSameType(expected) && actual.getStackSize() >= expected.getStackSize()) {
             cir.setReturnValue(true);
         }

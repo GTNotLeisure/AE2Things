@@ -19,7 +19,7 @@ import appeng.api.storage.data.IAEStack;
 
 @SuppressWarnings("UnusedMixin")
 @Mixin(TST_MegaCraftingCenter.ActualPattern.class)
-public abstract class MixinTST_MegaCraftingCenterActualPattern {
+public abstract class MixinTST_MegaCraftingCenterActualPattern implements ICraftingPatternDetails {
 
     @Shadow(remap = false)
     protected IAEItemStack[] inputs;
@@ -33,7 +33,7 @@ public abstract class MixinTST_MegaCraftingCenterActualPattern {
     @Unique
     private IAEStack<?>[] ae2t$fluidInputs;
 
-    @Inject(method = "<init>", at = @At("RETURN"), remap = false)
+    @Inject(method = "<init>*", at = @At("RETURN"), remap = false)
     private void ae2t$captureFluidInputs(ICraftingPatternDetails origin, int multiplier, CallbackInfo ci) {
         if (!(this.originPattern instanceof IFluidSubstitutionPatternDetails details)
             || !details.hasFluidSubstitutionInputs()) {
@@ -51,21 +51,25 @@ public abstract class MixinTST_MegaCraftingCenterActualPattern {
         this.ae2t$fluidInputs = multiplied;
     }
 
+    @Override
     public IAEStack<?>[] getAEInputs() {
         if (this.ae2t$fluidInputs != null) return this.ae2t$fluidInputs;
-        return (IAEStack<?>[]) (Object) this.inputs;
+        return this.inputs;
     }
 
+    @Override
     public IAEStack<?>[] getCondensedAEInputs() {
         if (this.ae2t$fluidInputs != null) return this.ae2t$fluidInputs;
-        return (IAEStack<?>[]) (Object) this.inputs;
+        return this.inputs;
     }
 
+    @Override
     public IAEItemStack[] getInputs() {
         if (this.ae2t$fluidInputs == null) return this.inputs;
         return this.ae2t$itemInputs();
     }
 
+    @Override
     public IAEItemStack[] getCondensedInputs() {
         if (this.ae2t$fluidInputs == null) return this.inputs;
         return this.ae2t$itemInputs();

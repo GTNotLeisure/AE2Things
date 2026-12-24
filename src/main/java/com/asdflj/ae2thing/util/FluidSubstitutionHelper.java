@@ -24,7 +24,6 @@ import appeng.util.item.AEFluidStack;
 public final class FluidSubstitutionHelper {
 
     public static final String NBT_KEY = "substituteFluids";
-    public static final String LEGACY_NBT_KEY = "canSubstituteFluids";
     private static final ThreadLocal<Boolean> PENDING_ENCODING = new ThreadLocal<>();
 
     private FluidSubstitutionHelper() {}
@@ -40,18 +39,19 @@ public final class FluidSubstitutionHelper {
     }
 
     public static boolean readEnabled(NBTTagCompound tag, boolean defaultValue) {
-        if (tag == null || !tag.hasKey(NBT_KEY, NBT.TAG_BYTE) && !tag.hasKey(LEGACY_NBT_KEY, NBT.TAG_BYTE)) {
+        if (tag == null || !tag.hasKey(NBT_KEY, NBT.TAG_BYTE)) {
             return defaultValue;
         }
         return isEnabled(tag);
     }
 
     public static boolean isEnabled(NBTTagCompound tag) {
-        return tag != null && (tag.getBoolean(NBT_KEY) || tag.getBoolean(LEGACY_NBT_KEY));
+        return tag != null && tag.getBoolean(NBT_KEY);
     }
 
     public static boolean isFluidSubstitutionEnabled(IPatternTerminal terminal) {
-        return terminal instanceof IFluidSubstitutionPatternTerminal capability && capability.isFluidSubstitution();
+        return terminal instanceof IFluidSubstitutionPatternTerminal capability
+            && capability.ae2t$isFluidSubstitution();
     }
 
     public static boolean isFluidSubstitutionEnabled(ICraftingPatternDetails pattern) {
@@ -77,7 +77,6 @@ public final class FluidSubstitutionHelper {
         if (fluid == null || fluid.getFluid() == null || fluid.amount <= 0) return null;
 
         final long amount = fluid.amount;
-        if (amount <= 0) return null;
         final IAEFluidStack result = AEFluidStack.create(fluid.copy());
         if (result == null) return null;
         result.setStackSize(amount);

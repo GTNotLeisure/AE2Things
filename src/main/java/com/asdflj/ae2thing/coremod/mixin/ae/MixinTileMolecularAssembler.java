@@ -30,12 +30,12 @@ public abstract class MixinTileMolecularAssembler {
             target = "Lappeng/tile/inventory/AppEngInternalInventory;setInventorySlotContents(ILnet/minecraft/item/ItemStack;)V"),
         remap = false)
     private void ae2t$suppressSubstitutedContainerReturn(AppEngInternalInventory inventory, int slot,
-        ItemStack returned) {
+        ItemStack newItemStack) {
         if (this.forcePlan && this.myPlan instanceof IFluidSubstitutionPatternDetails details
             && details.getOriginalFluidContainer(slot) != null) {
             inventory.setInventorySlotContents(slot, null);
         } else {
-            inventory.setInventorySlotContents(slot, returned);
+            inventory.setInventorySlotContents(slot, newItemStack);
         }
     }
 }

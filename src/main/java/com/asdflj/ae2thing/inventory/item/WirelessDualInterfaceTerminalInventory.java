@@ -144,10 +144,8 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
         final ItemStack is = this.obj.getItemStack();
         final ItemStackNBT data = ItemStackNBT.of(is);
         this.setSubstitution(data.getBoolean("substitute"));
-        final boolean hasFluidSubstitution = data.hasKey(FluidSubstitutionHelper.NBT_KEY, NBT.TAG_BYTE)
-            || data.hasKey(FluidSubstitutionHelper.LEGACY_NBT_KEY, NBT.TAG_BYTE);
-        this.substituteFluids = !hasFluidSubstitution || data.getBoolean(FluidSubstitutionHelper.NBT_KEY)
-            || data.getBoolean(FluidSubstitutionHelper.LEGACY_NBT_KEY);
+        final boolean hasFluidSubstitution = data.hasKey(FluidSubstitutionHelper.NBT_KEY, NBT.TAG_BYTE);
+        this.substituteFluids = !hasFluidSubstitution || data.getBoolean(FluidSubstitutionHelper.NBT_KEY);
         this.setCombineMode(data.getBoolean("combine"));
         this.setBeSubstitute(data.getBoolean("beSubstitute"));
         this.setPrioritization(data.getBoolean("priorization"));
@@ -256,12 +254,12 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
     }
 
     @Override
-    public boolean isFluidSubstitution() {
+    public boolean ae2t$isFluidSubstitution() {
         return this.substituteFluids;
     }
 
     @Override
-    public void setFluidSubstitution(boolean enabled) {
+    public void ae2t$setFluidSubstitution(boolean enabled) {
         this.substituteFluids = enabled;
     }
 
@@ -534,7 +532,7 @@ public class WirelessDualInterfaceTerminalInventory extends WirelessTerminal
         this.setCraftingRecipe(craftable);
         this.setSubstitution(canSubstitute);
         this.setBeSubstitute(canBeSubstitute);
-        this.setFluidSubstitution(substituteFluids);
+        this.ae2t$setFluidSubstitution(substituteFluids);
         this.setInverted(newInverted);
         this.setActivePage(0);
 

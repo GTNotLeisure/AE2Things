@@ -1,5 +1,6 @@
 package com.asdflj.ae2thing.coremod.mixin.gtnr;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -17,8 +18,9 @@ import appeng.helpers.PatternHelper;
 
 @SuppressWarnings("UnusedMixin")
 @Mixin(DireCraftingPatternDetails.class)
-public abstract class MixinDireCraftingPatternDetails {
+public abstract class MixinDireCraftingPatternDetails implements ICraftingPatternDetails {
 
+    @Final
     @Shadow(remap = false)
     private IAEItemStack[] inputs;
 
@@ -41,8 +43,8 @@ public abstract class MixinDireCraftingPatternDetails {
         method = "<init>(Lappeng/api/networking/crafting/ICraftingPatternDetails;)V",
         at = @At("RETURN"),
         remap = false)
-    private void ae2t$captureFluidInputs(ICraftingPatternDetails source, CallbackInfo ci) {
-        final IAEStack<?>[] sourceInputs = source.getAEInputs();
+    private void ae2t$captureFluidInputs(ICraftingPatternDetails is, CallbackInfo ci) {
+        final IAEStack<?>[] sourceInputs = is.getAEInputs();
         boolean hasFluid = false;
         for (final IAEStack<?> stack : sourceInputs) {
             if (stack instanceof IAEFluidStack) {
@@ -56,20 +58,22 @@ public abstract class MixinDireCraftingPatternDetails {
     }
 
     @Inject(method = "setMultiply", at = @At("RETURN"), remap = false)
-    private void ae2t$multiplyFluidInputs(int multiplier, CallbackInfo ci) {
+    private void ae2t$multiplyFluidInputs(int multiply, CallbackInfo ci) {
         if (this.ae2t$baseFluidInputs != null) {
             this.ae2t$applyFluidMultiplier();
         }
     }
 
+    @Override
     public IAEStack<?>[] getAEInputs() {
         if (this.ae2t$fluidInputs != null) return this.ae2t$fluidInputs;
-        return (IAEStack<?>[]) (Object) this.inputs;
+        return this.inputs;
     }
 
+    @Override
     public IAEStack<?>[] getCondensedAEInputs() {
         if (this.ae2t$condensedFluidInputs != null) return this.ae2t$condensedFluidInputs;
-        return (IAEStack<?>[]) (Object) this.condensedInputs;
+        return this.condensedInputs;
     }
 
     @Unique

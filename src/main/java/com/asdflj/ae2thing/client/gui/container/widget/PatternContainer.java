@@ -120,7 +120,7 @@ public class PatternContainer implements IPatternContainer, IOptionalSlotHost, I
             this.container.combine = this.it.shouldCombine();
             this.container.beSubstitute = this.it.canBeSubstitute();
             this.container.substituteFluids = this.it instanceof IFluidSubstitutionPatternTerminal fluidTerminal
-                && fluidTerminal.isFluidSubstitution();
+                && fluidTerminal.ae2t$isFluidSubstitution();
             this.container.prioritize = this.it.isPrioritize();
             this.container.craftingMode = this.it.isCraftingRecipe();
             if (container.inverted != it.isInverted() || container.activePage != it.getActivePage()) {

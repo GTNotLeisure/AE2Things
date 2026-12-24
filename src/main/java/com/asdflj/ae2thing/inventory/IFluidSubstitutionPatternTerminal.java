@@ -5,15 +5,8 @@ package com.asdflj.ae2thing.inventory;
  */
 public interface IFluidSubstitutionPatternTerminal {
 
-    boolean isFluidSubstitution();
+    boolean ae2t$isFluidSubstitution();
 
-    void setFluidSubstitution(boolean enabled);
+    void ae2t$setFluidSubstitution(boolean enabled);
 
-    default boolean canSubstituteFluids() {
-        return this.isFluidSubstitution();
-    }
-
-    default void setSubstituteFluids(boolean enabled) {
-        this.setFluidSubstitution(enabled);
-    }
 }

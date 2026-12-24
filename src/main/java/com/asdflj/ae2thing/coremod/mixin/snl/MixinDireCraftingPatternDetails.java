@@ -1,5 +1,6 @@
 package com.asdflj.ae2thing.coremod.mixin.snl;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -9,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.science.gtnl.utils.DireCraftingPatternDetails;
 
+import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
@@ -16,11 +18,13 @@ import appeng.helpers.PatternHelper;
 
 @SuppressWarnings("UnusedMixin")
 @Mixin(DireCraftingPatternDetails.class)
-public abstract class MixinDireCraftingPatternDetails {
+public abstract class MixinDireCraftingPatternDetails implements ICraftingPatternDetails {
 
+    @Final
     @Shadow(remap = false)
     private IAEItemStack[] inputs;
 
+    @Final
     @Shadow(remap = false)
     private IAEItemStack[] condensedInputs;
 
@@ -56,14 +60,16 @@ public abstract class MixinDireCraftingPatternDetails {
         this.ae2t$condensedFluidInputs = PatternHelper.convertToCondensedAEList(fluidInputs);
     }
 
+    @Override
     public IAEStack<?>[] getAEInputs() {
         if (this.ae2t$fluidInputs != null) return this.ae2t$fluidInputs;
-        return (IAEStack<?>[]) (Object) this.inputs;
+        return this.inputs;
     }
 
+    @Override
     public IAEStack<?>[] getCondensedAEInputs() {
         if (this.ae2t$condensedFluidInputs != null) return this.ae2t$condensedFluidInputs;
-        return (IAEStack<?>[]) (Object) this.condensedInputs;
+        return this.condensedInputs;
     }
 
     @Unique

@@ -73,20 +73,23 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer
                 (_, newValue) -> this.ae2t$recipeOutputSelection = newValue == null ? RecipeOutputSelection.EMPTY
                     : newValue);
         this.ae2t$fluidSubstitutionSync = syncRegistrar().booleanSync("substituteFluids")
-            .onServerChange((oldValue, newValue) -> {
+            .onServerChange((_, newValue) -> {
                 if (terminal instanceof IFluidSubstitutionPatternTerminal fluidTerminal) {
-                    fluidTerminal.setFluidSubstitution(newValue);
+                    fluidTerminal.ae2t$setFluidSubstitution(newValue);
                 }
             });
         this.ae2t$fluidSubstitutionSync.setLocalValue(
-            terminal instanceof IFluidSubstitutionPatternTerminal fluidTerminal && fluidTerminal.isFluidSubstitution());
+            terminal instanceof IFluidSubstitutionPatternTerminal fluidTerminal
+                && fluidTerminal.ae2t$isFluidSubstitution());
     }
 
+    @SuppressWarnings("AddedMixinMembersNamePattern")
     @Override
     public boolean isFluidSubstitutionEnabled() {
         return this.ae2t$fluidSubstitutionSync != null && this.ae2t$fluidSubstitutionSync.get();
     }
 
+    @SuppressWarnings("AddedMixinMembersNamePattern")
     @Override
     public void toggleFluidSubstitution() {
         if (this.ae2t$fluidSubstitutionSync == null) return;
@@ -99,7 +102,8 @@ public abstract class MixinContainerPatternTerm extends AEBaseContainer
         if (!Platform.isServer() || this.ae2t$fluidSubstitutionSync == null) return;
         final IPatternTerminal terminal = ((ContainerPatternTerm) (Object) this).getPatternTerminal();
         this.ae2t$fluidSubstitutionSync.set(
-            terminal instanceof IFluidSubstitutionPatternTerminal fluidTerminal && fluidTerminal.isFluidSubstitution());
+            terminal instanceof IFluidSubstitutionPatternTerminal fluidTerminal
+                && fluidTerminal.ae2t$isFluidSubstitution());
     }
 
     @Unique

@@ -159,7 +159,7 @@ public class CPacketTerminalBtns implements IMessage {
                         .setBeSubstitute(value.equals("1"));
                     case "PatternTerminal.SubstituteFluids" -> {
                         if (cpt.getPatternTerminal() instanceof IFluidSubstitutionPatternTerminal fluidTerminal) {
-                            fluidTerminal.setFluidSubstitution(value.equals("1"));
+                            fluidTerminal.ae2t$setFluidSubstitution(value.equals("1"));
                         }
                     }
                     case "PatternTerminal.SelectOutput" -> {

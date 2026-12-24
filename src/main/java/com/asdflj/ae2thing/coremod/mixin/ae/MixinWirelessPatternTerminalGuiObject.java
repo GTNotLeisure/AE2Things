@@ -55,19 +55,19 @@ public abstract class MixinWirelessPatternTerminalGuiObject
     }
 
     @Override
-    public boolean isFluidSubstitution() {
+    public boolean ae2t$isFluidSubstitution() {
         return this.ae2t$fluidSubstitution;
     }
 
     @Override
-    public void setFluidSubstitution(boolean enabled) {
+    public void ae2t$setFluidSubstitution(boolean enabled) {
         this.ae2t$fluidSubstitution = enabled;
         ((WirelessPatternTerminalGuiObject) (Object) this).writeInventory();
     }
 
     @Inject(method = "onChangeInventory", at = @At("TAIL"), remap = false)
-    private void ae2t$loadFluidSubstitution(IInventory inv, int slot, InvOperation operation, ItemStack removed,
-        ItemStack added, CallbackInfo ci) {
+    private void ae2t$loadFluidSubstitution(IInventory inv, int slot, InvOperation mc, ItemStack removedStack,
+        ItemStack newStack, CallbackInfo ci) {
         if (inv == this.pattern && slot == 1) {
             final ItemStack stack = this.pattern.getStackInSlot(1);
             if (stack != null && stack.getItem() instanceof ItemEncodedPattern) {

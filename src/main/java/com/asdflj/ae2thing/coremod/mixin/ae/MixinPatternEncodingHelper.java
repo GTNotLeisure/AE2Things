@@ -24,7 +24,7 @@ public abstract class MixinPatternEncodingHelper {
 
     @Inject(method = "encode", at = @At("HEAD"), remap = false)
     private static void ae2t$resetFluidSubstitution(IPatternTerminal terminal, IEnergySource powerSource,
-        IMEMonitor<IAEItemStack> itemMonitor, BaseActionSource actionSource, String author, World world,
+        IMEMonitor<IAEItemStack> itemMonitor, BaseActionSource actionSource, String auther, World world,
         CallbackInfoReturnable<Boolean> cir) {
         FluidSubstitutionHelper.takePendingEncoding();
     }
@@ -54,7 +54,6 @@ public abstract class MixinPatternEncodingHelper {
         final Boolean enabled = FluidSubstitutionHelper.takePendingEncoding();
         if (enabled != null) {
             tag.setBoolean(FluidSubstitutionHelper.NBT_KEY, enabled);
-            tag.setBoolean(FluidSubstitutionHelper.LEGACY_NBT_KEY, enabled);
         }
     }
 }
