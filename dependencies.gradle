@@ -62,7 +62,7 @@ dependencies {
     compileOnly("curse.maven:hbms-nuclear-tech-mod-235439:5534354")
     compileOnly(files("libs/hbmaeaddon-1.4-dev.jar"))
     compileOnlyApi(files("libs/programmablehatches-0.1.3p50-dev.jar"))
-    compileOnly(files("libs/sciencenotleisure-0.2.7-rc2.1-dev.jar"))
+    compileOnly(files("libs/sciencenotleisure-0.2.8-dev.jar"))
     compileOnly(files("libs/gtswn-v2.2.12-dev.jar"))
     compileOnly(files("libs/neoecoae-7.3.18-dev.jar"))
     compileOnly(files("libs/TwistSpaceTechnology-0.8.7-dev.jar"))

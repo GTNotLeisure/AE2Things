@@ -114,6 +114,10 @@ public enum Mixins implements IMixins {
         .addRequiredMod(Mods.NEOECOAE)
         .setPhase(Phase.LATE)),
 
+    SNL(new MixinBuilder().addCommonMixins("snl.MixinDireCraftingPatternDetails")
+        .addRequiredMod(Mods.SNL)
+        .setPhase(Phase.LATE)),
+
     NOT_ENOUGH_ENERGISTICS(
         new MixinBuilder().addCommonMixins("nee.MixinPacketNEIPatternRecipe", "nee.MixinPacketNEIPatternRecipeHandler")
             .addClientMixins("nee.MixinNeeCraftingTerminalHandler", "nee.MixinPacketNEIPatternRecipeClient")
