@@ -7,6 +7,7 @@ import net.minecraft.item.ItemStack;
 
 import com.asdflj.ae2thing.client.localization.SearchTooltips;
 
+import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.IRecipeHandler;
 import codechicken.nei.recipe.RecipeCatalysts;
 import cpw.mods.fml.relauncher.Side;
@@ -153,10 +154,12 @@ public final class EnhancedSearch {
         for (String identifier : poolIds) {
             addHint(hints, identifier);
             addHint(hints, RecipeSearchAlias.titleOf(identifier));
+            addCatalystHints(hints, identifier);
             final String baseId = GTRecipeUtil.baseMapId(identifier);
             if (baseId != null) {
                 addHint(hints, baseId);
                 addHint(hints, RecipeSearchAlias.titleOf(baseId));
+                addCatalystHints(hints, baseId);
             }
         }
 
@@ -191,6 +194,15 @@ public final class EnhancedSearch {
             .toLowerCase();
         if (lower.isEmpty() || hints.contains(lower)) return;
         hints.add(lower);
+    }
+
+    private static void addCatalystHints(List<String> hints, String poolId) {
+        try {
+            for (PositionedStack catalyst : RecipeCatalysts.getRecipeCatalysts(poolId)) {
+                if (catalyst == null || catalyst.item == null) continue;
+                addHint(hints, catalyst.item.getDisplayName());
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static String lower(String value) {
