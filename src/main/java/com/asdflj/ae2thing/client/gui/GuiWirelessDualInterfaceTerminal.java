@@ -1268,6 +1268,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
         final PatternCheckIndex.Builder builder = new PatternCheckIndex.Builder();
         for (InterfaceWirelessEntry entry : this.masterList.allEntries()) {
+            if (entry.p2pOutput) continue;
             if (GTSWNIntegration.isSharedMatrixAlias(entry.selfRep, entry.terminalVisible)) continue;
             for (int slot = 0; slot < entry.numSlots; slot++) {
                 final ItemStack stack = entry.inv.getStackInSlot(slot);
