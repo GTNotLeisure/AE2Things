@@ -8,6 +8,7 @@ import net.minecraft.item.ItemStack;
 
 import com.asdflj.ae2thing.integration.Compat;
 import com.asdflj.ae2thing.integration.Mods;
+import com.asdflj.ae2thing.util.GTUtil;
 
 import codechicken.nei.recipe.RecipeCatalysts;
 import cpw.mods.fml.relauncher.Side;
@@ -19,6 +20,7 @@ import gregtech.api.recipe.RecipeMap;
 import gregtech.common.blocks.ItemMachines;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 
 @SideOnly(Side.CLIENT)
@@ -111,19 +113,25 @@ public final class GTRecipeUtil {
         }
 
         @Override
-        public Set<Object> availableMaps(ItemStack rep) {
+        public ObjectSet<Object> availableMaps(ItemStack rep) {
             if (rep == null || rep.getItem() == null || Compat.hasNotGTRecipeMapWorkable()) {
                 return RecipePools.super.availableMaps(rep);
             }
+
             try {
-                final Set<Object> maps = new ObjectOpenHashSet<>();
+                final ObjectSet<Object> maps = new ObjectOpenHashSet<>();
                 final IMetaTileEntity metaTileEntity = ItemMachines.getMetaTileEntity(rep);
+
                 if (metaTileEntity instanceof RecipeMapWorkable workable) {
                     final Collection<RecipeMap<?>> available = workable.getAvailableRecipeMaps();
                     for (RecipeMap<?> map : available) {
                         if (map != null) maps.add(map);
                     }
+                } else if (metaTileEntity != null) {
+                    final RecipeMap<?> map = GTUtil.getRecipeMap(metaTileEntity);
+                    if (map != null) maps.add(map);
                 }
+
                 return maps;
             } catch (Throwable ignored) {
                 return RecipePools.super.availableMaps(rep);

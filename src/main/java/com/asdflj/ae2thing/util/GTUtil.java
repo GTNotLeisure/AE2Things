@@ -3,6 +3,7 @@ package com.asdflj.ae2thing.util;
 import static com.asdflj.ae2thing.api.Constants.MessageType.UPDATE_PLAYER_ITEM;
 import static com.asdflj.ae2thing.nei.NEI_TH_Config.getConfigValue;
 
+import java.lang.reflect.Method;
 import java.util.Set;
 
 import net.minecraft.client.Minecraft;
@@ -34,6 +35,8 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import gregtech.api.enums.ItemList;
 import gregtech.api.interfaces.INonConsumedItemDisplay;
+import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
+import gregtech.api.interfaces.tileentity.RecipeMapWorkable;
 import gregtech.api.metatileentity.BaseMetaTileEntity;
 import gregtech.api.metatileentity.CommonBaseMetaTileEntity;
 import gregtech.api.metatileentity.implementations.MTEHatch;
@@ -78,6 +81,20 @@ public class GTUtil {
             for (int id : OreDictionary.getOreIDs(new ItemStack(board))) {
                 CIRCUIT_BOARD_ORES.add(id);
             }
+        }
+    }
+
+    public static RecipeMap<?> getRecipeMap(IMetaTileEntity machine) {
+        if (machine == null) return null;
+        if (machine instanceof RecipeMapWorkable workable) return workable.getRecipeMap();
+        try {
+            final Method method = machine.getClass()
+                .getMethod("getRecipeMap");
+            if (!RecipeMap.class.isAssignableFrom(method.getReturnType())) return null;
+            final Object active = method.invoke(machine);
+            return active instanceof RecipeMap<?>map ? map : null;
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 

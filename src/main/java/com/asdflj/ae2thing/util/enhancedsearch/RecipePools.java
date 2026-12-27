@@ -7,12 +7,13 @@ import net.minecraft.item.ItemStack;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import it.unimi.dsi.fastutil.objects.ObjectSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 
 @SideOnly(Side.CLIENT)
 public interface RecipePools {
 
-    default Set<Object> availableMaps(ItemStack rep) {
+    default ObjectSet<Object> availableMaps(ItemStack rep) {
         return ObjectSets.emptySet();
     }
 
