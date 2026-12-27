@@ -17,6 +17,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.oredict.OreDictionary;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.asdflj.ae2thing.AE2Thing;
 import com.asdflj.ae2thing.client.localization.Messages;
 import com.asdflj.ae2thing.integration.Compat;
@@ -73,6 +75,18 @@ public class GTUtil {
         "CircuitMAX");
 
     private static final IntSet CIRCUIT_BOARD_ORES = new IntOpenHashSet();
+    private static final ClassValue<RecipeMapMethod> RECIPE_MAP_METHODS = new ClassValue<>() {
+
+        @Override
+        protected RecipeMapMethod computeValue(@NotNull Class<?> type) {
+            try {
+                final Method method = type.getMethod("getRecipeMap");
+                return new RecipeMapMethod(RecipeMap.class.isAssignableFrom(method.getReturnType()) ? method : null);
+            } catch (Throwable ignored) {
+                return new RecipeMapMethod(null);
+            }
+        }
+    };
 
     static {
         for (String name : UNIVERSAL_CIRCUIT_BOARDS) {
@@ -87,10 +101,9 @@ public class GTUtil {
     public static RecipeMap<?> getRecipeMap(IMetaTileEntity machine) {
         if (machine == null) return null;
         if (machine instanceof RecipeMapWorkable workable) return workable.getRecipeMap();
+        final Method method = RECIPE_MAP_METHODS.get(machine.getClass()).method;
+        if (method == null) return null;
         try {
-            final Method method = machine.getClass()
-                .getMethod("getRecipeMap");
-            if (!RecipeMap.class.isAssignableFrom(method.getReturnType())) return null;
             final Object active = method.invoke(machine);
             return active instanceof RecipeMap<?>map ? map : null;
         } catch (Throwable ignored) {
@@ -275,4 +288,5 @@ public class GTUtil {
             .collect(ObjectImmutableList.toList());
     }
 
+    private record RecipeMapMethod(Method method) {}
 }

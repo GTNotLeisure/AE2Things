@@ -1081,10 +1081,12 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
                 if (this.sentRecipeMaps.remove(id) != null) payload.put(id, "");
                 continue;
             }
-            if (mapId.equals(this.sentRecipeMaps.put(id, mapId))) {
+            final String previous = this.sentRecipeMaps.get(id);
+            if (mapId.equals(previous)) {
                 if (forceFull) payload.put(id, mapId);
                 continue;
             }
+            this.sentRecipeMaps.put(id, mapId);
             payload.put(id, mapId);
         }
         if (payload.isEmpty()) return;

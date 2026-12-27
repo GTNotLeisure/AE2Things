@@ -66,7 +66,7 @@ import com.glodblock.github.common.item.ItemFluidDrop;
 import com.glodblock.github.loader.ItemAndBlockHolder;
 
 import appeng.api.config.Settings;
-import appeng.api.implementations.ICraftingPatternItem;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.parts.IPatternTerminal;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.data.IAEFluidStack;
@@ -1271,10 +1271,9 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             if (entry.p2pOutput) continue;
             if (GTSWNIntegration.isSharedMatrixAlias(entry.selfRep, entry.terminalVisible)) continue;
             for (int slot = 0; slot < entry.numSlots; slot++) {
-                final ItemStack stack = entry.inv.getStackInSlot(slot);
-                if (stack == null || !(stack.getItem() instanceof ICraftingPatternItem patternItem)) continue;
                 try {
-                    builder.add(entry.id, slot, patternItem.getPatternForItem(stack, world));
+                    final ICraftingPatternDetails details = entry.getPatternDetails(slot, world);
+                    if (details != null) builder.add(entry.id, slot, details);
                 } catch (RuntimeException ignored) {
                     // A broken or unsupported pattern should not prevent the rest of the list from loading.
                 }

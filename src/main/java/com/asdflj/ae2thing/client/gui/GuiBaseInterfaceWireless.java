@@ -60,6 +60,7 @@ import appeng.api.config.StringOrder;
 import appeng.api.config.TerminalStyle;
 import appeng.api.config.YesNo;
 import appeng.api.implementations.ICraftingPatternItem;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.data.IAEStack;
 import appeng.api.storage.data.IAEStackType;
@@ -1828,6 +1829,8 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         AppEngInternalInventory inv;
         private PatternSearchContents[] searchInputs;
         private PatternSearchContents[] searchOutputs;
+        private ICraftingPatternDetails[] patternDetails;
+        private boolean[] patternDetailsResolved;
         GuiImgButton optionsButton;
         GuiImgButton renameButton;
         GuiImgButton hideButton;
@@ -1853,6 +1856,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         private Boolean[] brokenRecipes;
         private Boolean[] useSubstitute;
         int numItems = 0;
+        private int firstEmptySlotIndex = -1;
         /** Should recipe be filtered out/grayed out? */
         boolean[] filteredRecipes;
         private int hoveredSlotIdx = -1;
@@ -1891,6 +1895,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             this.brokenRecipes = new Boolean[this.numSlots];
             this.useSubstitute = new Boolean[this.numSlots];
             this.filteredRecipes = new boolean[this.rows * this.rowSize];
+            this.firstEmptySlotIndex = this.numSlots > 0 ? 0 : -1;
         }
 
         String getSectionKey() {
@@ -1976,6 +1981,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
             this.filteredRecipes = new boolean[this.rows * this.rowSize];
             this.guiHeight = 18 * this.rows + 1;
             this.numItems = 0;
+            this.firstEmptySlotIndex = this.numSlots > 0 ? 0 : -1;
             return true;
         }
 
@@ -2017,8 +2023,21 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
                 inv.setInventorySlotContents(idx, stack);
                 if (this.searchInputs != null) this.searchInputs[idx] = null;
                 if (this.searchOutputs != null) this.searchOutputs[idx] = null;
+                if (this.patternDetails != null) {
+                    this.patternDetails[idx] = null;
+                    this.patternDetailsResolved[idx] = false;
+                }
                 brokenRecipes[idx] = null;
                 useSubstitute[idx] = null;
+                if (stack == null) {
+                    if (this.firstEmptySlotIndex < 0 || idx < this.firstEmptySlotIndex) {
+                        this.firstEmptySlotIndex = idx;
+                    }
+                } else if (idx == this.firstEmptySlotIndex) {
+                    int next = idx + 1;
+                    while (next < this.numSlots && this.inv.getStackInSlot(next) != null) next++;
+                    this.firstEmptySlotIndex = next < this.numSlots ? next : -1;
+                }
                 // Update item count
                 numItems += newHasItem - oldHasItem;
                 assert numItems >= 0;
@@ -2032,6 +2051,27 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         private void clearPatternSearchCache() {
             this.searchInputs = null;
             this.searchOutputs = null;
+            this.patternDetails = null;
+            this.patternDetailsResolved = null;
+        }
+
+        ICraftingPatternDetails getPatternDetails(int slot, World world) {
+            if (slot < 0 || slot >= this.numSlots) return null;
+            if (this.patternDetails == null) {
+                this.patternDetails = new ICraftingPatternDetails[this.numSlots];
+                this.patternDetailsResolved = new boolean[this.numSlots];
+            }
+            if (this.patternDetailsResolved[slot]) return this.patternDetails[slot];
+            this.patternDetailsResolved[slot] = true;
+            final ItemStack stack = this.inv.getStackInSlot(slot);
+            if (stack == null || !(stack.getItem() instanceof ICraftingPatternItem patternItem)) return null;
+            try {
+                final ICraftingPatternDetails details = patternItem.getPatternForItem(stack, world);
+                this.patternDetails[slot] = details;
+                return details;
+            } catch (RuntimeException ignored) {
+                return null;
+            }
         }
 
         private PatternSearchContents searchContents(int slot, ItemStack pattern, boolean input) {
@@ -2052,10 +2092,7 @@ public class GuiBaseInterfaceWireless extends BaseMEGui
         }
 
         public int firstEmptySlot() {
-            for (int idx = 0; idx < this.numSlots; idx++) {
-                if (this.inv.getStackInSlot(idx) == null) return idx;
-            }
-            return -1;
+            return this.firstEmptySlotIndex;
         }
 
         public boolean hasBrokenSlot() {
