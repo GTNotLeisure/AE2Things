@@ -1,6 +1,7 @@
 package com.asdflj.ae2thing.coremod.mixin.ae;
 
 import java.util.List;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
@@ -14,6 +15,7 @@ import net.minecraftforge.common.MinecraftForge;
 
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -60,11 +62,29 @@ public abstract class MixinAEBaseGui extends GuiContainer {
     @Nullable
     public abstract VirtualMESlot getVirtualMESlotUnderMouse();
 
+    @Shadow(remap = false)
+    @Final
+    protected Set<Slot> draggedSlots;
+
+    @Shadow(remap = false)
+    @Final
+    private List<VirtualMESlot> draggedVirtualSlots;
+
+    @Shadow(remap = false)
+    @Nullable
+    private ItemStack holdingNEIItem;
+
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void ae2t$clickBlockingFilterSlot(int mouseX, int mouseY, int mouseButton, CallbackInfo ci) {
-        if (this instanceof IBlockingFilterGui filterGui
-            && filterGui.ae2t$handleBlockingFilterClick(mouseX, mouseY, mouseButton)) {
-            ci.cancel();
+        if (this instanceof IBlockingFilterGui filterGui && filterGui.ae2t$hasBlockingFilter()) {
+            // AEBaseGui.mouseClicked normally clears these before handling a slot click. We cancel that
+            // method for filter slots, so clear them here to avoid stale NEI drag state on the next click.
+            this.draggedSlots.clear();
+            this.draggedVirtualSlots.clear();
+            this.holdingNEIItem = null;
+            if (filterGui.ae2t$handleBlockingFilterClick(mouseX, mouseY, mouseButton)) {
+                ci.cancel();
+            }
         }
     }
 

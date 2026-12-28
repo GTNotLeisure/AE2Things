@@ -2,6 +2,7 @@ package com.asdflj.ae2thing.coremod.mixin.ae;
 
 import net.minecraft.inventory.Slot;
 
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -35,8 +36,12 @@ public abstract class MixinGuiInterface extends GuiUpgradeable implements IBlock
     public boolean ae2t$handleBlockingFilterClick(int mouseX, int mouseY, int mouseButton) {
         if (!this.ae2t$hasBlockingFilter()) return false;
         final Slot slot = this.getSlot(mouseX, mouseY);
-        return slot instanceof SlotFake && slot.xDisplayPosition < 0
-            && this.handleClickOrDragSlot(slot, this.getStackFromHand(), mouseButton);
+        if (slot instanceof SlotFake && slot.xDisplayPosition < 0
+            && this.handleClickOrDragSlot(slot, this.getStackFromHand(), mouseButton)) {
+            this.draggedSlots.add(slot);
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -47,7 +52,13 @@ public abstract class MixinGuiInterface extends GuiUpgradeable implements IBlock
             && y < this.getGuiTop() + 141;
     }
 
-    @Inject(method = "drawBG", at = @At("TAIL"), remap = false)
+    @Inject(
+        method = "drawBG",
+        at = @At(
+            value = "FIELD",
+            target = "Lappeng/core/AEConfig;highlightPatternTypeMismatchInGUI:Z",
+            opcode = Opcodes.GETFIELD),
+        remap = false)
     private void ae2t$drawBlockingFilter(int offsetX, int offsetY, int mouseX, int mouseY, CallbackInfo ci) {
         if (this.ae2t$hasBlockingFilter()) {
             this.drawTexturedModalRect(offsetX - 86, offsetY + 73, 178, 121, 68, 68);
