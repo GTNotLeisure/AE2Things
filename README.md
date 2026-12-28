@@ -21,15 +21,16 @@ The project's own code is released under the GNU General Public License v3.0, se
 
 ### Third-party material
 
-Four upstream projects are involved. They carry different licenses, so they are kept separate here.
+Six upstream projects are involved. They carry different licenses, so they are kept separate here. Thanks to all those who contributed.
 
-| Upstream                                                                              | License                                                | How it is used                                                                                | Bundled in this jar |
-|:--------------------------------------------------------------------------------------|:-------------------------------------------------------|:----------------------------------------------------------------------------------------------|:-------------------:|
-| [GTNewHorizons/Botania](https://github.com/GTNewHorizons/Botania) (Vazkii)            | [Botania License](https://botaniamod.net/license.html) | runtime dependency: API calls and extended internals, its own pool texture is read at runtime |         ❌          |
-| [ramidzkh/Applied Botanics](https://github.com/ramidzkh/Applied-Botanics)             | [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html) | ported code and resource files                                                                |         ✅          |
-| [DancingSnow0517/AE2InfinityCell](https://github.com/DancingSnow0517/AE2InfinityCell) | [MIT](https://mit-license.org/)                        | inspired and reused resource files and part of codes                                          |         ❌          |
-| [rt-game-440/AE2-NEI-Chain](https://github.com/rt-game-440/AE2-NEI-Chain)             | [MIT](https://mit-license.org/)                        | inspired only                                                                                 |         ❌          |
-| [GTNewHorizons/GTNHLib](https://github.com/GTNewHorizons/GTNHLib)                     | [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html) | reused part of codes                                                                          |         ❌          |
+| Upstream                                                                                            | License                                                | How it is used                                                                                | Bundled in this jar |
+|:----------------------------------------------------------------------------------------------------|:-------------------------------------------------------|:----------------------------------------------------------------------------------------------|:-------------------:|
+| [GTNewHorizons/Botania](https://github.com/GTNewHorizons/Botania) (Vazkii)                          | [Botania License](https://botaniamod.net/license.html) | runtime dependency: API calls and extended internals, its own pool texture is read at runtime |         ❌          |
+| [ramidzkh/Applied Botanics](https://github.com/ramidzkh/Applied-Botanics)                           | [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html) | ported code and resource files                                                                |         ✅          |
+| [DancingSnow0517/AE2InfinityCell](https://github.com/DancingSnow0517/AE2InfinityCell)               | [MIT](https://mit-license.org/)                        | inspired and reused resource files and part of codes                                          |         ❌          |
+| [rt-game-440/AE2-NEI-Chain](https://github.com/rt-game-440/AE2-NEI-Chain)                           | [MIT](https://mit-license.org/)                        | inspired only                                                                                 |         ❌          |
+| [GTNewHorizons/GTNHLib](https://github.com/GTNewHorizons/GTNHLib)                                   | [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html) | reused part of codes                                                                          |         ❌          |
+| [GTNewHorizons/Applied-Energistics-2-NH](https://github.com/GTNewHorizons/Applied-Energistics-2-NH) | [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html) | backport part of features                                                                     |         ❌          |
 #### Botania (Vazkii) — runtime dependency, nothing bundled
 
 The Applied Botanics module is built on top of Botania and requires it at runtime. It calls Botania's API
@@ -42,16 +43,6 @@ official Botania content; no Botania source files or assets are bundled in this 
 Botania is licensed under the [Botania License](https://botaniamod.net/license.html), whose attribution clause
 requires crediting Vazkii and indicating alterations, and whose copyleft clause requires derived projects to be
 open source with a similar clause — both are satisfied by this project being GPLv3 with its sources published.
-
-#### appbot / Applied Botanics — ported code and resource files (LGPL-3.0)
-
-Parts of the module's code are ported and adapted from appbot. The module's resource files are taken or
-adapted from appbot as well: the blockstates and block model of the fluix mana pool, and every texture — the
-mana cells, the cell housing, the creative cell, the mana marker, the GUI / inventory icons and the fluix mana
-pool model textures. Only the language files under `assets/ae2thing_ab/lang` are written for this project.
-
-The original copyrights of the ported code and resource files remain with appbot's authors.
-The 1.7.10 / GTNH port itself is this project's work.
 
 ## Gallery
 **Infinity cell**</br>
