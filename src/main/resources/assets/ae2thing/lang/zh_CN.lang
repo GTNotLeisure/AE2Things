@@ -71,6 +71,10 @@ ae2thing.tooltips.wireless_distributor.desc=右击切换工作范围\nShift右�
 
 ae2thing.tooltips.wireless_dual_interface_terminal.desc=二合一接口终端,支持编写样板
 
+ae2thing.gui.advanced_blocking.custom=自定义模式
+ae2thing.gui.advanced_blocking.custom_desc=阻挡 ME 网络中的任何物品，过滤栏中的物品除外。
+ae2thing.gui.advanced_blocking.default_desc=阻挡接口遵循普通阻挡规则（忽略编程电路、模具、透镜等非消耗品）。
+
 ae2thing.gui.cell_link=元件链接
 ae2thing.gui.fluid_packet_encoder=ME流体封包编码器
 ae2thing.gui.infusion_interface=ME注魔接口

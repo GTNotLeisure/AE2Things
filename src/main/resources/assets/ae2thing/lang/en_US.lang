@@ -71,6 +71,10 @@ ae2thing.tooltips.wireless_distributor.desc=Right click to toggle radius\nShift 
 
 ae2thing.tooltips.wireless_dual_interface_terminal.desc=Dual interface terminal, support encode pattern
 
+ae2thing.gui.advanced_blocking.custom=Custom Mode
+ae2thing.gui.advanced_blocking.custom_desc=Blocks on any item in this ME system, except items in the filter.
+ae2thing.gui.advanced_blocking.default_desc=Blocking interfaces follow normal blocking rules (ignore non-consumables like programmed circuits, molds and lenses).
+
 ae2thing.gui.cell_link=Cell Link
 ae2thing.gui.fluid_packet_encoder=ME Fluid Packet Encoder
 ae2thing.gui.infusion_interface=ME Infusion Interface

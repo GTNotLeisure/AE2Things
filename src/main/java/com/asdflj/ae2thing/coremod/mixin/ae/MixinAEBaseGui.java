@@ -28,6 +28,7 @@ import com.asdflj.ae2thing.client.ModernContainerInteraction;
 import com.asdflj.ae2thing.client.event.AEGuiCloseEvent;
 import com.asdflj.ae2thing.client.gui.FluidSubstitutionDisplay;
 import com.asdflj.ae2thing.client.gui.GuiWirelessDualInterfaceTerminal;
+import com.asdflj.ae2thing.client.gui.IBlockingFilterGui;
 import com.asdflj.ae2thing.client.gui.widget.IRecipeOutputPickerHost;
 import com.asdflj.ae2thing.client.pin.PinHand;
 import com.asdflj.ae2thing.common.AE2ThingConfig;
@@ -58,6 +59,14 @@ public abstract class MixinAEBaseGui extends GuiContainer {
     @Shadow(remap = false)
     @Nullable
     public abstract VirtualMESlot getVirtualMESlotUnderMouse();
+
+    @Inject(method = "hideItemPanelSlot", at = @At("HEAD"), cancellable = true, remap = false)
+    private void ae2t$hideBlockingFilterPanel(GuiContainer gui, int x, int y, int w, int h,
+        CallbackInfoReturnable<Boolean> cir) {
+        if (this instanceof IBlockingFilterGui filterGui && filterGui.ae2t$hasBlockingFilter()) {
+            cir.setReturnValue(filterGui.ae2t$hideBlockingFilterSlot(x, y, w, h));
+        }
+    }
 
     @Inject(method = "handleItemTooltip", at = @At("HEAD"), cancellable = true, remap = false)
     private void ae2t$hideEntryTooltip(ItemStack stack, int mouseX, int mouseY, List<String> currentToolTip,

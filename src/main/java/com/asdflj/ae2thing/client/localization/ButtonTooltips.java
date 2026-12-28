@@ -49,7 +49,11 @@ public enum ButtonTooltips implements Localization {
 
     fluid_substitution("pattern_terminal"),
     fluid_substitution_enabled("pattern_terminal"),
-    fluid_substitution_disabled("pattern_terminal");
+    fluid_substitution_disabled("pattern_terminal"),
+
+    advanced_blocking_mode_custom("advanced_blocking", "custom"),
+    advanced_blocking_mode_custom_desc("advanced_blocking", "custom_desc"),
+    advanced_blocking_mode_default_desc("advanced_blocking", "default_desc");
 
     private final String key;
 

@@ -5,7 +5,9 @@ import net.minecraft.item.ItemStack;
 
 import com.asdflj.ae2thing.client.gui.GuiInfusionPatternTerminal;
 import com.asdflj.ae2thing.client.gui.GuiWirelessDualInterfaceTerminal;
+import com.asdflj.ae2thing.client.gui.IBlockingFilterGui;
 
+import appeng.client.gui.implementations.GuiInterface;
 import codechicken.nei.api.INEIGuiAdapter;
 
 public class AE2TH_NEIGuiHandler extends INEIGuiAdapter {
@@ -16,6 +18,8 @@ public class AE2TH_NEIGuiHandler extends INEIGuiAdapter {
             return ((GuiInfusionPatternTerminal) gui).hideItemPanelSlot(x, y, w, h);
         } else if (gui instanceof GuiWirelessDualInterfaceTerminal) {
             return ((GuiWirelessDualInterfaceTerminal) gui).hideItemPanelSlot(x, y, w, h);
+        } else if (gui instanceof GuiInterface && gui instanceof IBlockingFilterGui filterGui) {
+            return filterGui.ae2t$hideBlockingFilterSlot(x, y, w, h);
         }
         return false;
     }

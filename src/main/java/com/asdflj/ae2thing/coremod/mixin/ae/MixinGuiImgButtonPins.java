@@ -15,6 +15,7 @@ import com.asdflj.ae2thing.pin.CraftingPinMode;
 import com.asdflj.ae2thing.pin.ICraftingPinState;
 
 import appeng.api.config.ActionItems;
+import appeng.api.config.AdvancedBlockingMode;
 import appeng.api.config.Settings;
 import appeng.client.gui.implementations.GuiMEMonitorable;
 import appeng.client.gui.widgets.GuiImgButton;
@@ -26,6 +27,21 @@ public abstract class MixinGuiImgButtonPins {
     @Inject(method = "getMessage", at = @At("RETURN"), cancellable = true, remap = false)
     private void ae2t$pinModeHint(CallbackInfoReturnable<String> cir) {
         GuiImgButton button = (GuiImgButton) (Object) this;
+        if (button.getSetting() == Settings.ADVANCED_BLOCKING_MODE) {
+            if (button.getCurrentValue() == AdvancedBlockingMode.BLOCK_ON_ALL) {
+                cir.setReturnValue(
+                    ButtonTooltips.advanced_blocking_mode_custom.getLocal() + "\n"
+                        + ButtonTooltips.advanced_blocking_mode_custom_desc.getLocal());
+            } else if (button.getCurrentValue() == AdvancedBlockingMode.DEFAULT) {
+                final String original = cir.getReturnValue();
+                if (original != null) {
+                    final int lineBreak = original.indexOf('\n');
+                    final String title = lineBreak < 0 ? original : original.substring(0, lineBreak);
+                    cir.setReturnValue(title + "\n" + ButtonTooltips.advanced_blocking_mode_default_desc.getLocal());
+                }
+            }
+            return;
+        }
         if (!AE2ThingConfig.enhancedPins || button.getSetting() != Settings.ACTIONS
             || button.getCurrentValue() != ActionItems.PINS
             || !(Minecraft.getMinecraft().currentScreen instanceof GuiMEMonitorable gui)

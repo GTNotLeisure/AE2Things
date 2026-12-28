@@ -28,7 +28,7 @@ final class SubnetTargetResolver {
 
     private SubnetTargetResolver() {}
 
-    static String resolve(World world, IInterfaceHost subnetInterface, IGrid mainGrid) {
+    static ResolvedTarget resolve(World world, IInterfaceHost subnetInterface, IGrid mainGrid) {
         if (world == null || subnetInterface == null) return null;
         try {
             if (!subnetInterface.getInterfaceDuality()
@@ -47,7 +47,7 @@ final class SubnetTargetResolver {
         final Set<IGrid> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         if (mainGrid != null) visited.add(mainGrid);
         walkGrid(world, grid, visited, accumulator);
-        return accumulator.singleMapId();
+        return accumulator.singleTarget();
     }
 
     private static void walkGrid(World world, IGrid grid, Set<IGrid> visited, Accumulator accumulator) {
@@ -79,14 +79,15 @@ final class SubnetTargetResolver {
         final ForgeDirection side = part.getSide();
         if (hostTile == null || side == null || side == ForgeDirection.UNKNOWN) return;
 
-        final TileEntity target = LoadedTiles.getLoadedTileEntity(
-            world,
-            hostTile.xCoord + side.offsetX,
-            hostTile.yCoord + side.offsetY,
-            hostTile.zCoord + side.offsetZ);
+        final int targetX = hostTile.xCoord + side.offsetX;
+        final int targetY = hostTile.yCoord + side.offsetY;
+        final int targetZ = hostTile.zCoord + side.offsetZ;
+        final TileEntity target = LoadedTiles.getLoadedTileEntity(world, targetX, targetY, targetZ);
         if (target == null) {
-            // The storage bus points into an unloaded chunk. Do not silently choose another machine.
-            accumulator.unknown = true;
+            // A loaded but empty target is not ambiguous; only an unloaded chunk hides its contents.
+            if (LoadedTiles.getLoadedChunk(world, targetX, targetZ) == null) {
+                accumulator.unknown = true;
+            }
             return;
         }
 
@@ -138,12 +139,11 @@ final class SubnetTargetResolver {
                 }
         }
 
-        private String singleMapId() {
+        private ResolvedTarget singleTarget() {
             if (this.unknown || this.targets.size() != 1) return null;
             return this.targets.values()
                 .iterator()
-                .next()
-                .mapId();
+                .next();
         }
     }
 }

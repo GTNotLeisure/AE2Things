@@ -102,7 +102,11 @@ public final class GTRecipeServerUtil {
                     }
                 }
                 if (mapId == null && subnetDestination != null && !subnetAmbiguous) {
-                    mapId = SubnetTargetResolver.resolve(world, subnetDestination, grid);
+                    final ResolvedTarget subnetTarget = SubnetTargetResolver.resolve(world, subnetDestination, grid);
+                    if (subnetTarget != null) {
+                        found[0] = subnetTarget.controller();
+                        mapId = subnetTarget.mapId();
+                    }
                 }
             }
             if (mapId != null && found[0] != null) {
