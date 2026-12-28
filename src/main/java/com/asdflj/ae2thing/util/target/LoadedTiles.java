@@ -16,7 +16,6 @@ public final class LoadedTiles {
 
     private LoadedTiles() {}
 
-    /** Looks up an already loaded chunk without loading it. */
     public static @Nullable Chunk getLoadedChunk(World world, int x, int z) {
         if (world == null) return null;
         final int chunkX = x >> 4;
@@ -26,7 +25,6 @@ public final class LoadedTiles {
         return world.getChunkFromChunkCoords(chunkX, chunkZ);
     }
 
-    /** Returns the current tile without loading its chunk. */
     public static @Nullable TileEntity getLoadedTileEntity(World world, int x, int y, int z) {
         if (world == null || !world.blockExists(x, y, z)) return null;
         final TileEntity tile = world.getTileEntity(x, y, z);

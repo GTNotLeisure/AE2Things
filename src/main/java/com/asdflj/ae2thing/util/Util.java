@@ -13,6 +13,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -41,6 +42,7 @@ import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.crafting.ICraftingGrid;
 import appeng.api.networking.crafting.ICraftingJob;
+import appeng.api.parts.IPart;
 import appeng.api.storage.data.AEStackTypeRegistry;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
@@ -55,6 +57,7 @@ import appeng.core.AELog;
 import appeng.core.sync.network.NetworkHandler;
 import appeng.core.sync.packets.PacketCraftingTreeData;
 import appeng.crafting.v2.CraftingJobV2;
+import appeng.helpers.IInterfaceHost;
 import appeng.integration.modules.NEI;
 import appeng.items.misc.ItemMEStackPacket;
 import appeng.me.cache.CraftingGridCache;
@@ -440,5 +443,26 @@ public class Util {
 
     public static boolean isSameDimensionalCoord(@Nullable DimensionalCoord a, @Nullable DimensionalCoord b) {
         return a != null && b != null && a.x == b.x && a.y == b.y && a.z == b.z && a.getDimension() == b.getDimension();
+    }
+
+    public static IInterfaceHost adjacentInterface(TileEntity target, ForgeDirection direction) {
+        if (target instanceof IInterfaceHost interfaceHost) return interfaceHost;
+        try {
+            final IPart part = Platform.getPartFromTE(target, direction.getOpposite());
+            return part instanceof IInterfaceHost interfaceHost ? interfaceHost : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static IGrid gridOf(IInterfaceHost host) {
+        try {
+            final IGrid grid = host.getInterfaceDuality()
+                .getProxy()
+                .getGrid();
+            if (grid != null) return grid;
+        } catch (Throwable ignored) {}
+        final IGridNode node = host.getGridNode(ForgeDirection.UNKNOWN);
+        return node == null ? null : node.getGrid();
     }
 }
