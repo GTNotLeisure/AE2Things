@@ -23,7 +23,7 @@ import com.asdflj.ae2thing.api.IBlockingFilterHost;
 import com.asdflj.ae2thing.api.pattern.IFluidSubstitutionPatternDetails;
 import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 import com.asdflj.ae2thing.util.Util;
-import com.asdflj.ae2thing.util.enhancedsearch.InterfaceSuffixes;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceSuffixCollector;
 import com.asdflj.ae2thing.util.enhancedsearch.SubnetTargetResolver;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -62,7 +62,7 @@ public abstract class MixinDualityInterface implements IBlockingFilterHost {
             target = "Lappeng/api/interfaces/IInterfaceNameProvider;getInterfaceNameSuffix()Lnet/minecraft/util/IChatComponent;"),
         remap = false)
     private IChatComponent ae2t$inputBusSuffix(IInterfaceNameProvider provider, Operation<IChatComponent> original) {
-        return InterfaceSuffixes.forDirectTarget(provider, original.call(provider));
+        return InterfaceSuffixCollector.forDirectTarget(provider, original.call(provider));
     }
 
     @Inject(method = "getAdjacentNameSuffix", at = @At("RETURN"), cancellable = true, remap = false)

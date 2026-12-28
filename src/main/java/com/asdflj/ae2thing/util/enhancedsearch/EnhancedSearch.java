@@ -1,26 +1,19 @@
 package com.asdflj.ae2thing.util.enhancedsearch;
 
 import java.util.List;
-import java.util.regex.Pattern;
 
 import net.minecraft.item.ItemStack;
 
 import com.asdflj.ae2thing.client.localization.SearchTooltips;
 
-import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.IRecipeHandler;
 import codechicken.nei.recipe.RecipeCatalysts;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 
 @SideOnly(Side.CLIENT)
 public final class EnhancedSearch {
-
-    private static final Pattern QUERY_WHITESPACE = Pattern.compile("\\s+");
-    private static final Pattern JOINED_GT_CIRCUIT = Pattern
-        .compile("^(@(?:gt|gregtech)\\.recipe\\.[a-z0-9_.-]+?)(c:[^\\s]*)(?=\\s|$)", Pattern.CASE_INSENSITIVE);
 
     private static Query cached;
     private static String cachedText;
@@ -36,7 +29,7 @@ public final class EnhancedSearch {
     public static Query parse(String text, boolean enabled) {
         final String query = text == null ? "" : text;
         if (cached != null && cachedEnabled == enabled && query.equals(cachedText)) return cached;
-        final Query parsed = parseQuery(query, enabled);
+        final Query parsed = SearchQueryParser.parse(query, enabled);
         cachedEnabled = enabled;
         cachedText = query;
         cached = parsed;
@@ -124,89 +117,14 @@ public final class EnhancedSearch {
         return tooltip.toString();
     }
 
-    private static Query parseQuery(String text, boolean enabled) {
-        if (!enabled) return Query.inactive();
-        final String stripped = text.strip();
-        if (!looksLikeQuery(stripped)) return Query.inactive();
-
-        // Split the circuit before alias resolution, whose prefix fallback would otherwise swallow it.
-        final String spaced = QUERY_WHITESPACE.matcher(stripped)
-            .replaceAll(" ");
-        final String query = JOINED_GT_CIRCUIT.matcher(spaced)
-            .replaceFirst("$1 $2");
-
-        int headEnd = query.indexOf(' ', 1);
-        if (headEnd < 0) headEnd = query.length();
-        final String head = query.substring(1, headEnd)
-            .trim();
-        if (head.isEmpty()) return Query.inactive();
-
-        final List<String> poolIds = RecipeSearchAlias.resolve(head);
-        if (poolIds.isEmpty()) {
-            final List<String> suggestions = RecipeSearchAlias.suggestions(head, 5);
-            return Query.invalid(
-                suggestions.isEmpty() ? SearchTooltips.category_only.getLocal(head)
-                    : SearchTooltips.category_hint.getLocal(head, String.join(", ", suggestions)));
-        }
-
-        final List<String> hints = new ObjectArrayList<>();
-        addHint(hints, head);
-        for (String identifier : poolIds) {
-            addHint(hints, identifier);
-            addHint(hints, RecipeSearchAlias.titleOf(identifier));
-            addCatalystHints(hints, identifier);
-            final String baseId = GTRecipeUtil.baseMapId(identifier);
-            if (baseId != null) {
-                addHint(hints, baseId);
-                addHint(hints, RecipeSearchAlias.titleOf(baseId));
-                addCatalystHints(hints, baseId);
-            }
-        }
-
-        final List<String> tokens = SearchTokens.split(
-            query.substring(headEnd)
-                .toLowerCase());
-        int circuitFilter = 0;
-        boolean circuitSpecified = false;
-        for (int i = tokens.size() - 1; i >= 0; i--) {
-            final String token = tokens.get(i);
-            if (!token.startsWith(CircuitMask.PREFIX)) continue;
-
-            tokens.remove(i);
-            final Integer parsed = CircuitMask.parse(token);
-            if (parsed == null) {
-                return Query.invalid(SearchTooltips.circuit_invalid.getLocal(token));
-            }
-            circuitFilter |= parsed;
-            circuitSpecified = true;
-        }
-
-        if (!circuitSpecified) {
-            circuitFilter = CircuitMask.NONE_SPECIFIED;
-        }
-
-        return new Query(true, false, null, poolIds, hints, tokens, circuitFilter);
-    }
-
-    private static void addHint(List<String> hints, String hint) {
-        if (hint == null) return;
-        final String lower = hint.trim()
-            .toLowerCase();
-        if (lower.isEmpty() || hints.contains(lower)) return;
-        hints.add(lower);
-    }
-
-    private static void addCatalystHints(List<String> hints, String poolId) {
-        try {
-            for (PositionedStack catalyst : RecipeCatalysts.getRecipeCatalysts(poolId)) {
-                if (catalyst == null || catalyst.item == null) continue;
-                addHint(hints, catalyst.item.getDisplayName());
-            }
-        } catch (Throwable ignored) {}
-    }
-
     private static String lower(String value) {
         return value == null ? "" : value.toLowerCase();
+    }
+
+    public enum Match {
+        MATCH,
+        MODE_MISMATCH,
+        NO_MATCH
     }
 
     public record Query(boolean active, boolean invalid, String invalidReason, List<String> poolIds,
@@ -234,45 +152,41 @@ public final class EnhancedSearch {
             return this.invalid;
         }
 
-        @Deprecated
-        public boolean matches(ItemStack rep, String activeMapId, String name, String suffix) {
-            return matches(rep, activeMapId, name, suffix, CircuitMask.ANY);
-        }
-
-        @Deprecated
-        public boolean matchesIgnoringMode(ItemStack rep, String name, String suffix) {
-            return matchesIgnoringMode(rep, name, suffix, CircuitMask.ANY);
-        }
-
         public boolean matches(ItemStack rep, String activeMapId, String name, String suffix, int machineCircuitMask) {
-            if (!this.active) return true;
-            if (!CircuitMask.matches(machineCircuitMask, this.circuitFilter)) return false;
-
-            final String lowerName = lower(name);
-            final String lowerSuffix = lower(suffix);
-            if (!this.tokens.isEmpty() && !SearchTokens.matchesAll(this.tokens, lowerName, lowerSuffix)) {
-                return false;
-            }
-            return switch (InterfacePoolResolver.classify(rep, activeMapId, this.poolIds)) {
-                case MATCH -> true;
-                case NO_MATCH -> false;
-                case UNKNOWN -> matchesAnyNameHint(this.nameHints, lowerName, lowerSuffix);
-            };
+            if (!active) return true;
+            if (!CircuitMask.matches(machineCircuitMask, circuitFilter)) return false;
+            return matchTextAndPool(rep, activeMapId, lower(name), lower(suffix), false) == Match.MATCH;
         }
 
-        public boolean matchesIgnoringMode(ItemStack rep, String name, String suffix, int machineCircuitMask) {
-            if (!this.active) return true;
-            if (!CircuitMask.matches(machineCircuitMask, this.circuitFilter)) return false;
+        public Match evaluate(ItemStack target, String activeMapId, String normalizedName, String normalizedSuffix,
+            int machineCircuitMask, boolean reportModeMismatch) {
+            if (!active) return Match.MATCH;
+            if (!CircuitMask.matches(machineCircuitMask, circuitFilter)) return Match.NO_MATCH;
+            return matchTextAndPool(target, activeMapId, normalizedName, normalizedSuffix, reportModeMismatch);
+        }
 
-            final String lowerName = lower(name);
-            final String lowerSuffix = lower(suffix);
-            if (!this.tokens.isEmpty() && !SearchTokens.matchesAll(this.tokens, lowerName, lowerSuffix)) {
-                return false;
+        private Match matchTextAndPool(ItemStack target, String activeMapId, String normalizedName,
+            String normalizedSuffix, boolean reportModeMismatch) {
+            if (!tokens.isEmpty() && !SearchTokens.matchesNameAndSuffix(tokens, normalizedName, normalizedSuffix)) {
+                return Match.NO_MATCH;
             }
-            return switch (InterfacePoolResolver.classifyByMachine(rep, this.poolIds)) {
+            final var pool = InterfacePoolResolver.classify(target, activeMapId, poolIds);
+            if (matchesPool(pool, normalizedName, normalizedSuffix)) return Match.MATCH;
+            if (reportModeMismatch && pool == InterfacePoolResolver.PoolState.MODE_REJECTED
+                && matchesPool(
+                    InterfacePoolResolver.classifyByMachine(target, poolIds),
+                    normalizedName,
+                    normalizedSuffix)) {
+                return Match.MODE_MISMATCH;
+            }
+            return Match.NO_MATCH;
+        }
+
+        private boolean matchesPool(InterfacePoolResolver.PoolState pool, String name, String suffix) {
+            return switch (pool) {
                 case MATCH -> true;
-                case NO_MATCH -> false;
-                case UNKNOWN -> matchesAnyNameHint(this.nameHints, lowerName, lowerSuffix);
+                case NO_MATCH, MODE_REJECTED -> false;
+                case UNKNOWN -> matchesAnyNameHint(nameHints, name, suffix);
             };
         }
 

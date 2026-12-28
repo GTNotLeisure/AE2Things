@@ -17,7 +17,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.IChatComponent;
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -25,7 +24,6 @@ import net.minecraftforge.fluids.FluidContainerRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidContainerItem;
 
-import com.asdflj.ae2thing.AE2Thing;
 import com.asdflj.ae2thing.api.adapter.pattern.DualInterfacePatternTarget;
 import com.asdflj.ae2thing.api.adapter.pattern.DualInterfacePatternValidators;
 import com.asdflj.ae2thing.client.gui.container.slot.SlotPatternFake;
@@ -44,13 +42,8 @@ import com.asdflj.ae2thing.inventory.item.WirelessDualInterfaceTerminalInventory
 import com.asdflj.ae2thing.inventory.item.WirelessTerminal;
 import com.asdflj.ae2thing.nei.object.OrderStack;
 import com.asdflj.ae2thing.nei.object.RecipeOutputSelection;
-import com.asdflj.ae2thing.network.SPacketInterfaceRecipeMapUpdate;
-import com.asdflj.ae2thing.network.SPacketInterfaceSuffixUpdate;
 import com.asdflj.ae2thing.util.Ae2Reflect;
 import com.asdflj.ae2thing.util.GTUtil;
-import com.asdflj.ae2thing.util.enhancedsearch.GTRecipeServerUtil;
-import com.asdflj.ae2thing.util.enhancedsearch.InterfaceSuffixes;
-import com.asdflj.ae2thing.util.enhancedsearch.SubnetTargetResolver;
 import com.glodblock.github.common.item.ItemFluidPacket;
 import com.glodblock.github.util.Util;
 import com.google.common.base.Optional;
@@ -59,7 +52,6 @@ import appeng.api.AEApi;
 import appeng.api.config.Settings;
 import appeng.api.config.YesNo;
 import appeng.api.implementations.ICraftingPatternItem;
-import appeng.api.interfaces.IInterfaceNameProvider;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
@@ -92,7 +84,6 @@ import appeng.core.AELog;
 import appeng.core.sync.network.NetworkHandler;
 import appeng.core.sync.packets.PacketInterfaceTerminalUpdate;
 import appeng.helpers.IContainerCraftingPacket;
-import appeng.helpers.ICustomNameObject;
 import appeng.helpers.IInterfaceHost;
 import appeng.helpers.InventoryAction;
 import appeng.me.cache.CraftingGridCache;
@@ -109,8 +100,6 @@ import appeng.util.item.AEItemStack;
 import appeng.util.item.AEItemStackType;
 import codechicken.nei.recipe.StackInfo;
 import it.unimi.dsi.fastutil.Pair;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair;
@@ -152,13 +141,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
 
     private final IPatternTerminal it;
 
-    private static Class<?> trackerClass;
-    private static Field trackerIdField;
-    private final Long2ObjectMap<String> sentSuffixes = new Long2ObjectOpenHashMap<>();
-    private final Long2ObjectMap<String> sentNames = new Long2ObjectOpenHashMap<>();
-    private int suffixScanTicks;
-    private final Long2ObjectMap<String> sentRecipeMaps = new Long2ObjectOpenHashMap<>();
-    private int recipeMapScanTicks = 99;
+    private final InterfaceMetadataSync metadataSync = new InterfaceMetadataSync();
 
     public ContainerWirelessDualInterfaceTerminal(InventoryPlayer ip, ITerminalHost monitorable) {
         super(ip, monitorable);
@@ -365,14 +348,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
         if (Platform.isClient()) {
             return;
         }
-        if (++this.suffixScanTicks >= 20) {
-            this.suffixScanTicks = 0;
-            syncInterfaceSuffixs();
-        }
-        if (++this.recipeMapScanTicks >= 40) {
-            this.recipeMapScanTicks = 0;
-            syncInterfaceRecipeMaps();
-        }
+        this.metadataSync.tick(this.delegateContainer, (EntityPlayerMP) this.getPlayerInv().player);
         this.patternPanel.detectAndSendChanges();
         this.syncPatternState();
         super.detectAndSendChanges();
@@ -865,15 +841,6 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
 
     }
 
-    public enum PlaceResult {
-        OK,
-        NO_PATTERN,
-        INVALID_SLOT,
-        SLOT_OCCUPIED,
-        DUPLICATE,
-        NO_INTERFACE
-    }
-
     public void PlacePattern(int slot, NBTTagCompound tag) {
         tryPlacePattern(slot, tag, true);
     }
@@ -999,106 +966,16 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
         return null;
     }
 
-    private static long trackerId(Object tracker) {
-        try {
-            if (trackerIdField == null || trackerClass != tracker.getClass()) {
-                Field field = tracker.getClass()
-                    .getDeclaredField("id");
-                field.setAccessible(true);
-                trackerIdField = field;
-                trackerClass = tracker.getClass();
-            }
-            return trackerIdField.getLong(tracker);
-        } catch (ReflectiveOperationException e) {
-            return -1L;
-        }
-    }
-
-    private static IChatComponent computeAdjacentSuffix(IInterfaceViewable host) {
-        if (!(host instanceof IInterfaceHost iHost)) return null;
-        TileEntity hostTile = iHost.getTileEntity();
-        if (hostTile == null || hostTile.getWorldObj() == null) return null;
-        IGridNode self = iHost.getGridNode(ForgeDirection.UNKNOWN);
-        IGrid grid = self == null ? null : self.getGrid();
-        for (ForgeDirection direction : iHost.getTargets()) {
-            TileEntity te = hostTile.getWorldObj()
-                .getTileEntity(
-                    hostTile.xCoord + direction.offsetX,
-                    hostTile.yCoord + direction.offsetY,
-                    hostTile.zCoord + direction.offsetZ);
-            if (te == null) continue;
-            final IInterfaceHost other = com.asdflj.ae2thing.util.Util.adjacentInterface(te, direction);
-            if (other != null) {
-                IGridNode otherNode = other.getGridNode(ForgeDirection.UNKNOWN);
-                if (otherNode != null && otherNode.getGrid() == grid) continue;
-            }
-            if (te instanceof IInterfaceNameProvider provider) {
-                IChatComponent suffix = InterfaceSuffixes.forDirectTarget(provider, provider.getInterfaceNameSuffix());
-                if (suffix != null) return suffix;
-            }
-            if (other != null) {
-                final IChatComponent subnetSuffix = SubnetTargetResolver
-                    .resolveSuffix(hostTile.getWorldObj(), other, grid);
-                if (subnetSuffix != null) return subnetSuffix;
-            }
-        }
-        return null;
-    }
-
-    private void syncInterfaceSuffixs() {
-        Map<?, ?> tracked = Ae2Reflect.getTracked(this.delegateContainer);
-        if (tracked.isEmpty()) return;
-        Long2ObjectMap<String> changed = new Long2ObjectOpenHashMap<>();
-        for (Map.Entry<?, ?> entry : tracked.entrySet()) {
-            if (!(entry.getKey() instanceof IInterfaceViewable iHost)) continue;
-            if (!(iHost instanceof ICustomNameObject custom) || !custom.hasCustomName()) continue;
-            long id = trackerId(entry.getValue());
-            if (id < 0) continue;
-            final String rawName = iHost.getRawName();
-            final boolean nameChanged = !java.util.Objects.equals(this.sentNames.put(id, rawName), rawName);
-            IChatComponent suffix = computeAdjacentSuffix(iHost);
-            String serialized = suffix == null ? "" : IChatComponent.Serializer.func_150696_a(suffix);
-            if (nameChanged || !serialized.equals(this.sentSuffixes.get(id))) {
-                this.sentSuffixes.put(id, serialized);
-                changed.put(id, serialized);
-            }
-        }
-        if (changed.isEmpty()) return;
-        AE2Thing.proxy.netHandler
-            .sendTo(new SPacketInterfaceSuffixUpdate(changed), (EntityPlayerMP) this.getPlayerInv().player);
-    }
-
     public void resendInterfaceRecipeMaps() {
-        syncInterfaceRecipeMaps(true);
+        this.metadataSync.resendRecipeMaps(this.delegateContainer, (EntityPlayerMP) this.getPlayerInv().player);
     }
 
-    private void syncInterfaceRecipeMaps() {
-        syncInterfaceRecipeMaps(false);
-    }
-
-    private void syncInterfaceRecipeMaps(boolean forceFull) {
-        final Map<?, ?> tracked = Ae2Reflect.getTracked(this.delegateContainer);
-        if (tracked.isEmpty()) return;
-        final Long2ObjectMap<String> payload = new Long2ObjectOpenHashMap<>();
-        for (Map.Entry<?, ?> entry : tracked.entrySet()) {
-            if (!(entry.getKey() instanceof IInterfaceViewable iHost)) continue;
-            final long id = trackerId(entry.getValue());
-            if (id < 0) continue;
-            final String mapId = GTRecipeServerUtil.activeMapId(iHost, forceFull);
-            if (mapId == null) {
-                if (this.sentRecipeMaps.remove(id) != null) payload.put(id, "");
-                continue;
-            }
-            final String previous = this.sentRecipeMaps.get(id);
-            if (mapId.equals(previous)) {
-                if (forceFull) payload.put(id, mapId);
-                continue;
-            }
-            this.sentRecipeMaps.put(id, mapId);
-            payload.put(id, mapId);
-        }
-        if (payload.isEmpty()) return;
-        AE2Thing.proxy.netHandler
-            .sendTo(new SPacketInterfaceRecipeMapUpdate(payload), (EntityPlayerMP) this.getPlayerInv().player);
+    public enum PlaceResult {
+        OK,
+        NO_PATTERN,
+        INVALID_SLOT,
+        SLOT_OCCUPIED,
+        DUPLICATE,
+        NO_INTERFACE
     }
 }

@@ -28,12 +28,13 @@ import appeng.api.util.IInterfaceViewable;
 import appeng.helpers.IInterfaceHost;
 import appeng.parts.AEBasePart;
 import appeng.util.Platform;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 
 public final class SubnetTargetResolver {
 
     private static final long CACHE_TICKS = 40;
-    private static final Map<IInterfaceHost, Snapshot> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<IGrid, Snapshot> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
 
     private SubnetTargetResolver() {}
 
@@ -42,28 +43,27 @@ public final class SubnetTargetResolver {
         CACHE.clear();
     }
 
-    static ResolvedTarget resolve(World world, IInterfaceHost host, IGrid mainGrid, boolean forceRefresh) {
-        final Snapshot snapshot = inspect(world, host, mainGrid, forceRefresh);
-        return snapshot == null ? null : snapshot.target;
-    }
-
     public static IChatComponent resolveSuffix(World world, IInterfaceHost host, IGrid mainGrid) {
-        final Snapshot snapshot = inspect(world, host, mainGrid, false);
+        final Snapshot snapshot = inspect(world, host, mainGrid);
         return snapshot == null ? null : snapshot.suffix;
     }
 
     public static ItemStack resolveIcon(World world, IInterfaceHost host, IGrid mainGrid) {
-        final Snapshot snapshot = inspect(world, host, mainGrid, false);
+        final Snapshot snapshot = inspect(world, host, mainGrid);
         return snapshot == null || snapshot.icon == null ? null : snapshot.icon.copy();
     }
 
-    private static Snapshot inspect(World world, IInterfaceHost host, IGrid mainGrid, boolean forceRefresh) {
+    private static Snapshot inspect(World world, IInterfaceHost host, IGrid mainGrid) {
         if (world == null || !Util.isInterfaceActive(host)) return null;
         final IGrid grid = Util.gridOf(host);
         if (grid == null || grid == mainGrid) return null;
 
+        return inspect(world, mainGrid, grid, false);
+    }
+
+    private static Snapshot inspect(World world, IGrid mainGrid, IGrid grid, boolean forceRefresh) {
         final long now = world.getTotalWorldTime();
-        final Snapshot cached = CACHE.get(host);
+        final Snapshot cached = CACHE.get(grid);
         if (!forceRefresh && cached != null && cached.matches(world, mainGrid, grid, now)) return cached;
 
         final Accumulator accumulator = new Accumulator();
@@ -78,19 +78,8 @@ public final class SubnetTargetResolver {
             accumulator.unknown || accumulator.ambiguous ? null : accumulator.target,
             accumulator.unknown || accumulator.ambiguous ? null : accumulator.suffixes.build(),
             accumulator.unknown || accumulator.iconAmbiguous ? null : accumulator.icon);
-        CACHE.put(host, snapshot);
+        CACHE.put(grid, snapshot);
         return snapshot;
-    }
-
-    private record Snapshot(WeakReference<World> world, WeakReference<IGrid> mainGrid, WeakReference<IGrid> grid,
-        long tick, ResolvedTarget target, IChatComponent suffix, ItemStack icon) {
-
-        boolean matches(World currentWorld, IGrid main, IGrid subnet, long now) {
-            return now >= tick && now - tick < CACHE_TICKS
-                && world.get() == currentWorld
-                && mainGrid.get() == main
-                && grid.get() == subnet;
-        }
     }
 
     private static void walkGrid(IGrid grid, Set<IGrid> visited, Accumulator accumulator) {
@@ -114,7 +103,7 @@ public final class SubnetTargetResolver {
             if (machine instanceof TileEntity tile) {
                 accumulator.inspectTile(tile);
             } else {
-                accumulator.inspectMachine(machine, accumulator.hasGT ? GTInterfaceTarget.baseTile(machine) : null);
+                accumulator.inspectMachine(machine, accumulator.hasGT ? GTMachineResolver.baseTile(machine) : null);
             }
         }
     }
@@ -148,10 +137,43 @@ public final class SubnetTargetResolver {
         return node != null ? node : host.getGridNode(ForgeDirection.UNKNOWN);
     }
 
+    static final class Scan {
+
+        private final Map<IGrid, Map<IGrid, Snapshot>> networks = new Reference2ObjectOpenHashMap<>();
+        private final boolean forceRefresh;
+
+        Scan(boolean forceRefresh) {
+            this.forceRefresh = forceRefresh;
+        }
+
+        Snapshot inspect(World world, IInterfaceHost host, IGrid mainGrid, IGrid grid) {
+            if (grid == null || grid == mainGrid || !Util.isInterfaceActive(host)) return null;
+            final Map<IGrid, Snapshot> subnets = networks
+                .computeIfAbsent(mainGrid, ignored -> new Reference2ObjectOpenHashMap<>());
+            Snapshot snapshot = subnets.get(grid);
+            if (snapshot == null || !snapshot.matches(world, mainGrid, grid, world.getTotalWorldTime())) {
+                snapshot = SubnetTargetResolver.inspect(world, mainGrid, grid, forceRefresh);
+                subnets.put(grid, snapshot);
+            }
+            return snapshot;
+        }
+    }
+
+    record Snapshot(WeakReference<World> world, WeakReference<IGrid> mainGrid, WeakReference<IGrid> grid, long tick,
+        ResolvedTarget target, IChatComponent suffix, ItemStack icon) {
+
+        boolean matches(World currentWorld, IGrid main, IGrid subnet, long now) {
+            return now >= tick && now - tick < CACHE_TICKS
+                && world.get() == currentWorld
+                && mainGrid.get() == main
+                && grid.get() == subnet;
+        }
+    }
+
     private static final class Accumulator {
 
         private final boolean hasGT = !Compat.hasNotGTRecipeMapWorkable();
-        private final InterfaceSuffixes suffixes = new InterfaceSuffixes();
+        private final InterfaceSuffixCollector suffixes = new InterfaceSuffixCollector();
         private ResolvedTarget target;
         private boolean ambiguous;
         private boolean unknown;
@@ -159,7 +181,7 @@ public final class SubnetTargetResolver {
         private boolean iconAmbiguous;
 
         private boolean inspectTile(TileEntity tile) {
-            return inspectMachine(hasGT ? GTInterfaceTarget.machine(tile) : tile, tile);
+            return inspectMachine(hasGT ? GTMachineResolver.machine(tile) : tile, tile);
         }
 
         private boolean inspectMachine(Object machine, TileEntity tile) {
@@ -186,7 +208,7 @@ public final class SubnetTargetResolver {
             addIcon(candidate);
 
             if (!hasGT || tile == null) return false;
-            final ResolvedTarget direct = GTInterfaceTarget.resolveTarget(tile);
+            final ResolvedTarget direct = GTMachineResolver.resolveTarget(tile);
             if (direct == null) return false;
             if (target == null) target = direct;
             else if (!target.equals(direct)) ambiguous = true;

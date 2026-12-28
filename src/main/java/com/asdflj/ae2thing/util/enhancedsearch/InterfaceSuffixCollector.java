@@ -15,7 +15,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 
-public final class InterfaceSuffixes {
+public final class InterfaceSuffixCollector {
 
     private final IntSet circuits = new IntLinkedOpenHashSet(2);
     private final ObjectList<ItemStack> items = new ObjectArrayList<>();
@@ -25,9 +25,9 @@ public final class InterfaceSuffixes {
         if (!(provider instanceof TileEntity tile) || Compat.hasNotGTRecipeMapWorkable() || !supportsBus()) {
             return original;
         }
-        final Object machine = GTInterfaceTarget.machine(tile);
+        final Object machine = GTMachineResolver.machine(tile);
         if (!GTUtil.isMEInputBus(machine)) return original;
-        final InterfaceSuffixes suffixes = new InterfaceSuffixes();
+        final InterfaceSuffixCollector suffixes = new InterfaceSuffixCollector();
         suffixes.add(original);
         suffixes.addInputBus(machine);
         return suffixes.build();

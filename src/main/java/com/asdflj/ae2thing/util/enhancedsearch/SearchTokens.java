@@ -53,14 +53,22 @@ public final class SearchTokens {
     }
 
     public static boolean matchesAll(List<String> tokens, String... texts) {
+        return matchesAll(tokens, null, null, texts);
+    }
+
+    static boolean matchesNameAndSuffix(List<String> tokens, String name, String suffix) {
+        return matchesAll(tokens, name, suffix, null);
+    }
+
+    private static boolean matchesAll(List<String> tokens, String name, String suffix, String[] texts) {
         if (tokens == null || tokens.isEmpty()) return true;
         for (String token : tokens) {
             if (token == null || token.isEmpty()) continue;
-            if (isExclusion(token)) {
-                if (matchesAny(token.substring(1), texts)) return false;
-            } else if (!matchesAny(token, texts)) {
-                return false;
-            }
+            final boolean exclude = isExclusion(token);
+            final String term = exclude ? token.substring(1) : token;
+            final boolean found = texts == null ? matches(term, name) || matches(term, suffix)
+                : matchesAny(term, texts);
+            if (exclude == found) return false;
         }
         return true;
     }

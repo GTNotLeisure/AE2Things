@@ -1,12 +1,11 @@
 package com.asdflj.ae2thing.client.gui;
 
 import static com.asdflj.ae2thing.client.render.RenderHelper.updateColorAndDrawItemBorder;
-import static com.asdflj.ae2thing.nei.NEI_TH_Config.getConfigValue;
 
 import java.awt.Point;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
@@ -14,13 +13,11 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Slot;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 
-import org.apache.logging.log4j.Level;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
@@ -47,26 +44,20 @@ import com.asdflj.ae2thing.client.gui.widget.THGuiTextField;
 import com.asdflj.ae2thing.client.localization.ButtonTooltips;
 import com.asdflj.ae2thing.client.me.AdvItemRepo;
 import com.asdflj.ae2thing.client.render.PatternSlotOverlay;
-import com.asdflj.ae2thing.integration.gtswn.GTSWNIntegration;
 import com.asdflj.ae2thing.inventory.gui.GuiType;
-import com.asdflj.ae2thing.nei.ButtonConstants;
 import com.asdflj.ae2thing.network.CPacketInterfaceRecipeMapRequest;
 import com.asdflj.ae2thing.network.CPacketSwitchGuis;
 import com.asdflj.ae2thing.network.CPacketTerminalBtns;
 import com.asdflj.ae2thing.proxy.ClientProxy;
-import com.asdflj.ae2thing.util.AE2TLog;
 import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 import com.asdflj.ae2thing.util.Util;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
-import com.asdflj.ae2thing.util.enhancedsearch.InterfaceCircuitSuffix;
-import com.asdflj.ae2thing.util.enhancedsearch.InterfaceNonConsumedItemSuffix;
 import com.asdflj.ae2thing.util.enhancedsearch.InterfacePoolResolver;
-import com.asdflj.ae2thing.util.enhancedsearch.UploadTarget;
+import com.asdflj.ae2thing.util.enhancedsearch.RecipeSearchSuggestion;
 import com.glodblock.github.common.item.ItemFluidDrop;
 import com.glodblock.github.loader.ItemAndBlockHolder;
 
 import appeng.api.config.Settings;
-import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.parts.IPatternTerminal;
 import appeng.api.storage.ITerminalHost;
 import appeng.api.storage.data.IAEFluidStack;
@@ -89,15 +80,10 @@ import appeng.core.localization.ButtonToolTips;
 import appeng.core.localization.GuiText;
 import appeng.me.cache.ItemFlowGridCache.FlowRate;
 import appeng.util.IConfigManagerHost;
-import codechicken.nei.PositionedStack;
 import codechicken.nei.item.ItemFluidDisplay;
 import codechicken.nei.recipe.IRecipeHandler;
-import codechicken.nei.recipe.RecipeCatalysts;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.Reference2BooleanMap;
 
 public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless implements IWidgetGui, IGuiDrawSlot,
@@ -116,7 +102,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     public ContainerWirelessDualInterfaceTerminal container;
     private GuiTabButton craftingStatusBtn;
     private final CustomSideBarButton patternCheckBtn;
-    private boolean onlyByproductOrDuplicate;
+    private boolean showOnlyPatternIssues;
     private PatternCheckIndex patternCheckIndex;
     private PanelDragButton patternDragButton;
     private PanelDragButton itemDragButton;
@@ -135,13 +121,9 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     private final PatternPanel patternPanel;
     private IRecipeHandler uploadRecipe;
     private boolean uploadCraft;
-    private InterfaceNonConsumedItemSuffix recipeSuggestion = new InterfaceNonConsumedItemSuffix("");
+    private final InterfaceSearchSession interfaceSearch = new InterfaceSearchSession(this);
     private boolean highlightSlotRendered;
     private boolean restoreHighlightPending;
-    private String interfaceSearchStats = "";
-    private String interfaceSearchFeedbackKey;
-    private String interfaceSearchFeedbackTooltip;
-    private SearchDiagnosticsKey lastSearchDiagnostics;
     private final List<DualTerminalComponentTree.Component> itemSlotComponents = new ObjectArrayList<>();
     private final List<GuiButton> panelButtonsScratch = new ObjectArrayList<>();
     private VirtualMESlot renderedVirtualSlotUnderMouse;
@@ -1242,11 +1224,11 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
             return;
         }
         if (btn == this.patternCheckBtn) {
-            this.onlyByproductOrDuplicate = !this.onlyByproductOrDuplicate;
-            if (!this.onlyByproductOrDuplicate) {
+            this.showOnlyPatternIssues = !this.showOnlyPatternIssues;
+            if (!this.showOnlyPatternIssues) {
                 this.patternCheckIndex = null;
             }
-            this.patternCheckBtn.setActive(this.onlyByproductOrDuplicate);
+            this.patternCheckBtn.setActive(this.showOnlyPatternIssues);
             this.masterList.markDirty();
             return;
         }
@@ -1262,37 +1244,40 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         super.actionPerformed(btn);
     }
 
-    private void refreshPatternCheckCache() {
+    private void rebuildPatternCheckIndex() {
         final World world = this.mc.theWorld;
         if (world == null) return;
-
-        final PatternCheckIndex.Builder builder = new PatternCheckIndex.Builder();
+        final PatternCheckIndex index = new PatternCheckIndex(id -> {
+            if (this.patternCheckIndex == null) return;
+            final InterfaceWirelessEntry peer = this.getInterfaceEntry(id);
+            if (peer != null) this.masterList.markEntryDirty(peer);
+        });
         for (InterfaceWirelessEntry entry : this.masterList.allEntries()) {
-            if (entry.p2pOutput) continue;
-            if (GTSWNIntegration.isSharedMatrixAlias(entry.selfRep, entry.terminalVisible)) continue;
-            for (int slot = 0; slot < entry.numSlots; slot++) {
-                try {
-                    final ICraftingPatternDetails details = entry.getPatternDetails(slot, world);
-                    if (details != null) builder.add(entry.id, slot, details);
-                } catch (RuntimeException ignored) {
-                    // A broken or unsupported pattern should not prevent the rest of the list from loading.
-                }
-            }
+            index.indexEntry(entry, world);
         }
-        this.patternCheckIndex = builder.build();
+        this.patternCheckIndex = index;
     }
 
     @Override
-    protected void onInterfacePatternsUpdated() {
+    void onPatternIndexReset() {
         this.patternCheckIndex = null;
-        if (this.onlyByproductOrDuplicate) this.masterList.markDirty();
+    }
+
+    @Override
+    void onPatternEntryChanged(long id, BitSet changedSlots) {
+        if (this.patternCheckIndex == null) return;
+        if (this.mc.theWorld == null) {
+            this.onPatternIndexReset();
+            return;
+        }
+        this.patternCheckIndex.apply(id, this.getInterfaceEntry(id), changedSlots, this.mc.theWorld);
     }
 
     @Override
     boolean passesNonSearchFilters(InterfaceWirelessEntry entry) {
         if (!super.passesNonSearchFilters(entry)) return false;
-        if (!this.onlyByproductOrDuplicate) return true;
-        if (this.patternCheckIndex == null) this.refreshPatternCheckCache();
+        if (!this.showOnlyPatternIssues) return true;
+        if (this.patternCheckIndex == null) this.rebuildPatternCheckIndex();
         return this.patternCheckIndex != null && this.patternCheckIndex.hasIssues(entry.id);
     }
 
@@ -1585,240 +1570,36 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
         scrollHighlightIntoView();
     }
 
-    public void setUploadContext(IRecipeHandler recipe, boolean craft, InterfaceNonConsumedItemSuffix suggestion) {
+    public void setUploadContext(IRecipeHandler recipe, boolean craft, RecipeSearchSuggestion suggestion) {
         this.uploadRecipe = recipe;
         this.uploadCraft = craft;
-        this.recipeSuggestion = suggestion;
-        this.recipeSearchApplied = false;
+        this.interfaceSearch.setSuggestion(suggestion);
         ClientProxy.setInterfaceHighlightEntry(null);
-        this.masterList.markDirty();
     }
 
     public List<InterfaceWirelessEntryWrapper> collectUploadCandidates(IRecipeHandler recipe, boolean craft) {
-        final List<InterfaceWirelessEntryWrapper> matched = new ObjectArrayList<>();
-        final String pageId;
-        try {
-            pageId = recipe == null ? null : RecipeCatalysts.getRecipeID(recipe);
-        } catch (Throwable ignored) {
-            return matched;
-        }
-        final boolean hasPool = pageId != null && !pageId.trim()
-            .isEmpty();
-        final String poolId = hasPool ? pageId.trim() : null;
-        final List<String> poolIds = hasPool ? ObjectLists.singleton(poolId) : ObjectLists.emptyList();
-        final boolean gated = !craft && hasPool && InterfacePoolResolver.hasCatalysts(poolId);
-        final String nameHint = EnhancedSearch.recipeTabName(recipe);
-        final EnhancedSearch.Query enhanced = this.enhancedQuery();
-        if (enhanced.isInvalid()) {
-            return matched;
-        }
-
-        final boolean enhancedActive = enhanced.isActive();
-        for (InterfaceWirelessSection section : this.masterList.getVisibleSections()) {
-            for (InterfaceWirelessEntry entry : section.visibleEntries) {
-                if (craft && !entry.isCraftingPatternProvider) continue;
-                final int slot = entry.firstEmptySlot();
-                if (slot < 0) continue;
-                if (enhancedActive) {
-                    if (this.recipeSearchApplied && !entry.matchesRecipeItems(this.recipeSuggestion, false)) continue;
-                    if (!enhanced.matches(
-                        entry.dispRep,
-                        entry.activeRecipeMapId,
-                        entry.dispName,
-                        entry.searchSuffix,
-                        entry.circuitMask)) {
-                        continue;
-                    }
-                } else if (gated && UploadTarget.outcome(
-                    entry.dispRep,
-                    entry.activeRecipeMapId,
-                    entry.dispName,
-                    entry.searchSuffix,
-                    poolIds,
-                    nameHint) == UploadTarget.Outcome.SKIP) {
-                        continue;
-                    }
-                matched.add(new InterfaceWirelessEntryWrapper(entry, slot));
-            }
-        }
-        return matched;
-    }
-
-    private EnhancedSearch.Query enhancedQuery() {
-        final boolean enabled = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH);
-        return EnhancedSearch.parse(this.effectiveEnhancedQueryText(enabled), enabled);
-    }
-
-    private String effectiveEnhancedQueryText(boolean enabled) {
-        return enabled && this.recipeSearchApplied
-            && !this.recipeSuggestion.requiredItems()
-                .isEmpty() ? this.recipeSuggestion.query() : this.getSearchQueryText();
+        return UploadCandidateSelector
+            .select(this.masterList.getVisibleSections(), this.interfaceSearch, recipe, craft);
     }
 
     @Override
     protected String sectionFilterText(String query) {
-        final EnhancedSearch.Query enhanced = this.enhancedQuery();
-        if (enhanced.isActive() || enhanced.isInvalid()) return "";
-        return query == null ? "" : query;
+        return this.interfaceSearch.beginFilter(query);
     }
 
     @Override
     protected void onSearchFilterApplied() {
-        final EnhancedSearch.Query enhanced = this.enhancedQuery();
-        if (!enhanced.isActive()) {
-            this.interfaceSearchStats = "";
-            this.lastSearchDiagnostics = null;
-            return;
-        }
-        int visible = 0;
-        for (InterfaceWirelessSection section : this.masterList.getVisibleSections()) {
-            visible += section.visibleEntries.size();
-        }
-        int modeMismatched = 0;
-        for (InterfaceWirelessEntry entry : this.masterList.allEntries()) {
-            if (!entry.enhancedSearchMatch && entry.activeRecipeMapId != null
-                && this.passesEntryDisplayFilters(entry)
-                && this.entryMatchesEnhancedSearchIgnoringMode(entry)) {
-                modeMismatched++;
-            }
-        }
-        this.interfaceSearchStats = EnhancedSearch.summary(visible, modeMismatched);
-        this.dumpSearchDiagnostics(enhanced);
-    }
-
-    private void dumpSearchDiagnostics(EnhancedSearch.Query enhanced) {
-        if (!AE2TLog.isLogEnabled() || !getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH_DEBUG)) {
-            this.lastSearchDiagnostics = null;
-            return;
-        }
-
-        final LongSet shown = new LongOpenHashSet();
-        for (InterfaceWirelessSection section : this.masterList.getVisibleSections()) {
-            for (InterfaceWirelessEntry entry : section.visibleEntries) {
-                shown.add(entry.id);
-            }
-        }
-        final String rawQuery = this.getSearchQueryText();
-        final String effectiveQuery = this.effectiveEnhancedQueryText(true);
-        final SearchDiagnosticsKey key = new SearchDiagnosticsKey(
-            rawQuery,
-            effectiveQuery,
-            this.recipeSearchApplied,
-            shown);
-        if (key.equals(this.lastSearchDiagnostics)) return;
-        this.lastSearchDiagnostics = key;
-
-        try {
-            AE2TLog.info(
-                "[ae2thing] query '%s' effective='%s' resolved=%s circuitFilter=0x%x tokens=%s hints=%s recipeApplied=%b",
-                rawQuery,
-                effectiveQuery,
-                EnhancedSearch.describe(enhanced),
-                enhanced.circuitFilter(),
-                enhanced.tokens(),
-                enhanced.nameHints(),
-                this.recipeSearchApplied);
-            for (String id : enhanced.poolIds()) {
-                final List<PositionedStack> pool = RecipeCatalysts.getRecipeCatalysts(id);
-                AE2TLog.info("[ae2thing] pool '%s' -> %d catalyst entry(ies): %s", id, pool.size(), describePool(pool));
-            }
-            for (InterfaceWirelessEntry entry : this.masterList.allEntries()) {
-                final boolean queryOk = enhanced.matches(
-                    entry.dispRep,
-                    entry.activeRecipeMapId,
-                    entry.dispName,
-                    entry.searchSuffix,
-                    entry.circuitMask);
-                final boolean recipeItemsOk = !this.recipeSearchApplied
-                    || entry.matchesRecipeItems(this.recipeSuggestion, true);
-                AE2TLog.info(
-                    "[ae2thing] entry '%s' id=%d rep=%s map=%s pool=%s raw='%s' suffix=%s adjacent=%s circuitMask=0x%x"
-                        + " displayOk=%b queryOk=%b recipeItemsOk=%b shown=%b",
-                    entry.dispName,
-                    entry.id,
-                    describeStack(entry.dispRep),
-                    entry.activeRecipeMapId,
-                    InterfacePoolResolver.classify(entry.dispRep, entry.activeRecipeMapId, enhanced.poolIds()),
-                    entry.rawName,
-                    entry.rawSuffix,
-                    entry.adjacentSuffix,
-                    entry.circuitMask,
-                    this.passesEntryDisplayFilters(entry),
-                    queryOk,
-                    recipeItemsOk,
-                    shown.contains(entry.id));
-            }
-        } catch (Throwable t) {
-            AE2TLog.log(Level.WARN, t, "[ae2thing] search diagnostics failed");
-        }
-    }
-
-    private record SearchDiagnosticsKey(String rawQuery, String effectiveQuery, boolean recipeApplied, LongSet shown) {}
-
-    private static String describePool(List<PositionedStack> pool) {
-        final StringBuilder result = new StringBuilder();
-        final int limit = Math.min(pool.size(), 16);
-        for (int i = 0; i < limit; i++) {
-            if (i > 0) result.append(", ");
-            result.append(describeStack(pool.get(i).item));
-        }
-        if (pool.size() > limit) result.append(", ...");
-        return result.toString();
-    }
-
-    private static String describeStack(ItemStack stack) {
-        if (stack == null || stack.getItem() == null) return "null";
-        return Item.itemRegistry.getNameForObject(stack.getItem()) + ":" + stack.getItemDamage();
+        this.interfaceSearch.finishFilter();
     }
 
     @Override
     protected void updateSearchFieldFeedback() {
-        final String query = this.getSearchQueryText();
-        final EnhancedSearch.Query enhanced = this.enhancedQuery();
-        final String extra = EnhancedSearch.tooltipExtra(
-            enhanced,
-            query,
-            getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH),
-            getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH_DEBUG));
-        final boolean error = enhanced.isInvalid()
-            || (!getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH)
-                && EnhancedSearch.looksLikeQuery(query));
-        final String key = query + '\u0000'
-            + this.interfaceSearchStats
-            + '\u0000'
-            + enhanced.isInvalid()
-            + '\u0000'
-            + enhanced.invalidReason()
-            + '\u0000'
-            + extra;
-        if (!key.equals(this.interfaceSearchFeedbackKey)) {
-            this.interfaceSearchFeedbackKey = key;
-            final StringBuilder tooltip = new StringBuilder(ButtonToolTips.SearchFieldNames.getLocal());
-            if (enhanced.isInvalid() && enhanced.invalidReason() != null) {
-                tooltip.append('\n')
-                    .append(EnumChatFormatting.RED)
-                    .append(enhanced.invalidReason());
-            }
-            if (!this.interfaceSearchStats.isEmpty()) {
-                tooltip.append('\n')
-                    .append(this.interfaceSearchStats);
-            }
-            tooltip.append(extra);
-            this.interfaceSearchFeedbackTooltip = tooltip.toString();
-        }
-        this.setSearchFieldFeedback(this.interfaceSearchFeedbackTooltip, error);
+        this.interfaceSearch.updateFeedback();
     }
 
     @Override
     protected boolean entryMatchesEnhancedSearch(InterfaceWirelessEntry entry) {
-        final var query = this.enhancedQuery();
-        return (!query.isActive() || !recipeSearchApplied || entry.matchesRecipeItems(recipeSuggestion, true)) && query
-            .matches(entry.dispRep, entry.activeRecipeMapId, entry.dispName, entry.searchSuffix, entry.circuitMask);
-    }
-
-    private boolean entryMatchesEnhancedSearchIgnoringMode(InterfaceWirelessEntry entry) {
-        return (!recipeSearchApplied || entry.matchesRecipeItems(recipeSuggestion, true)) && this.enhancedQuery()
-            .matchesIgnoringMode(entry.dispRep, entry.dispName, entry.searchSuffix, entry.circuitMask);
+        return this.interfaceSearch.matches(entry);
     }
 
     public void cycleHighlight(int direction) {
@@ -1874,8 +1655,7 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
     public boolean isHighlightSlotTargetable() {
         InterfaceWirelessEntryWrapper current = this.resolveInterfaceHighlightEntry();
         if (current == null || current.entry == null) return false;
-        if (recipeSearchApplied && enhancedQuery().isActive()
-            && !current.entry.matchesRecipeItems(recipeSuggestion, false)) return false;
+        if (!this.interfaceSearch.allowsUpload(current.entry, this.interfaceSearch.currentQuery())) return false;
         return current.slot >= 0 && current.slot < current.entry.numSlots
             && this.masterList.getVisibleEntryTop(current.entry) >= 0;
     }
@@ -1962,33 +1742,19 @@ public class GuiWirelessDualInterfaceTerminal extends GuiBaseInterfaceWireless i
 
     public void applySearchSuffixes(Long2ObjectMap<String> suffixes) {
         for (Long2ObjectMap.Entry<String> entry : suffixes.long2ObjectEntrySet()) {
-            InterfaceWirelessEntry interfaceEntry = this.getInterfaceEntry(entry.getLongKey());
-            if (interfaceEntry == null) continue;
-
-            final String raw = entry.getValue() == null ? "" : entry.getValue();
-            final String suffix = raw.isEmpty() ? "" : resolveSuffix(raw).toLowerCase();
-            final int mask = InterfaceCircuitSuffix.mask(raw, interfaceEntry.rawName);
-            if (!Objects.equals(interfaceEntry.adjacentSuffix, raw)) {
-                interfaceEntry.adjacentSuffix = raw;
-                interfaceEntry.reportedItems = null;
-            } else
-                if (Objects.equals(interfaceEntry.searchSuffix, suffix) && interfaceEntry.circuitMask == mask) continue;
-            interfaceEntry.searchSuffix = suffix;
-            interfaceEntry.circuitMask = mask;
-            this.masterList.markEntryDirty(interfaceEntry);
+            final InterfaceWirelessEntry target = this.getInterfaceEntry(entry.getLongKey());
+            if (target != null && target.search.setAdjacentSuffix(entry.getValue())) {
+                this.masterList.markEntryDirty(target);
+            }
         }
     }
 
     public void applyInterfaceRecipeMaps(Long2ObjectMap<String> recipeMaps) {
         for (Long2ObjectMap.Entry<String> entry : recipeMaps.long2ObjectEntrySet()) {
-            final InterfaceWirelessEntry interfaceEntry = this.getInterfaceEntry(entry.getLongKey());
-            if (interfaceEntry == null) continue;
-            final String raw = entry.getValue();
-            final String mapId = raw == null || raw.isEmpty() ? null : raw;
-            if (Objects.equals(interfaceEntry.activeRecipeMapId, mapId)) continue;
-            interfaceEntry.activeRecipeMapId = mapId;
-            this.masterList.markEntryDirty(interfaceEntry);
+            final InterfaceWirelessEntry target = this.getInterfaceEntry(entry.getLongKey());
+            if (target != null && target.search.setRecipeMap(entry.getValue())) {
+                this.masterList.markEntryDirty(target);
+            }
         }
     }
-
 }

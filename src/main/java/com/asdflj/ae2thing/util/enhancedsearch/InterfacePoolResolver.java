@@ -16,19 +16,6 @@ import it.unimi.dsi.fastutil.objects.ObjectSets;
 @SideOnly(Side.CLIENT)
 public final class InterfacePoolResolver {
 
-    public enum PoolState {
-        MATCH,
-        NO_MATCH,
-        UNKNOWN
-    }
-
-    public record PoolInfo(Set<Object> maps, boolean hasCategory) {
-
-        public boolean hasAnyPool() {
-            return !this.maps.isEmpty() || this.hasCategory;
-        }
-    }
-
     private static final PoolInfo NO_POOL = new PoolInfo(ObjectSets.emptySet(), false);
     private static final Long2ObjectMap<PoolInfo> CACHE = new Long2ObjectOpenHashMap<>();
 
@@ -58,7 +45,7 @@ public final class InterfacePoolResolver {
         if (activeMapId != null) {
             final Boolean verdict = GTRecipeUtil.mapVerdict(activeMapId, info.maps(), poolIds);
             if (verdict != null) {
-                return verdict ? PoolState.MATCH : PoolState.NO_MATCH;
+                return verdict ? PoolState.MATCH : PoolState.MODE_REJECTED;
             }
         }
         return classifyByMachine(info, rep, poolIds);
@@ -112,6 +99,20 @@ public final class InterfacePoolResolver {
             return RecipeCatalysts.containsCatalyst(id, rep);
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    public enum PoolState {
+        MATCH,
+        MODE_REJECTED,
+        NO_MATCH,
+        UNKNOWN
+    }
+
+    public record PoolInfo(Set<Object> maps, boolean hasCategory) {
+
+        public boolean hasAnyPool() {
+            return !this.maps.isEmpty() || this.hasCategory;
         }
     }
 }

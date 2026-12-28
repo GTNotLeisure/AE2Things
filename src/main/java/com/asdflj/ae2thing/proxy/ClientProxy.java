@@ -42,7 +42,7 @@ import com.asdflj.ae2thing.nei.NEIHandlerInfoRegistrar;
 import com.asdflj.ae2thing.nei.recipes.DefaultExtractorLoader;
 import com.asdflj.ae2thing.network.CPacketTerminalBtns;
 import com.asdflj.ae2thing.util.FindITUtil;
-import com.asdflj.ae2thing.util.enhancedsearch.RecipeSearchAlias;
+import com.asdflj.ae2thing.util.enhancedsearch.RecipeAliasRegistry;
 
 import appeng.api.events.GuiScrollEvent;
 import appeng.client.gui.implementations.GuiCraftingTerm;
@@ -110,8 +110,8 @@ public class ClientProxy extends CommonProxy {
             if (Mods.FIND_IT.isModLoaded()) {
                 FindITUtil.instance.run();
             }
-            RecipeSearchAlias.loadAliases();
-            RecipeSearchAlias.loadCache();
+            RecipeAliasRegistry.loadAliases();
+            RecipeAliasRegistry.loadCache();
         }
     }
 

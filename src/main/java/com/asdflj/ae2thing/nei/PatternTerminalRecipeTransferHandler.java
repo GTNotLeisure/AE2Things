@@ -29,7 +29,7 @@ import com.asdflj.ae2thing.util.GTUtil;
 import com.asdflj.ae2thing.util.PHUtil;
 import com.asdflj.ae2thing.util.Util;
 import com.asdflj.ae2thing.util.enhancedsearch.EnhancedSearch;
-import com.asdflj.ae2thing.util.enhancedsearch.InterfaceNonConsumedItemSuffix;
+import com.asdflj.ae2thing.util.enhancedsearch.RecipeSearchSuggestion;
 
 import appeng.client.gui.AEBaseGui;
 import appeng.container.slot.SlotFake;
@@ -232,20 +232,20 @@ public class PatternTerminalRecipeTransferHandler implements IOverlayHandler {
 
     private void setSuggestion(boolean craft, IRecipeHandler recipe, int recipeIndex,
         GuiWirelessDualInterfaceTerminal gui, ObjectList<OrderStack<?>> in) {
-        final InterfaceNonConsumedItemSuffix suggestion;
+        final RecipeSearchSuggestion suggestion;
         if (craft) {
-            suggestion = new InterfaceNonConsumedItemSuffix(Util.getMolecularName());
+            suggestion = new RecipeSearchSuggestion(Util.getMolecularName());
         } else {
             final String pool = getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_ENHANCED_SEARCH)
                 ? EnhancedSearch.poolQuery(recipe)
                 : null;
             final String name = pool != null ? pool : EnhancedSearch.recipeTabName(recipe);
             if (name == null || name.isBlank()) {
-                suggestion = new InterfaceNonConsumedItemSuffix("");
+                suggestion = RecipeSearchSuggestion.EMPTY;
             } else if (Mods.isGt5Loaded() && recipe instanceof GTNEIDefaultHandler gtRecipe) {
                 suggestion = GTUtil.appendRecipeFilters(name.trim(), gtRecipe, recipeIndex, in, pool != null);
             } else {
-                suggestion = new InterfaceNonConsumedItemSuffix(name.trim());
+                suggestion = new RecipeSearchSuggestion(name.trim());
             }
         }
         gui.setUploadContext(recipe, craft, suggestion);

@@ -28,7 +28,7 @@ import com.asdflj.ae2thing.nei.ButtonConstants;
 import com.asdflj.ae2thing.nei.object.OrderStack;
 import com.asdflj.ae2thing.network.SPacketMEItemInvUpdate;
 import com.asdflj.ae2thing.util.enhancedsearch.CircuitMask;
-import com.asdflj.ae2thing.util.enhancedsearch.InterfaceNonConsumedItemSuffix;
+import com.asdflj.ae2thing.util.enhancedsearch.RecipeSearchSuggestion;
 
 import appeng.api.util.IInterfaceViewable;
 import appeng.util.item.AEItemStack;
@@ -205,12 +205,12 @@ public class GTUtil {
     }
 
     @SideOnly(Side.CLIENT)
-    public static InterfaceNonConsumedItemSuffix appendRecipeFilters(String name, GTNEIDefaultHandler recipe,
-        int recipeIndex, ObjectList<OrderStack<?>> in, boolean poolQuery) {
+    public static RecipeSearchSuggestion appendRecipeFilters(String name, GTNEIDefaultHandler recipe, int recipeIndex,
+        ObjectList<OrderStack<?>> in, boolean poolQuery) {
         if (Mods.PROGRAMMABLE_HATCHES.isModLoaded()
             && getConfigValue(ButtonConstants.DUAL_INTERFACE_TERMINAL_FILL_CIRCUIT)
             && PHUtil.isProgrammingToolkitEnabled()) {
-            return new InterfaceNonConsumedItemSuffix(poolQuery ? name + " " + CircuitMask.ANY_TOKEN : name);
+            return new RecipeSearchSuggestion(poolQuery ? name + " " + CircuitMask.ANY_TOKEN : name);
         }
 
         boolean hasZeroSizeInput = false;
@@ -267,11 +267,11 @@ public class GTUtil {
                     .append(token);
             }
             if (poolQuery && !required.isEmpty()) {
-                return new InterfaceNonConsumedItemSuffix(suggestion.toString(), query, required, matchNBT);
+                return new RecipeSearchSuggestion(suggestion.toString(), query, required, matchNBT);
             }
         }
 
-        return new InterfaceNonConsumedItemSuffix(suggestion.toString());
+        return new RecipeSearchSuggestion(suggestion.toString());
     }
 
     public static void setDataStick(int x, int y, int z, EntityPlayer player, World w) {

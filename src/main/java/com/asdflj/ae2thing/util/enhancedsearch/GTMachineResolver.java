@@ -14,11 +14,11 @@ import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.implementations.MTEHatch;
 import gregtech.api.recipe.RecipeMap;
 
-final class GTInterfaceTarget {
+final class GTMachineResolver {
 
     private static Field ownerField;
 
-    private GTInterfaceTarget() {}
+    private GTMachineResolver() {}
 
     static TileEntity baseTile(Object machine) {
         if (machine instanceof IMetaTileEntity meta && meta.getBaseMetaTileEntity() instanceof TileEntity tile) {
