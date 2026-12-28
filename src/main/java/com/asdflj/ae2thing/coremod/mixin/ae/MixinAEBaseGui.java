@@ -60,6 +60,14 @@ public abstract class MixinAEBaseGui extends GuiContainer {
     @Nullable
     public abstract VirtualMESlot getVirtualMESlotUnderMouse();
 
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void ae2t$clickBlockingFilterSlot(int mouseX, int mouseY, int mouseButton, CallbackInfo ci) {
+        if (this instanceof IBlockingFilterGui filterGui
+            && filterGui.ae2t$handleBlockingFilterClick(mouseX, mouseY, mouseButton)) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "hideItemPanelSlot", at = @At("HEAD"), cancellable = true, remap = false)
     private void ae2t$hideBlockingFilterPanel(GuiContainer gui, int x, int y, int w, int h,
         CallbackInfoReturnable<Boolean> cir) {

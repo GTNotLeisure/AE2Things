@@ -52,7 +52,10 @@ public abstract class MixinContainerInterface {
                 }
             };
             slot.setRenderDisabled(false);
-            ((AccessorContainer) (Object) this).ae2t$addSlotToContainer(slot);
+            final ContainerInterface container = (ContainerInterface) (Object) this;
+            slot.slotNumber = container.inventorySlots.size();
+            container.inventorySlots.add(slot);
+            container.inventoryItemStacks.add(null);
         }
     }
 

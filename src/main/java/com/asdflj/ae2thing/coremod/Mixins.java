@@ -12,7 +12,6 @@ public enum Mixins implements IMixins {
     AE(new MixinBuilder()
         .addCommonMixins(
             "ae.AccessorAdaptorIInventory",
-            "ae.AccessorContainer",
             "ae.MixinAEBaseContainer",
             "ae.MixinAdaptorDualityInterface",
             "ae.MixinContainerCraftConfirm",
@@ -49,7 +48,6 @@ public enum Mixins implements IMixins {
             "ae.MixinGuiMEMonitorableContainerClick",
             "ae.MixinGuiMEMonitorableEntryTooltip",
             "ae.MixinGuiMEMonitorableOutputSelection",
-            "ae.MixinGuiContainerAdvancedBlocking",
             "ae.MixinGuiInterface",
             "ae.MixinGuiPatternTerm",
             "ae.MixinItemRepo",
