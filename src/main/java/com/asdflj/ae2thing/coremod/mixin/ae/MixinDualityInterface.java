@@ -1,12 +1,15 @@
 package com.asdflj.ae2thing.coremod.mixin.ae;
 
+import net.minecraft.block.Block;
 import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IChatComponent;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -42,6 +45,7 @@ public abstract class MixinDualityInterface implements IBlockingFilterHost {
     @Shadow(remap = false)
     private boolean isFluidInterface;
 
+    @Final
     @Shadow(remap = false)
     private IInterfaceHost iHost;
 
@@ -58,7 +62,8 @@ public abstract class MixinDualityInterface implements IBlockingFilterHost {
                     hostTile.xCoord + direction.offsetX,
                     hostTile.yCoord + direction.offsetY,
                     hostTile.zCoord + direction.offsetZ);
-            if (!(target instanceof IInterfaceHost other)) continue;
+            final IInterfaceHost other = Util.adjacentInterface(target, direction);
+            if (other == null) continue;
             final IGridNode otherNode = other.getGridNode(ForgeDirection.UNKNOWN);
             if (otherNode != null && otherNode.getGrid() == grid) continue;
             final IChatComponent suffix = SubnetTargetResolver.resolveSuffix(hostTile.getWorldObj(), other, grid);
@@ -69,13 +74,78 @@ public abstract class MixinDualityInterface implements IBlockingFilterHost {
         }
     }
 
+    @Inject(method = "getCrafterIcon", at = @At("RETURN"), cancellable = true, remap = false)
+    private void ae2t$resolveSubnetCrafterIcon(CallbackInfoReturnable<ItemStack> cir) {
+        final TileEntity hostTile = this.iHost.getTileEntity();
+        if (hostTile == null || hostTile.getWorldObj() == null) return;
+        final ItemStack original = cir.getReturnValue();
+        final IGrid grid = Util.gridOf(this.iHost);
+        if (original != null) {
+            for (ForgeDirection direction : this.iHost.getTargets()) {
+                final TileEntity target = hostTile.getWorldObj()
+                    .getTileEntity(
+                        hostTile.xCoord + direction.offsetX,
+                        hostTile.yCoord + direction.offsetY,
+                        hostTile.zCoord + direction.offsetZ);
+                final IInterfaceHost other = Util.adjacentInterface(target, direction);
+                if (other == null || !(target instanceof IInterfaceHost)) continue;
+                final IGridNode otherNode = other.getGridNode(ForgeDirection.UNKNOWN);
+                if (otherNode != null && otherNode.getGrid() == grid) continue;
+                if (!ae2t$isBlockPick(original, target)) continue;
+                final ItemStack icon = SubnetTargetResolver.resolveIcon(hostTile.getWorldObj(), other, grid);
+                if (icon != null) {
+                    ae2t$setCustomName(icon);
+                    cir.setReturnValue(icon);
+                }
+                return;
+            }
+            return;
+        }
+        for (ForgeDirection direction : this.iHost.getTargets()) {
+            final TileEntity target = hostTile.getWorldObj()
+                .getTileEntity(
+                    hostTile.xCoord + direction.offsetX,
+                    hostTile.yCoord + direction.offsetY,
+                    hostTile.zCoord + direction.offsetZ);
+            if (target == null) continue;
+            final IInterfaceHost other = Util.adjacentInterface(target, direction);
+            if (other == null) continue;
+            final IGridNode otherNode = other.getGridNode(ForgeDirection.UNKNOWN);
+            if (otherNode != null && otherNode.getGrid() == grid) continue;
+            final ItemStack icon = SubnetTargetResolver.resolveIcon(hostTile.getWorldObj(), other, grid);
+            if (icon == null) continue;
+            ae2t$setCustomName(icon);
+            cir.setReturnValue(icon);
+            return;
+        }
+    }
+
+    @Unique
+    private void ae2t$setCustomName(ItemStack icon) {
+        if (this.iHost instanceof ICustomNameObject custom && custom.hasCustomName()) {
+            icon.setStackDisplayName(custom.getCustomName());
+        }
+    }
+
+    @Unique
+    private static boolean ae2t$isBlockPick(ItemStack icon, TileEntity target) {
+        if (icon == null || icon.getItem() == null || target == null || target.getWorldObj() == null) return false;
+        final Block block = target.getWorldObj()
+            .getBlock(target.xCoord, target.yCoord, target.zCoord);
+        if (block == null) return false;
+        final Item blockItem = Item.getItemFromBlock(block);
+        return blockItem != null && icon.getItem() == blockItem
+            && icon.getItemDamage()
+                == block.getDamageValue(target.getWorldObj(), target.xCoord, target.yCoord, target.zCoord);
+    }
+
     @Unique
     private AppEngInternalInventory ae2t$blockingFilter;
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false)
-    private void ae2t$initBlockingFilter(AENetworkProxy networkProxy, IInterfaceHost host, CallbackInfo ci) {
+    private void ae2t$initBlockingFilter(AENetworkProxy networkProxy, IInterfaceHost ih, CallbackInfo ci) {
         this.ae2t$blockingFilter = new AppEngInternalInventory(
-            (IAEAppEngInventory) (Object) this,
+            (IAEAppEngInventory) this,
             DualityInterface.NUMBER_OF_CONFIG_SLOTS);
     }
 

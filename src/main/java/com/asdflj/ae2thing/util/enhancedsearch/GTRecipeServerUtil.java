@@ -15,8 +15,6 @@ import appeng.api.networking.IGrid;
 import appeng.api.util.IInterfaceViewable;
 import appeng.helpers.IInterfaceHost;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 public final class GTRecipeServerUtil {
 
@@ -34,7 +32,7 @@ public final class GTRecipeServerUtil {
     private static final class Backend {
 
         private static final int NO_TARGET_RETRY_TICKS = 80;
-        private static final Long2ObjectMap<ChunkCoordinates> CONTROLLERS = new Long2ObjectOpenHashMap<>();
+        private static final Map<IInterfaceViewable, CachedController> CONTROLLERS = new WeakHashMap<>();
         // Misses are specific to an interface (different parts can share a tile) and must not retain unloaded hosts.
         private static final Map<IInterfaceViewable, Long> LAST_MISS = new WeakHashMap<>();
 
@@ -49,20 +47,19 @@ public final class GTRecipeServerUtil {
             }
             if (lastMiss != null) LAST_MISS.remove(host);
 
-            final int dim = world.provider == null ? 0 : world.provider.dimensionId;
-            final long key = ((long) (dim & 0x3F) << 56) | ((long) (tile.xCoord & 0xFFFFFF) << 32)
-                | ((long) (tile.zCoord & 0xFFFFFF) << 8)
-                | (tile.yCoord & 0xFF);
-            final ChunkCoordinates cached = CONTROLLERS.get(key);
-            if (cached != null) {
-                final TileEntity cachedTile = world.getTileEntity(cached.posX, cached.posY, cached.posZ);
+            final CachedController cached = CONTROLLERS.get(host);
+            if (cached != null && cached.world() == world) {
+                final ChunkCoordinates controller = cached.controller();
+                final TileEntity cachedTile = world.getTileEntity(controller.posX, controller.posY, controller.posZ);
                 if (cachedTile instanceof IGregTechTileEntity gregTechTile) {
                     final String cachedMapId = ResolvedTarget.mapIdOf(gregTechTile.getMetaTileEntity());
                     if (cachedMapId != null) {
                         return cachedMapId;
                     }
                 }
-                CONTROLLERS.remove(key);
+                CONTROLLERS.remove(host);
+            } else if (cached != null) {
+                CONTROLLERS.remove(host);
             }
             final ChunkCoordinates[] found = new ChunkCoordinates[1];
             String mapId = null;
@@ -110,13 +107,15 @@ public final class GTRecipeServerUtil {
                 }
             }
             if (mapId != null && found[0] != null) {
-                CONTROLLERS.put(key, found[0]);
+                CONTROLLERS.put(host, new CachedController(world, found[0]));
             } else if (mapId == null && found[0] == null) {
                 // A found machine with no active map is still checked on the normal polling cadence.
                 LAST_MISS.put(host, now);
             }
             return mapId;
         }
+
+        private record CachedController(World world, ChunkCoordinates controller) {}
 
     }
 }

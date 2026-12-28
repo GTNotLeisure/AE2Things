@@ -465,4 +465,15 @@ public class Util {
         final IGridNode node = host.getGridNode(ForgeDirection.UNKNOWN);
         return node == null ? null : node.getGrid();
     }
+
+    public static boolean isInterfaceActive(IInterfaceHost host) {
+        if (host == null) return false;
+        try {
+            return host.getInterfaceDuality()
+                .getProxy()
+                .isActive();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
 }

@@ -1026,7 +1026,8 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
                     hostTile.yCoord + direction.offsetY,
                     hostTile.zCoord + direction.offsetZ);
             if (te == null) continue;
-            if (te instanceof IInterfaceHost other) {
+            final IInterfaceHost other = com.asdflj.ae2thing.util.Util.adjacentInterface(te, direction);
+            if (other != null) {
                 IGridNode otherNode = other.getGridNode(ForgeDirection.UNKNOWN);
                 if (otherNode != null && otherNode.getGrid() == grid) continue;
             }
@@ -1034,7 +1035,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
                 IChatComponent suffix = provider.getInterfaceNameSuffix();
                 if (suffix != null) return suffix;
             }
-            if (te instanceof IInterfaceHost other) {
+            if (other != null) {
                 final IChatComponent subnetSuffix = SubnetTargetResolver
                     .resolveSuffix(hostTile.getWorldObj(), other, grid);
                 if (subnetSuffix != null) return subnetSuffix;
