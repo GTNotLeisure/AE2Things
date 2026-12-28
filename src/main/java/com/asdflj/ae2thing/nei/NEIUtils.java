@@ -64,7 +64,8 @@ public class NEIUtils {
         if (outputs == null || outputs.isEmpty()) return outputs;
 
         final List<String> configuredMaterials = new ObjectArrayList<>();
-        if (Mods.GREGTECH.isModLoaded()) {
+        final boolean gt5u = Mods.isGt5UnofficialLoaded();
+        if (gt5u) {
             for (String entry : AE2ThingConfig.replaceHotIngotList.split(",")) {
                 if (!entry.trim()
                     .isEmpty()) configuredMaterials.add(entry.trim());
@@ -98,7 +99,8 @@ public class NEIUtils {
                     final ItemStack cold = candidates.get(0);
                     if (cold == null) continue;
 
-                    out = GTUtil.unifyStack(cold.copy());
+                    out = cold.copy();
+                    if (gt5u) out = GTUtil.unifyStack(out);
                 }
 
                 out.stackSize = is.stackSize;
