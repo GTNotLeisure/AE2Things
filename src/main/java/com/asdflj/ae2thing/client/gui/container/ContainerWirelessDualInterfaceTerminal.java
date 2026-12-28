@@ -49,6 +49,7 @@ import com.asdflj.ae2thing.network.SPacketInterfaceSuffixUpdate;
 import com.asdflj.ae2thing.util.Ae2Reflect;
 import com.asdflj.ae2thing.util.GTUtil;
 import com.asdflj.ae2thing.util.enhancedsearch.GTRecipeServerUtil;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceSuffixes;
 import com.asdflj.ae2thing.util.enhancedsearch.SubnetTargetResolver;
 import com.glodblock.github.common.item.ItemFluidPacket;
 import com.glodblock.github.util.Util;
@@ -1032,7 +1033,7 @@ public class ContainerWirelessDualInterfaceTerminal extends ContainerMonitor imp
                 if (otherNode != null && otherNode.getGrid() == grid) continue;
             }
             if (te instanceof IInterfaceNameProvider provider) {
-                IChatComponent suffix = provider.getInterfaceNameSuffix();
+                IChatComponent suffix = InterfaceSuffixes.forDirectTarget(provider, provider.getInterfaceNameSuffix());
                 if (suffix != null) return suffix;
             }
             if (other != null) {

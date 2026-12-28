@@ -16,6 +16,12 @@ import reobf.proghatches.item.ItemProgrammingToolkit;
 
 public class PHUtil {
 
+    public static ItemStack unwrapCircuit(ItemStack stack) {
+        if (!(stack.getItem() instanceof ItemProgrammingCircuit)) return stack;
+        return ItemProgrammingCircuit.getCircuit(stack)
+            .orElse(null);
+    }
+
     public static ObjectList<OrderStack<?>> transfer(ObjectList<OrderStack<?>> inputs) {
         final AtomicBoolean circuit = new AtomicBoolean(false);
         if (!ItemProgrammingToolkit.holding()) {

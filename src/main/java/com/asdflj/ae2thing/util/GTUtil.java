@@ -14,6 +14,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.world.World;
 import net.minecraftforge.oredict.OreDictionary;
 
@@ -48,8 +49,13 @@ import gregtech.api.recipe.RecipeMap;
 import gregtech.api.util.GTOreDictUnificator;
 import gregtech.api.util.GTUtility;
 import gregtech.common.blocks.ItemMachines;
+import gregtech.common.items.ItemIntegratedCircuit;
+import gregtech.common.tileentities.machines.MTEHatchInputBusME;
 import gregtech.common.tileentities.machines.MTEHatchPatternProvider;
+import gregtech.crossmod.ae2.ChatComponentGhostCircuitSuffix;
+import gregtech.crossmod.ae2.ChatComponentNonConsumedItemsSuffix;
 import gregtech.nei.GTNEIDefaultHandler;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
@@ -126,6 +132,69 @@ public class GTUtil {
             return provider;
         }
         return null;
+    }
+
+    public static boolean isMEInputBus(Object machine) {
+        return machine instanceof MTEHatchInputBusME;
+    }
+
+    public static void collectInputBusSuffix(Object machine, IntSet circuits, ObjectList<ItemStack> items) {
+        if (!(machine instanceof MTEHatchInputBusME bus)) return;
+        final ItemStack manual = bus.getInventoryHandler()
+            .getStackInSlot(bus.getManualSlot());
+        addInterfaceItem(manual, circuits, items);
+        // Stocked circuits are configuration, while ordinary stocked ingredients are not NC items.
+        if (!Compat.gtInputBusSlotConfig.isPresent()) return;
+        for (int index = 0; index < MTEHatchInputBusME.SLOT_COUNT; index++) {
+            final int number = circuitNumber(bus.getSlotConfig(index));
+            if (number >= 0) circuits.add(number);
+        }
+    }
+
+    public static boolean readInterfaceSuffix(IChatComponent component, IntSet circuits, ObjectList<ItemStack> items) {
+        if (Compat.gtGhostCircuitSuffix.isPresent() && component instanceof ChatComponentGhostCircuitSuffix ghost) {
+            if (ghost.circuitNumbers != null) circuits.addAll(ghost.circuitNumbers);
+            return true;
+        }
+        if (Compat.gtNonConsumedItemsSuffix.isPresent()
+            && component instanceof ChatComponentNonConsumedItemsSuffix nc) {
+            if (nc.items != null) {
+                for (ItemStack stack : nc.items) addInterfaceItem(stack, circuits, items);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static void addInterfaceItem(ItemStack stack, IntSet circuits, ObjectList<ItemStack> items) {
+        if (stack == null || stack.getItem() == null) return;
+        // Both the manual slot and the provider's NC list may contain a physical programmed circuit.
+        final int number = circuitNumber(stack);
+        if (number >= 0 && Compat.gtGhostCircuitSuffix.isPresent()) {
+            circuits.add(number);
+            return;
+        }
+        for (ItemStack previous : items) {
+            if (previous.isItemEqual(stack) && ItemStack.areItemStackTagsEqual(previous, stack)) return;
+        }
+        items.add(stack.copy());
+    }
+
+    private static int circuitNumber(ItemStack stack) {
+        if (stack == null || stack.getItem() == null) return -1;
+        if (Mods.PROGRAMMABLE_HATCHES.isModLoaded()) stack = PHUtil.unwrapCircuit(stack);
+        if (stack == null || !(stack.getItem() instanceof ItemIntegratedCircuit)) return -1;
+        // GT stores the comparison mode in the high byte. Zero is a valid physical configuration.
+        final int number = stack.getItemDamage() & 0xff;
+        return number <= CircuitMask.MAX_CIRCUIT ? number : -1;
+    }
+
+    public static IChatComponent createInterfaceSuffix(IntSet circuits, ObjectList<ItemStack> items) {
+        final IChatComponent ghost = circuits.isEmpty() ? null
+            : new ChatComponentGhostCircuitSuffix(new IntArrayList(circuits));
+        if (items.isEmpty()) return ghost;
+        final IChatComponent nc = new ChatComponentNonConsumedItemsSuffix(items);
+        return ghost == null ? nc : ghost.appendSibling(nc);
     }
 
     @SideOnly(Side.CLIENT)

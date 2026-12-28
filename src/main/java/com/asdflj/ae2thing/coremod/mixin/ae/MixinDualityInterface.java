@@ -23,12 +23,18 @@ import com.asdflj.ae2thing.api.IBlockingFilterHost;
 import com.asdflj.ae2thing.api.pattern.IFluidSubstitutionPatternDetails;
 import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
 import com.asdflj.ae2thing.util.Util;
+import com.asdflj.ae2thing.util.enhancedsearch.InterfaceSuffixes;
 import com.asdflj.ae2thing.util.enhancedsearch.SubnetTargetResolver;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.interfaces.IInterfaceNameProvider;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.crafting.ICraftingPatternDetails;
+import appeng.api.parts.IPart;
+import appeng.api.parts.PartItemStack;
 import appeng.helpers.DualityInterface;
 import appeng.helpers.ICustomNameObject;
 import appeng.helpers.IInterfaceHost;
@@ -48,6 +54,16 @@ public abstract class MixinDualityInterface implements IBlockingFilterHost {
     @Final
     @Shadow(remap = false)
     private IInterfaceHost iHost;
+
+    @WrapOperation(
+        method = "getAdjacentNameSuffix",
+        at = @At(
+            value = "INVOKE",
+            target = "Lappeng/api/interfaces/IInterfaceNameProvider;getInterfaceNameSuffix()Lnet/minecraft/util/IChatComponent;"),
+        remap = false)
+    private IChatComponent ae2t$inputBusSuffix(IInterfaceNameProvider provider, Operation<IChatComponent> original) {
+        return InterfaceSuffixes.forDirectTarget(provider, original.call(provider));
+    }
 
     @Inject(method = "getAdjacentNameSuffix", at = @At("RETURN"), cancellable = true, remap = false)
     private void ae2t$appendSubnetNameSuffix(CallbackInfoReturnable<IChatComponent> cir) {
@@ -80,27 +96,6 @@ public abstract class MixinDualityInterface implements IBlockingFilterHost {
         if (hostTile == null || hostTile.getWorldObj() == null) return;
         final ItemStack original = cir.getReturnValue();
         final IGrid grid = Util.gridOf(this.iHost);
-        if (original != null) {
-            for (ForgeDirection direction : this.iHost.getTargets()) {
-                final TileEntity target = hostTile.getWorldObj()
-                    .getTileEntity(
-                        hostTile.xCoord + direction.offsetX,
-                        hostTile.yCoord + direction.offsetY,
-                        hostTile.zCoord + direction.offsetZ);
-                final IInterfaceHost other = Util.adjacentInterface(target, direction);
-                if (other == null || !(target instanceof IInterfaceHost)) continue;
-                final IGridNode otherNode = other.getGridNode(ForgeDirection.UNKNOWN);
-                if (otherNode != null && otherNode.getGrid() == grid) continue;
-                if (!ae2t$isBlockPick(original, target)) continue;
-                final ItemStack icon = SubnetTargetResolver.resolveIcon(hostTile.getWorldObj(), other, grid);
-                if (icon != null) {
-                    ae2t$setCustomName(icon);
-                    cir.setReturnValue(icon);
-                }
-                return;
-            }
-            return;
-        }
         for (ForgeDirection direction : this.iHost.getTargets()) {
             final TileEntity target = hostTile.getWorldObj()
                 .getTileEntity(
@@ -109,11 +104,14 @@ public abstract class MixinDualityInterface implements IBlockingFilterHost {
                     hostTile.zCoord + direction.offsetZ);
             if (target == null) continue;
             final IInterfaceHost other = Util.adjacentInterface(target, direction);
-            if (other == null) continue;
+            if (other == null || original != null && !ae2t$isInterfacePick(original, target, other)) continue;
             final IGridNode otherNode = other.getGridNode(ForgeDirection.UNKNOWN);
             if (otherNode != null && otherNode.getGrid() == grid) continue;
             final ItemStack icon = SubnetTargetResolver.resolveIcon(hostTile.getWorldObj(), other, grid);
-            if (icon == null) continue;
+            if (icon == null) {
+                if (original != null) return;
+                continue;
+            }
             ae2t$setCustomName(icon);
             cir.setReturnValue(icon);
             return;
@@ -128,7 +126,10 @@ public abstract class MixinDualityInterface implements IBlockingFilterHost {
     }
 
     @Unique
-    private static boolean ae2t$isBlockPick(ItemStack icon, TileEntity target) {
+    private static boolean ae2t$isInterfacePick(ItemStack icon, TileEntity target, IInterfaceHost other) {
+        if (other instanceof IPart part && Platform.isSameItem(icon, part.getItemStack(PartItemStack.Pick))) {
+            return true;
+        }
         if (icon == null || icon.getItem() == null || target == null || target.getWorldObj() == null) return false;
         final Block block = target.getWorldObj()
             .getBlock(target.xCoord, target.yCoord, target.zCoord);

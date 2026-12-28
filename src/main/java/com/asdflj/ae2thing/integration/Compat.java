@@ -9,6 +9,8 @@ public enum Compat {
     gtAvailableRecipeMaps("gregtech.api.interfaces.tileentity.RecipeMapWorkable", "getAvailableRecipeMaps"),
     gtGhostCircuitSuffix("gregtech.crossmod.ae2.ChatComponentGhostCircuitSuffix"),
     gtNonConsumedItemsSuffix("gregtech.crossmod.ae2.ChatComponentNonConsumedItemsSuffix"),
+    gtInputBusManualSlot("gregtech.common.tileentities.machines.MTEHatchInputBusME", "getManualSlot"),
+    gtInputBusSlotConfig("gregtech.common.tileentities.machines.MTEHatchInputBusME", "getSlotConfig", int.class),
     gtIntegratedCircuit("gregtech.api.util.GTUtility", "isAnyIntegratedCircuit", ItemStack.class),
     gtNonConsumedDisplay("gregtech.api.interfaces.INonConsumedItemDisplay"),
     gtRecipeMap("gregtech.api.recipe.RecipeMap"),;

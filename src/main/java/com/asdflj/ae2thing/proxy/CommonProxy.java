@@ -54,6 +54,7 @@ import com.asdflj.ae2thing.pin.CraftingPinState;
 import com.asdflj.ae2thing.util.AspectUtil;
 import com.asdflj.ae2thing.util.ItemGuiHintCache;
 import com.asdflj.ae2thing.util.ModAndClassUtil;
+import com.asdflj.ae2thing.util.enhancedsearch.SubnetTargetResolver;
 import com.darkona.adventurebackpack.item.ItemAdventureBackpack;
 import com.glodblock.github.common.item.ItemWirelessInterfaceTerminal;
 import com.glodblock.github.common.item.ItemWirelessLevelTerminal;
@@ -174,6 +175,7 @@ public class CommonProxy {
 
     @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
+        SubnetTargetResolver.clearCache();
         if (Platform.isClient() || event.world.provider.dimensionId != 0) return;
         InfinityStorageCellSnapshot.flushAllForce();
         InfinityStorageCellSnapshot.clear();
