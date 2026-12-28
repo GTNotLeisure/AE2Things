@@ -8,7 +8,7 @@ categories:
   - ae2things
 author: vcwdfca
 date: 2026-11-27
-updated: 2026-12-19
+updated: 2026-12-28
 ---
 
 # Legacy and Reference
@@ -44,21 +44,22 @@ On older AE2 versions these blocks automate infusion, crucible and Thaumatorium 
 
 The main config file is `config/ae2thing/ae2thing.cfg`.
 
-| Option | Default | Effect |
-| --- | ---: | --- |
-| `cellLink` | true | Enables the Infinity Cell link screen and UUID sharing. |
-| `magnetRange` | 32 | Backpack Terminal magnet range, 8–64 blocks. |
-| `exIOPortTransferContentsRate` | 256 | Extended IO Port transfer rate. |
-| `multiPagesSupport` | 2 | Processing-pattern pages in the Dual Interface Terminal, 2–64. |
-| `modernInteraction` | true | Click-to-fill/drain container interaction in terminals. |
-| `defaultContainers` | `fluid=IC2:itemCellEmpty@0` | Preferred empty container per stack type. |
-| `craftingHistorySize` | 200 | Crafting history entries kept, 100–300. |
-| `terminalBaubles` | true | Allows supported terminals in any Baubles slot. |
-| `backpackTerminalAddTicSupport` | false | Allows the Backpack Terminal to modify Tinkers' Construct tools. |
-| `enhancedPins` | true | Enhanced native terminal pins. |
-| `scrollPlayerPins` | false | Scroll player pins with the inventory instead of a fixed section. |
-| `wirelessConnectorTerminalInfinityConnectionRange` | true | Removes the Wireless Connector Terminal's range limit. |
-| `replaceHotIngot` | true | Replaces hot ingot outputs with cooled ingots during processing recipe transfer. |
+| Option | Default | Effect                                                                                                                            |
+| --- | ---: |-----------------------------------------------------------------------------------------------------------------------------------|
+| `cellLink` | true | Enables the Infinity Cell link screen and UUID sharing.                                                                           |
+| `magnetRange` | 32 | Backpack Terminal magnet range, 8–64 blocks.                                                                                      |
+| `exIOPortTransferContentsRate` | 256 | Extended IO Port transfer rate.                                                                                                   |
+| `multiPagesSupport` | 2 | Processing-pattern pages in the Dual Interface Terminal, 2–64.                                                                    |
+| `modernInteraction` | true | Click-to-fill/drain container interaction in terminals.                                                                           |
+| `defaultContainers` | `fluid=IC2:itemCellEmpty@0` | Preferred empty container per stack type.                                                                                         |
+| `craftingHistorySize` | 200 | Crafting history entries kept, 100–300.                                                                                           |
+| `terminalBaubles` | true | Allows supported terminals in any Baubles slot.                                                                                   |
+| `backpackTerminalAddTicSupport` | false | Allows the Backpack Terminal to modify Tinkers' Construct tools.                                                                  |
+| `enhancedPins` | true | Enhanced native terminal pins.                                                                                                    |
+| `scrollPlayerPins` | false | Scroll player pins with the inventory instead of a fixed section.                                                                 |
+| `wirelessConnectorTerminalInfinityConnectionRange` | true | Removes the Wireless Connector Terminal's range limit.                                                                            |
+| `replaceHotIngot` | true | Replaces hot ingot outputs with cooled ingots during processing recipe transfer.                                                  |
+| `replaceHotIngotList` | `Manyullyn` | Replaces hot ingots matching the listed material names with GregTech cooled ingots; defaults to the Tinkers' Construct Manyullyn. |
 
 ## NEI options
 

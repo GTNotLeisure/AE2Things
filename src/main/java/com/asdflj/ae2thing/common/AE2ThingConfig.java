@@ -81,6 +81,10 @@ public final class AE2ThingConfig {
     @Comment("Replace hot ingot outputs with cooled ingots during processing recipe transfer.")
     public static boolean replaceHotIngot = true;
 
+    @Name("Hot ingot replacement material list")
+    @Comment("Comma-separated GregTech material names without the ingot prefix. When GregTech is installed, matching hot ingot outputs are replaced with the corresponding GregTech cooled ingot. Default: Manyullyn.")
+    public static String replaceHotIngotList = "Manyullyn";
+
     @Name("Enhanced pins in terminal")
     @Comment("Enable enhanced native terminal pins. Modern click shortcuts also require modern container interaction.")
     public static boolean enhancedPins = true;

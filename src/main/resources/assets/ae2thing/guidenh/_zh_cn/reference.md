@@ -8,7 +8,7 @@ categories:
   - ae2things
 author: vcwdfca
 date: 2026-11-27
-updated: 2026-12-19
+updated: 2026-12-28
 ---
 
 # 旧版与参考
@@ -59,6 +59,7 @@ updated: 2026-12-19
 | `scrollPlayerPins` | false | 玩家置顶随库存滚动，而不是固定区域。 |
 | `wirelessConnectorTerminalInfinityConnectionRange` | true | 取消无线连接终端的距离限制。 |
 | `replaceHotIngot` | true | 转移加工配方时，把炽热锭产物替换为冷却后的锭。 |
+| `replaceHotIngotList` | `Manyullyn` | 把列表材料对应的炽热锭替换为格雷科技的冷却锭；默认是匠魂玛玉灵。 |
 
 ## NEI 选项
 

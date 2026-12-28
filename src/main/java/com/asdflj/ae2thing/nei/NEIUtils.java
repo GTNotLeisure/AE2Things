@@ -7,6 +7,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.oredict.OreDictionary;
 
+import com.asdflj.ae2thing.common.AE2ThingConfig;
+import com.asdflj.ae2thing.integration.Mods;
 import com.asdflj.ae2thing.nei.object.OrderStack;
 import com.asdflj.ae2thing.nei.recipes.NEIRecipeUtil;
 import com.asdflj.ae2thing.util.GTUtil;
@@ -14,7 +16,6 @@ import com.asdflj.ae2thing.util.GTUtil;
 import codechicken.nei.NEIClientConfig;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.IRecipeHandler;
-import gregtech.api.util.GTOreDictUnificator;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 
@@ -62,6 +63,14 @@ public class NEIUtils {
     public static ObjectList<OrderStack<?>> replaceHotIngot(ObjectList<OrderStack<?>> outputs) {
         if (outputs == null || outputs.isEmpty()) return outputs;
 
+        final List<String> configuredMaterials = new ObjectArrayList<>();
+        if (Mods.GREGTECH.isModLoaded()) {
+            for (String entry : AE2ThingConfig.replaceHotIngotList.split(",")) {
+                if (!entry.trim()
+                    .isEmpty()) configuredMaterials.add(entry.trim());
+            }
+        }
+
         final ObjectList<OrderStack<?>> result = new ObjectArrayList<>(outputs.size());
         for (OrderStack<?> src : outputs) {
             if (src == null || !(src.getStack() instanceof ItemStack is)) {
@@ -73,19 +82,24 @@ public class NEIUtils {
                 final String oreName = OreDictionary.getOreName(id);
                 if (oreName == null || !oreName.startsWith("ingotHot")) continue;
 
-                final String coldName = "ingot" + oreName.substring("ingotHot".length());
-                final List<ItemStack> candidates = OreDictionary.getOres(coldName);
-                if (candidates == null || candidates.isEmpty()) continue;
+                final String materialName = oreName.substring("ingotHot".length());
+                final String coldName = "ingot" + materialName;
+                ItemStack out = null;
 
-                // noinspection SequencedCollectionMethodCanBeUsed
-                final ItemStack cold = candidates.get(0);
-                if (cold == null) continue;
+                if (configuredMaterials.contains(materialName)) {
+                    out = GTUtil.getIngot(materialName, is.stackSize);
+                }
 
-                ItemStack out = cold.copy();
-                try {
-                    final ItemStack unified = GTOreDictUnificator.setStack(out);
-                    if (unified != null) out = unified;
-                } catch (Throwable ignored) {}
+                if (out == null) {
+                    final List<ItemStack> candidates = OreDictionary.getOres(coldName);
+                    if (candidates == null || candidates.isEmpty()) continue;
+
+                    // noinspection SequencedCollectionMethodCanBeUsed
+                    final ItemStack cold = candidates.get(0);
+                    if (cold == null) continue;
+
+                    out = GTUtil.unifyStack(cold.copy());
+                }
 
                 out.stackSize = is.stackSize;
                 if (is.hasTagCompound()) {

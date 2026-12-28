@@ -36,6 +36,7 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import gregtech.api.enums.ItemList;
+import gregtech.api.enums.Materials;
 import gregtech.api.interfaces.INonConsumedItemDisplay;
 import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
 import gregtech.api.interfaces.tileentity.RecipeMapWorkable;
@@ -44,6 +45,7 @@ import gregtech.api.metatileentity.CommonBaseMetaTileEntity;
 import gregtech.api.metatileentity.implementations.MTEHatch;
 import gregtech.api.recipe.RecipeCategory;
 import gregtech.api.recipe.RecipeMap;
+import gregtech.api.util.GTOreDictUnificator;
 import gregtech.api.util.GTUtility;
 import gregtech.common.blocks.ItemMachines;
 import gregtech.common.tileentities.machines.MTEHatchPatternProvider;
@@ -255,6 +257,20 @@ public class GTUtil {
 
     public static boolean isPlainCircuit(ItemStack stack) {
         return isCircuitBoard(stack) && !isUniversalCircuitBoard(stack);
+    }
+
+    public static ItemStack getIngot(String materialName, int amount) {
+        final Materials material = Materials.get(materialName);
+        if (material == Materials._NULL) return null;
+        return material.getIngots(amount);
+    }
+
+    public static ItemStack unifyStack(ItemStack stack) {
+        try {
+            final ItemStack unified = GTOreDictUnificator.setStack(stack);
+            if (unified != null) return unified;
+        } catch (Throwable ignored) {}
+        return stack;
     }
 
     private static int getRecipeCircuit(ObjectList<OrderStack<?>> in, boolean includeConsumed) {
