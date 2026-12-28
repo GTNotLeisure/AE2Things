@@ -6,12 +6,14 @@ import java.util.Set;
 
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import com.asdflj.ae2thing.util.Util;
 import com.asdflj.ae2thing.util.target.LoadedTiles;
 
+import appeng.api.interfaces.IInterfaceNameProvider;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
@@ -24,11 +26,21 @@ import appeng.util.Platform;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
-final class SubnetTargetResolver {
+public final class SubnetTargetResolver {
 
     private SubnetTargetResolver() {}
 
     static ResolvedTarget resolve(World world, IInterfaceHost subnetInterface, IGrid mainGrid) {
+        final Accumulator accumulator = walkSubnet(world, subnetInterface, mainGrid);
+        return accumulator == null ? null : accumulator.singleTarget();
+    }
+
+    public static IChatComponent resolveSuffix(World world, IInterfaceHost subnetInterface, IGrid mainGrid) {
+        final Accumulator accumulator = walkSubnet(world, subnetInterface, mainGrid);
+        return accumulator == null ? null : accumulator.singleSuffix();
+    }
+
+    private static Accumulator walkSubnet(World world, IInterfaceHost subnetInterface, IGrid mainGrid) {
         if (world == null || subnetInterface == null) return null;
         try {
             if (!subnetInterface.getInterfaceDuality()
@@ -47,7 +59,7 @@ final class SubnetTargetResolver {
         final Set<IGrid> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         if (mainGrid != null) visited.add(mainGrid);
         walkGrid(world, grid, visited, accumulator);
-        return accumulator.singleTarget();
+        return accumulator;
     }
 
     private static void walkGrid(World world, IGrid grid, Set<IGrid> visited, Accumulator accumulator) {
@@ -91,6 +103,8 @@ final class SubnetTargetResolver {
             return;
         }
 
+        accumulator.addSuffix(target);
+
         final ResolvedTarget direct = ResolvedTarget.resolveTarget(world, target);
         if (direct != null) {
             accumulator.add(direct);
@@ -120,6 +134,9 @@ final class SubnetTargetResolver {
         private final Long2ObjectMap<ResolvedTarget> targets = new Long2ObjectOpenHashMap<>();
         private final int dimension;
         private boolean unknown;
+        private IChatComponent suffix;
+        private String suffixSerialized;
+        private boolean suffixAmbiguous;
 
         private Accumulator(World world) {
             this.dimension = world.provider == null ? 0 : world.provider.dimensionId;
@@ -144,6 +161,29 @@ final class SubnetTargetResolver {
             return this.targets.values()
                 .iterator()
                 .next();
+        }
+
+        private void addSuffix(TileEntity target) {
+            if (!(target instanceof IInterfaceNameProvider provider)) return;
+            final IChatComponent candidate;
+            try {
+                candidate = provider.getInterfaceNameSuffix();
+            } catch (Throwable ignored) {
+                return;
+            }
+            if (candidate == null) return;
+            final String serialized = IChatComponent.Serializer.func_150696_a(candidate);
+            if (this.suffixSerialized == null) {
+                this.suffix = candidate;
+                this.suffixSerialized = serialized;
+            } else if (!this.suffixSerialized.equals(serialized)) {
+                this.suffixAmbiguous = true;
+            }
+        }
+
+        private IChatComponent singleSuffix() {
+            if (this.unknown || this.suffixAmbiguous) return null;
+            return this.suffix;
         }
     }
 }

@@ -3,6 +3,8 @@ package com.asdflj.ae2thing.coremod.mixin.ae;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.IChatComponent;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,14 +14,20 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.asdflj.ae2thing.api.IBlockingFilterHost;
 import com.asdflj.ae2thing.api.pattern.IFluidSubstitutionPatternDetails;
 import com.asdflj.ae2thing.util.FluidSubstitutionHelper;
+import com.asdflj.ae2thing.util.Util;
+import com.asdflj.ae2thing.util.enhancedsearch.SubnetTargetResolver;
 
 import appeng.api.implementations.tiles.ICraftingMachine;
+import appeng.api.networking.IGrid;
+import appeng.api.networking.IGridNode;
 import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.helpers.DualityInterface;
+import appeng.helpers.ICustomNameObject;
 import appeng.helpers.IInterfaceHost;
 import appeng.me.helpers.AENetworkProxy;
 import appeng.tile.crafting.TileMolecularAssembler;
@@ -33,6 +41,33 @@ public abstract class MixinDualityInterface implements IBlockingFilterHost {
 
     @Shadow(remap = false)
     private boolean isFluidInterface;
+
+    @Shadow(remap = false)
+    private IInterfaceHost iHost;
+
+    @Inject(method = "getAdjacentNameSuffix", at = @At("RETURN"), cancellable = true, remap = false)
+    private void ae2t$appendSubnetNameSuffix(CallbackInfoReturnable<IChatComponent> cir) {
+        if (cir.getReturnValue() != null) return;
+        if (this.iHost instanceof ICustomNameObject custom && custom.hasCustomName()) return;
+        final TileEntity hostTile = this.iHost.getTileEntity();
+        if (hostTile == null || hostTile.getWorldObj() == null) return;
+        final IGrid grid = Util.gridOf(this.iHost);
+        for (ForgeDirection direction : this.iHost.getTargets()) {
+            final TileEntity target = hostTile.getWorldObj()
+                .getTileEntity(
+                    hostTile.xCoord + direction.offsetX,
+                    hostTile.yCoord + direction.offsetY,
+                    hostTile.zCoord + direction.offsetZ);
+            if (!(target instanceof IInterfaceHost other)) continue;
+            final IGridNode otherNode = other.getGridNode(ForgeDirection.UNKNOWN);
+            if (otherNode != null && otherNode.getGrid() == grid) continue;
+            final IChatComponent suffix = SubnetTargetResolver.resolveSuffix(hostTile.getWorldObj(), other, grid);
+            if (suffix != null) {
+                cir.setReturnValue(suffix);
+                return;
+            }
+        }
+    }
 
     @Unique
     private AppEngInternalInventory ae2t$blockingFilter;
