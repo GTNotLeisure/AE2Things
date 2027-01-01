@@ -25,6 +25,7 @@ public enum Tooltips implements Localization {
     cell_link_disabled("cell_link", "disabled"),
 
     fluid_packet_encoder_desc("fluid_packet_encoder", "desc"),
+    global_fluid_packet_decoder_desc("global_fluid_packet_decoder", "desc"),
 
     crafting_debug_card_desc("crafting_debug_card", "desc"),
     crafting_debug_card_mode("crafting_debug_card", "current_mode"),

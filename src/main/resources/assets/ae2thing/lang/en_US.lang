@@ -25,6 +25,7 @@ tile.essentia_discretizer.name=Essentia Discretizer
 tile.ex_io_port.name=ME Extended IO Port
 tile.fishbig.name=FishBig
 tile.fluid_packet_encoder.name=ME Fluid Packet Encoder
+tile.fluid_packet_global_decoder.name=ME Global Fluid Packet Decoder
 tile.infusion_interface.name=ME Infusion Interface
 tile.MDDyue.name=MDDyue
 tile.wireless_distributor.name=ME Wireless Distributor(GT ME Hatch)
@@ -48,6 +49,7 @@ ae2thing.tooltips.crafting_debug_card.current_mode=Mode: %s
 ae2thing.tooltips.crafting_debug_card.desc=Click ME Controller to display crafting history,\nShift click to switch request type
 
 ae2thing.tooltips.fluid_packet_encoder.desc=The Fluid Encoder can encode fluid packets. Use pipe to extract fluid packet. It has to be connected to a ME System and a place to store the liquid in otherwise it won't work.
+ae2thing.tooltips.global_fluid_packet_decoder.desc=Decodes all fluid packets in the ME network into their fluids and stores them back in the network. Use the switch in the center to start or stop it. It reports when there are no fluid packets or when the network cannot store the decoded fluid.
 
 ae2thing.tooltips.magnet.backpack=Pickup to backpack
 ae2thing.tooltips.magnet.current_mode=Magnet mode: %s
@@ -77,6 +79,16 @@ ae2thing.gui.advanced_blocking.default_desc=Blocking interfaces follow normal bl
 
 ae2thing.gui.cell_link=Cell Link
 ae2thing.gui.fluid_packet_encoder=ME Fluid Packet Encoder
+ae2thing.gui.fluid_packet_global_decoder=ME Global Fluid Packet Decoder
+ae2thing.gui.fluid_packet_global_decoder.disabled=Decoder is disabled
+ae2thing.gui.fluid_packet_global_decoder.no_network=Not connected to an ME network
+ae2thing.gui.fluid_packet_global_decoder.no_power=Insufficient power
+ae2thing.gui.fluid_packet_global_decoder.no_packet=No fluid packets in the network
+ae2thing.gui.fluid_packet_global_decoder.active=Decoding fluid packets
+ae2thing.gui.fluid_packet_global_decoder.storage_full=The network cannot store the decoded fluid
+ae2thing.gui.fluid_packet_global_decoder.invalid_packet=Invalid fluid packet in the network
+ae2thing.gui.fluid_packet_global_decoder.on=On
+ae2thing.gui.fluid_packet_global_decoder.off=Off
 ae2thing.gui.infusion_interface=ME Infusion Interface
 ae2thing.gui.part_thaumatorium_interface=ME Thaumatorium Interface
 ae2thing.gui.pattern_modifier=Pattern Modifier

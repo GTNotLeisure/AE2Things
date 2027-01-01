@@ -25,6 +25,7 @@ tile.essentia_discretizer.name=源质离散器
 tile.ex_io_port.name=ME扩展IO端口
 tile.fishbig.name=鱼大
 tile.fluid_packet_encoder.name=ME流体封包编码器
+tile.fluid_packet_global_decoder.name=ME全局流体封包解码器
 tile.infusion_interface.name=ME注魔接口
 tile.MDDyue.name=猫蛋蛋
 tile.wireless_distributor.name=ME无线网络分配器(GT ME仓室)
@@ -48,6 +49,7 @@ ae2thing.tooltips.crafting_debug_card.current_mode=模式: %s
 ae2thing.tooltips.crafting_debug_card.desc=右击ME控制器来显示合成历史记录,\nShift右击切换请求类型.
 
 ae2thing.tooltips.fluid_packet_encoder.desc=流体封包编码器可以编码液体数据包.使用管道来导出液体数据包.它必须与ME系统连接，并且网络内可以储存流体，否则它就无法工作.
+ae2thing.tooltips.global_fluid_packet_decoder.desc=将 ME 网络中的所有封包流体解码为对应流体并存入网络。使用中间的开关启动或停止。网络中没有封包流体或无法存入解码后的流体时会给出提示.
 
 ae2thing.tooltips.magnet.backpack=拾取到背包
 ae2thing.tooltips.magnet.current_mode=磁铁模式: %s
@@ -77,6 +79,16 @@ ae2thing.gui.advanced_blocking.default_desc=阻挡接口遵循普通阻挡规则
 
 ae2thing.gui.cell_link=元件链接
 ae2thing.gui.fluid_packet_encoder=ME流体封包编码器
+ae2thing.gui.fluid_packet_global_decoder=ME全局流体封包解码器
+ae2thing.gui.fluid_packet_global_decoder.disabled=解码器已关闭
+ae2thing.gui.fluid_packet_global_decoder.no_network=未连接到 ME 网络
+ae2thing.gui.fluid_packet_global_decoder.no_power=能量不足
+ae2thing.gui.fluid_packet_global_decoder.no_packet=网络中没有封包流体
+ae2thing.gui.fluid_packet_global_decoder.active=正在解码封包流体
+ae2thing.gui.fluid_packet_global_decoder.storage_full=网络无法存入解码后的流体
+ae2thing.gui.fluid_packet_global_decoder.invalid_packet=网络中存在无法解码的封包流体
+ae2thing.gui.fluid_packet_global_decoder.on=开启
+ae2thing.gui.fluid_packet_global_decoder.off=关闭
 ae2thing.gui.infusion_interface=ME注魔接口
 ae2thing.gui.part_thaumatorium_interface=ME炼金接口
 ae2thing.gui.pattern_modifier=样板修改器

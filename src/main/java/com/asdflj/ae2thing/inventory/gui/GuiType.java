@@ -14,6 +14,7 @@ import com.asdflj.ae2thing.client.gui.GuiCellLink;
 import com.asdflj.ae2thing.client.gui.GuiCraftAmount;
 import com.asdflj.ae2thing.client.gui.GuiCraftingTerminal;
 import com.asdflj.ae2thing.client.gui.GuiFluidPacketEncoder;
+import com.asdflj.ae2thing.client.gui.GuiGlobalFluidPacketDecoder;
 import com.asdflj.ae2thing.client.gui.GuiInfusionPatternTerminal;
 import com.asdflj.ae2thing.client.gui.GuiPatternItemRenamer;
 import com.asdflj.ae2thing.client.gui.GuiPatternModifier;
@@ -29,6 +30,7 @@ import com.asdflj.ae2thing.client.gui.container.AE2ThingPrimaryGui;
 import com.asdflj.ae2thing.client.gui.container.ContainerCellLink;
 import com.asdflj.ae2thing.client.gui.container.ContainerCraftingTerminal;
 import com.asdflj.ae2thing.client.gui.container.ContainerFluidPacketEncoder;
+import com.asdflj.ae2thing.client.gui.container.ContainerGlobalFluidPacketDecoder;
 import com.asdflj.ae2thing.client.gui.container.ContainerInfusionPatternTerminal;
 import com.asdflj.ae2thing.client.gui.container.ContainerPatternItemRenamer;
 import com.asdflj.ae2thing.client.gui.container.ContainerPatternModifier;
@@ -45,6 +47,7 @@ import com.asdflj.ae2thing.common.parts.universal.PartUniversalExportBus;
 import com.asdflj.ae2thing.common.parts.universal.PartUniversalImportBus;
 import com.asdflj.ae2thing.common.parts.universal.PartUniversalStorageBus;
 import com.asdflj.ae2thing.common.tile.TileFluidPacketEncoder;
+import com.asdflj.ae2thing.common.tile.TileGlobalFluidPacketDecoder;
 import com.asdflj.ae2thing.common.tile.TileWirelessDistributor;
 import com.asdflj.ae2thing.integration.Mods;
 import com.asdflj.ae2thing.inventory.ItemCellLinkInventory;
@@ -387,6 +390,18 @@ public enum GuiType {
         private static GuiType returnGuiOf(final IPart part) {
             if (part instanceof PartUniversalStorageBus) return UNIVERSAL_STORAGE_BUS;
             return null;
+        }
+    }),
+    GLOBAL_FLUID_PACKET_DECODER(new TileGuiFactory<>(TileGlobalFluidPacketDecoder.class) {
+
+        @Override
+        protected Object createServerGui(EntityPlayer player, TileGlobalFluidPacketDecoder inv) {
+            return new ContainerGlobalFluidPacketDecoder(player.inventory, inv);
+        }
+
+        @Override
+        protected Object createClientGui(EntityPlayer player, TileGlobalFluidPacketDecoder inv) {
+            return new GuiGlobalFluidPacketDecoder(player.inventory, inv);
         }
     });
 

@@ -34,6 +34,7 @@ import com.asdflj.ae2thing.inventory.gui.PlayerInvType;
 import com.asdflj.ae2thing.network.SPacketItemGuiHint;
 import com.glodblock.github.client.gui.FCGuiTextField;
 import com.glodblock.github.common.item.ItemFluidDrop;
+import com.glodblock.github.common.item.ItemFluidPacket;
 import com.mojang.authlib.GameProfile;
 
 import appeng.api.AEApi;
@@ -268,6 +269,7 @@ public class Util {
     public static IAEStack<?> toAEStack(ItemStack is) {
         if (is == null || is.getItem() == null) return null;
         if (is.getItem() instanceof ItemMEStackPacket) return ItemMEStackPacket.toAEStack(is);
+        if (is.getItem() instanceof ItemFluidPacket) return AEItemStack.create(is);
 
         final IAEStack<?> converted = tryConvertDisplayStack(is);
         return converted != null ? converted : AEItemStack.create(is);
@@ -278,6 +280,7 @@ public class Util {
 
         final ItemStack is = item.getItemStack();
         if (is == null || is.getItem() == null) return item;
+        if (is.getItem() instanceof ItemFluidPacket) return stack;
 
         final IAEStack<?> converted = tryConvertDisplayStack(is);
         return converted != null ? converted : stack;
@@ -308,10 +311,12 @@ public class Util {
     }
 
     public static boolean isContainerItem(@Nullable ItemStack stack) {
+        if (stack != null && stack.getItem() instanceof ItemFluidPacket) return false;
         return findContainerType(stack) != null;
     }
 
     public static IAEStack<?> fromContainerItem(ItemStack stack) {
+        if (stack != null && stack.getItem() instanceof ItemFluidPacket) return null;
         final IAEStackType<?> type = findContainerType(stack);
         if (type == null) {
             return null;

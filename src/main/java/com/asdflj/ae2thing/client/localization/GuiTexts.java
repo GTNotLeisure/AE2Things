@@ -11,6 +11,7 @@ public enum GuiTexts implements Localization {
     infusion_interface,
     part_thaumatorium_interface,
     fluid_packet_encoder,
+    fluid_packet_global_decoder,
     pattern_rename,
     player_backpack,
 
@@ -20,7 +21,17 @@ public enum GuiTexts implements Localization {
     channels_used("wireless_connector_terminal"),
 
     page("terminal_menu"),
-    max_page("terminal_menu");
+    max_page("terminal_menu"),
+
+    disabled("fluid_packet_global_decoder"),
+    no_network("fluid_packet_global_decoder"),
+    no_power("fluid_packet_global_decoder"),
+    no_packet("fluid_packet_global_decoder"),
+    active("fluid_packet_global_decoder"),
+    storage_full("fluid_packet_global_decoder"),
+    invalid_packet("fluid_packet_global_decoder"),
+    on("fluid_packet_global_decoder"),
+    off("fluid_packet_global_decoder");
 
     private final String key;
 

@@ -12,6 +12,7 @@ import com.asdflj.ae2thing.common.block.BaseDollBlockContainer;
 import com.asdflj.ae2thing.common.block.BlockEssentiaDiscretizer;
 import com.asdflj.ae2thing.common.block.BlockExIOPort;
 import com.asdflj.ae2thing.common.block.BlockFluidPacketEncoder;
+import com.asdflj.ae2thing.common.block.BlockGlobalFluidPacketDecoder;
 import com.asdflj.ae2thing.common.block.BlockInfusionInterface;
 import com.asdflj.ae2thing.common.block.BlockWirelessDistributor;
 import com.asdflj.ae2thing.common.item.ItemBackpackTerminal;
@@ -53,6 +54,8 @@ public class ItemAndBlockHolder implements Runnable {
     public static ItemUniversalStorageBus UNIVERSAL_STORAGE_BUS;
     public static BlockEssentiaDiscretizer ESSENTIA_DISCRETIZER;
     public static BlockFluidPacketEncoder FLUID_PACKET_ENCODER = new BlockFluidPacketEncoder().register();
+    public static BlockGlobalFluidPacketDecoder GLOBAL_FLUID_PACKET_DECODER = new BlockGlobalFluidPacketDecoder()
+        .register();
     public static BlockWirelessDistributor WIRELESS_DISTRIBUTOR;
     public static ItemInfinityStorageCell ITEM_INFINITY_CELL = new ItemInfinityStorageCell().register();
     public static ItemInfinityStorageFluidCell ITEM_INFINITY_FLUID_CELL = new ItemInfinityStorageFluidCell().register();

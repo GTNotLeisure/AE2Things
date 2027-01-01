@@ -7,6 +7,7 @@ import static com.asdflj.ae2thing.loader.ItemAndBlockHolder.CRAFTING_DEBUG_CARD;
 import static com.asdflj.ae2thing.loader.ItemAndBlockHolder.ESSENTIA_DISCRETIZER;
 import static com.asdflj.ae2thing.loader.ItemAndBlockHolder.EX_IO_PORT;
 import static com.asdflj.ae2thing.loader.ItemAndBlockHolder.FLUID_PACKET_ENCODER;
+import static com.asdflj.ae2thing.loader.ItemAndBlockHolder.GLOBAL_FLUID_PACKET_DECODER;
 import static com.asdflj.ae2thing.loader.ItemAndBlockHolder.INFUSION_INTERFACE;
 import static com.asdflj.ae2thing.loader.ItemAndBlockHolder.INFUSION_PATTERN_TERMINAL;
 import static com.asdflj.ae2thing.loader.ItemAndBlockHolder.ITEM_CREATIVE_COBBLESTONE_CELL;
@@ -243,6 +244,10 @@ public class RecipeLoader implements Runnable {
             FLUID_PACKET_ENCODER.stack(),
             com.glodblock.github.loader.ItemAndBlockHolder.DECODER.stack());
         GameRegistry.addShapelessRecipe(
+            com.glodblock.github.loader.ItemAndBlockHolder.DECODER.stack(),
+            FLUID_PACKET_ENCODER.stack());
+        GameRegistry.addShapelessRecipe(
+            GLOBAL_FLUID_PACKET_DECODER.stack(),
             com.glodblock.github.loader.ItemAndBlockHolder.DECODER.stack(),
             FLUID_PACKET_ENCODER.stack());
         if (Mods.THAUMIC_ENERGISTICS.isModLoaded() && Util.getAEVersion() < 1080) {

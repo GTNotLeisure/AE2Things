@@ -4,6 +4,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 
 import com.asdflj.ae2thing.client.gui.container.ContainerFluidPacketEncoder;
+import com.asdflj.ae2thing.client.gui.container.ContainerGlobalFluidPacketDecoder;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -44,6 +45,8 @@ public class CPacketValueConfig implements IMessage {
             if (container != null) {
                 if (container instanceof ContainerFluidPacketEncoder cfp) {
                     cfp.setLevel(message.amount);
+                } else if (container instanceof ContainerGlobalFluidPacketDecoder decoder) {
+                    decoder.setEnabled(message.amount != 0);
                 }
             }
             return null;
